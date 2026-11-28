@@ -142,7 +142,7 @@ export function ShowCalendarEditor({
   onClose: () => void
   onDuplicate: (event: CalendarEvent) => void
   onChanged: (message: string, undo?: string, eventTime?: string) => void
-  onAskNicNac?: () => void
+  onAskNicNac?: (prompt: string) => void
 }) {
   const event = 'event' in selection ? selection.event : undefined
   const mayEdit = !readOnly && (!event || event.status === 'scheduled' || event.status === 'live')
@@ -232,17 +232,6 @@ export function ShowCalendarEditor({
     setEditJump(jump)
     setError('')
     setConfirmation(null)
-  }
-
-  function askNicNac() {
-    if (window.matchMedia(PHONE_MEDIA).matches) {
-      dialog.current?.close()
-      setWaitingForChat(true)
-    }
-    onAskNicNac?.()
-    requestAnimationFrame(() => {
-      document.querySelector<HTMLElement>('#nic-nac-workspace-chat textarea, [aria-label="Nic-Nac"] textarea')?.focus()
-    })
   }
 
   function checkStep(index: number) {
@@ -371,6 +360,20 @@ export function ShowCalendarEditor({
     },
     { title: 'Extras', value: extrasLabel || 'None yet', step: 3 },
   ]
+
+  function askNicNac() {
+    if (window.matchMedia(PHONE_MEDIA).matches) {
+      dialog.current?.close()
+      setWaitingForChat(true)
+    }
+    onAskNicNac?.([
+      event ? 'Help me edit this show.' : 'Help me plan this new show.',
+      ...reviewRows.filter(({ value }) => value).map(({ title, value, step: rowStep }) => (
+        `${title}: ${rowStep === 1 && draft.day ? `${draft.day} at ${clockLabel(draft.clock)}` : value}`
+      )),
+      `Time zone: ${timeZone}`,
+    ].join('\n'))
+  }
 
   return (
     <dialog ref={dialog} aria-labelledby={headingId} className={styles.dialog}

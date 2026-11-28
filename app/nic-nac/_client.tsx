@@ -246,6 +246,7 @@ export default function NicNacClient({
   const [mobileTradeAlertTarget, setMobileTradeAlertTarget] = useState<HTMLElement | null>(null)
   const [desktopOpen, setDesktopOpen] = useState(true)
   const [pendingLaunchPrompt, setPendingLaunchPrompt] = useState<string | null>(null)
+  const [pendingDraftPrompt, setPendingDraftPrompt] = useState<string | null>(null)
   // Lifted from the chat body so "New conversation" can disable correctly
   // without a context dance. The chat body pushes streaming/HITL state up.
   const [chatState, setChatState] = useState<{
@@ -772,6 +773,12 @@ export default function NicNacClient({
     [handleOpenNicNac],
   )
 
+  const handleDraftNicNacPrompt = useCallback((prompt: string) => {
+    setPendingDraftPrompt(prompt)
+    handleOpenNicNac()
+  }, [handleOpenNicNac])
+  const clearDraftPrompt = useCallback(() => setPendingDraftPrompt(null), [])
+
   const newDisabled =
     chatState.isStreaming || chatState.hasPendingApproval || rolloverInFlight || clearInFlight
   const showReviewerSetupActions =
@@ -835,6 +842,8 @@ export default function NicNacClient({
       resetSignal={conversationId!}
       launchPrompt={pendingLaunchPrompt}
       onLaunchPromptConsumed={() => setPendingLaunchPrompt(null)}
+      draftPrompt={pendingDraftPrompt}
+      onDraftPromptConsumed={clearDraftPrompt}
     />
   ) : initResolveError ? (
     <div className={shellStyles.loading}>
@@ -929,6 +938,7 @@ export default function NicNacClient({
         operatorSupportMode={isOperatorSupport}
         onLaunchNicNacAction={handleLaunchNicNacAction}
         onSendNicNacPrompt={handleSendNicNacPrompt}
+        onDraftNicNacPrompt={handleDraftNicNacPrompt}
         onNewConversation={handleNewConversation}
         conversationControlsDisabled={newDisabled}
         desktopChat={

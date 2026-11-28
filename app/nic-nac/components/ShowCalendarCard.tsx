@@ -44,7 +44,7 @@ export function ShowCalendarCard({
   readOnly?: boolean
   reviewMode?: boolean
   onRepTimeZoneChange?: (timeZone: string) => void
-  onAskNicNac?: () => void
+  onAskNicNac?: (prompt: string) => void
 }) {
   const zone = repTimeZone || DEFAULT_REP_TIME_ZONE
   const now = referenceDate ?? new Date()

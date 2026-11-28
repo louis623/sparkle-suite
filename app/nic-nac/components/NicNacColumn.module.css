@@ -9,13 +9,8 @@
 }
 
 .desktop {
-  align-self: start;
-  position: sticky;
-  top: 0;
-  right: 0;
-  width: var(--nic-nac-column-width);
-  height: var(--nic-nac-app-height, 100vh);
-  max-height: 100dvh;
+  flex: 1;
+  min-inline-size: 0;
   border-left: 1px solid var(--nic-nac-border);
 }
 

@@ -99,6 +99,7 @@ import {
 } from '@/lib/nic-nac/fulfillment-log-refresh'
 import { ShowCalendarCard } from './ShowCalendarCard'
 import { getCalendarEventTitle } from './show-calendar-model'
+import { NicNacColumn } from './NicNacColumn'
 export { ShowCalendarCard } from './ShowCalendarCard'
 export { buildShowCalendarCells, getShowCalendarMetrics, getCalendarEventDetailGroups } from './show-calendar-model'
 import { NIC_NAC_WORKSPACE_REFRESH_EVENT } from '@/lib/nic-nac/workspace-refresh-events'
@@ -2981,6 +2982,7 @@ export type DashboardPlaceholderProps = {
   initialSearch?: string
   onLaunchNicNacAction?: (action: WorkspaceLaunchAction) => void
   onSendNicNacPrompt?: (prompt: string) => void
+  onDraftNicNacPrompt?: (prompt: string) => void
   onNewConversation?: () => void
   conversationControlsDisabled?: boolean
   desktopChat?: ReactNode
@@ -3041,6 +3043,7 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
     initialSearch = '',
     onLaunchNicNacAction,
     onSendNicNacPrompt,
+    onDraftNicNacPrompt,
     onNewConversation,
     conversationControlsDisabled = false,
     desktopChat,
@@ -7250,7 +7253,7 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
             repId={currentRepId}
             reviewMode={reviewWorkspaceMode}
             readOnly={reviewWorkspaceMode || operatorSupportMode}
-            onAskNicNac={() => onSendNicNacPrompt?.('')}
+            onAskNicNac={onDraftNicNacPrompt}
             repTimeZone={repProfileState.timeZone}
             onRepTimeZoneChange={(timeZone) =>
               setRepProfileState((current) => ({ ...current, timeZone }))
@@ -7768,6 +7771,15 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
             )
           }
           notice={showWorkspaceAccessNotice ? accessNotice : null}
+          dock={canRenderWorkspaceSections && activeSection === 'show-calendar' && desktopChat ? (
+            <NicNacColumn
+              variant="desktop"
+              onNewConversation={onNewConversation}
+              newConversationDisabled={conversationControlsDisabled}
+            >
+              {desktopChat}
+            </NicNacColumn>
+          ) : null}
         >
           {showConceptHome ? (
             <ConceptHomeWorkspace

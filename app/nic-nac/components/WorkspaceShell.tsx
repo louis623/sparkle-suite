@@ -14,6 +14,7 @@ export function WorkspaceShell<TKey extends string>({
   onSectionChange,
   header,
   notice,
+  dock,
   children,
 }: {
   tabs: readonly WorkspaceSectionTab<TKey>[]
@@ -21,13 +22,14 @@ export function WorkspaceShell<TKey extends string>({
   onSectionChange: (section: TKey) => void
   header?: ReactNode
   notice?: ReactNode
+  dock?: ReactNode
   children: ReactNode
 }) {
   const activeTabId = getWorkspaceSectionTabId(activeSection)
   const activePanelId = getWorkspaceSectionPanelId(activeSection)
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-dock={dock ? '' : undefined}>
       {header ? <div className={styles.header}>{header}</div> : null}
       <section
         className={styles.content}
@@ -39,6 +41,7 @@ export function WorkspaceShell<TKey extends string>({
         {notice}
         {children}
       </section>
+      {dock ? <div className={styles.dock}>{dock}</div> : null}
       <div className={styles.tabsWrap} data-workspace-tab-bar="">
         <WorkspaceSectionTabs
           tabs={tabs}

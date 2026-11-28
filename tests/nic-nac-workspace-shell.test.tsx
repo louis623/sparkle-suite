@@ -19,6 +19,20 @@ function hasDeclaration(css: string, selector: string, declaration: string) {
 }
 
 describe('Nic-Nac workspace shell reset', () => {
+  it('docks one chat beside the calendar when a desktop chat is supplied', () => {
+    const props = { initialSectionOverride: 'show-calendar', serverPaidAccess: true } as const
+    const calendarOnly = renderToStaticMarkup(createElement(DashboardPlaceholder, props))
+    const calendarWithChat = renderToStaticMarkup(createElement(DashboardPlaceholder, {
+      ...props,
+      desktopChat: createElement('p', null, 'Shared chat content'),
+    }))
+
+    expect(calendarOnly).toContain('Your show calendar')
+    expect(calendarOnly).not.toContain('data-dock')
+    expect(calendarWithChat.match(/Shared chat content/g)).toHaveLength(1)
+    expect(calendarWithChat).toMatch(/data-dock="".*Your show calendar.*<\/section><div [^>]+><aside id="nic-nac-workspace-chat"/)
+  })
+
   it('renders workspace sections inside a top tablist instead of a sidebar rail', () => {
     const html = renderToStaticMarkup(createElement(DashboardPlaceholder))
     const source = readFileSync(
