@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { listMyShows, listShowCalendarRange } from '@/lib/services/calendar'
+import { getCompletedShowCount, listMyShows, listShowCalendarRange } from '@/lib/services/calendar'
 import {
   getPaidNicNacContext,
   AuthError,
@@ -52,10 +52,13 @@ export async function GET(request: Request) {
         )
       }
       const { repId, supabase } = await getPaidNicNacContext()
-      const result = await listShowCalendarRange(
-        supabase, repId, new Date(from - dayMs).toISOString(), new Date(to + dayMs).toISOString(),
-      )
-      return NextResponse.json(result)
+      const [range, completedAllTime] = await Promise.all([
+        listShowCalendarRange(
+          supabase, repId, new Date(from - dayMs).toISOString(), new Date(to + dayMs).toISOString(),
+        ),
+        getCompletedShowCount(supabase, repId),
+      ])
+      return NextResponse.json({ ...range, completedAllTime })
     }
 
     const upcomingLimit = readLimit(url, 'upcoming')

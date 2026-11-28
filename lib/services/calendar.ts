@@ -466,6 +466,17 @@ async function findCreatedEvents(supabase: SupabaseClient, repId: string, ids: s
 
 export const CALENDAR_MONTH_LIMIT = 400
 
+export async function getCompletedShowCount(supabase: SupabaseClient, repId: string) {
+  if (!repId) throw errors.UNAUTHORIZED('repId required')
+  const { data, error } = await supabase
+    .from('rep_show_stats')
+    .select('completed_shows_all_time')
+    .eq('rep_id', repId)
+    .maybeSingle()
+  if (error) throw error
+  return data?.completed_shows_all_time ?? 0
+}
+
 export async function listShowCalendarRange(
   supabase: SupabaseClient,
   repId: string,

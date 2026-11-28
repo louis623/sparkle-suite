@@ -4748,7 +4748,9 @@ describe('DashboardPlaceholder', () => {
     expect(html).toContain('aria-label="Previous month"')
     expect(html).toContain('aria-label="Current month"')
     expect(html).toContain('aria-label="Next month"')
-    expect(html).toContain('Past or cancelled')
+    expect(html).toContain('<dt>Cancelled</dt><dd>0</dd>')
+    expect(html).toContain('<dt>Completed</dt><dd>1</dd>')
+    expect(html).toContain('<dt>Completed all-time</dt><dd>1</dd>')
     expect(html).toContain('Launch party')
     expect(html).toContain('Recurring')
     expect(html).toContain('aria-label="Thursday reveal, Scheduled,')
@@ -4925,12 +4927,15 @@ describe('DashboardPlaceholder', () => {
     expect(cells.find((cell) => cell.isoDate === '2026-05-05')?.events).toHaveLength(1)
   })
 
-  it('derives the calendar metrics from upcoming and recent shows', () => {
+  it('splits completed and cancelled within the month and excludes scheduled shows past grace from both', () => {
     expect(
       getShowCalendarMetrics(
         [
           ...CALENDAR_READY_STATE.summary.upcomingEvents,
           ...CALENDAR_READY_STATE.summary.recentEvents,
+          { ...CALENDAR_READY_STATE.summary.recentEvents[0], status: 'cancelled' },
+          { ...CALENDAR_READY_STATE.summary.recentEvents[0], status: 'scheduled' },
+          { ...CALENDAR_READY_STATE.summary.recentEvents[0], eventTime: '2026-05-01T02:00:00Z' },
           { ...CALENDAR_READY_STATE.summary.upcomingEvents[0], eventTime: '2026-06-01T19:00:00Z' },
         ],
         '2026-05',
@@ -4939,9 +4944,10 @@ describe('DashboardPlaceholder', () => {
       ),
     ).toEqual({
       upcomingCount: 2,
-      thisMonthCount: 3,
+      thisMonthCount: 5,
       recurringCount: 1,
-      recentCount: 1,
+      completedCount: 1,
+      cancelledCount: 1,
     })
   })
 })

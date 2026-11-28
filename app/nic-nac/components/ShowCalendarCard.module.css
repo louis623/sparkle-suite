@@ -135,7 +135,7 @@
 
 .metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   gap: 8px;
   margin: 0;
 }
@@ -654,7 +654,6 @@
 @media (max-width: 767px) {
   .calendar { gap: 10px; }
   .heroActions { justify-items: start; }
-  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .board { padding: 7px; }
   .grid { gap: 1px; }
 

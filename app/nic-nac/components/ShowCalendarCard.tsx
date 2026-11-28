@@ -104,6 +104,9 @@ export function ShowCalendarCard({
     (event) => event.status === 'scheduled' && Date.parse(event.eventTime) > now.getTime(),
   )
   const loading = !response && !referenceDate && !reviewMode
+  const completedAllTime = monthData?.completedAllTime ?? (
+    referenceDate || reviewMode ? fixtureEvents.filter((event) => event.status === 'completed').length : null
+  )
 
   async function saveRepTimeZone(timeZone: string) {
     if (readOnly || timeZone === zone) return
@@ -213,15 +216,17 @@ export function ShowCalendarCard({
           <button type="button" onClick={() => openEvent(nextShow)}>Open</button>
         </div>
       ) : null}
-      <dl className={styles.metrics} aria-label={`Show counts for ${monthLabel}`}>
+      <dl className={styles.metrics} aria-label={`Show counts for ${monthLabel} and all time`}>
         {[
           ['Upcoming', metrics.upcomingCount],
           ['This month', metrics.thisMonthCount],
           ['Recurring', metrics.recurringCount],
-          ['Past or cancelled', metrics.recentCount],
+          ['Cancelled', metrics.cancelledCount],
+          ['Completed', metrics.completedCount],
         ].map(([label, value]) => (
           <div key={label}><dt>{label}</dt><dd>{loading || response && 'error' in response ? '–' : `${value}${truncated ? '+' : ''}`}</dd></div>
         ))}
+        <div><dt>Completed all-time</dt><dd>{completedAllTime ?? '–'}</dd></div>
       </dl>
       <div className={styles.board} aria-busy={loading}>
         <div className={styles.toolbar}>
@@ -307,13 +312,11 @@ export function ShowCalendarCard({
           }}
           key={'event' in editor ? editor.event.id : `${editor.day}-${editor.duplicate?.id ?? 'new'}`} />
       ) : null}
-      {toast ? (
-        <div className={styles.toast}>
-          <span role="status">{toast.message}</span>
-          {toast.undo ? <button type="button" disabled={undoing || readOnly} onClick={() => void undoCancellation()}>Undo</button> : null}
-          <button type="button" aria-label="Dismiss calendar message" onClick={() => setToast(null)}>×</button>
-        </div>
-      ) : null}
+      <div className={toast ? styles.toast : shared.visuallyHidden}>
+        <span role="status">{toast?.message}</span>
+        {toast?.undo ? <button type="button" disabled={undoing || readOnly} onClick={() => void undoCancellation()}>Undo</button> : null}
+        {toast ? <button type="button" aria-label="Dismiss calendar message" onClick={() => setToast(null)}>×</button> : null}
+      </div>
     </section>
   )
 }

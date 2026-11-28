@@ -34,6 +34,7 @@ type ShowDraft = {
 
 const PLATFORMS = ['TikTok', 'Facebook', 'Instagram', 'YouTube', 'Whatnot', 'Other']
 const SHOW_STEPS = ['Name & platform', 'Date & time', 'Length & repeat', 'Extras', 'Review']
+const DATE_AND_TIME = 1
 const REVIEW = SHOW_STEPS.length - 1
 const PHONE_MEDIA = '(max-width: 767px)'
 const DURATIONS = Array.from({ length: 55 }, (_, index) => 30 + index * 15)
@@ -151,6 +152,7 @@ export function ShowCalendarEditor({
   const [draft, setDraft] = useState(initial)
   const [step, setStep] = useState(event ? REVIEW : 0)
   const [editJump, setEditJump] = useState(false)
+  const [draftBeforeReschedule, setDraftBeforeReschedule] = useState<ShowDraft | null>(null)
   const [applyToSeries, setApplyToSeries] = useState(false)
   const [pending, setPending] = useState(false)
   const [waitingForChat, setWaitingForChat] = useState(false)
@@ -234,11 +236,24 @@ export function ShowCalendarEditor({
     setConfirmation(null)
   }
 
+  function beginReschedule() {
+    setDraftBeforeReschedule(draft)
+    setDraft(initial)
+    openStep(DATE_AND_TIME, true)
+  }
+
+  function leaveReschedule() {
+    if (!draftBeforeReschedule) return
+    setDraft(draftBeforeReschedule)
+    setDraftBeforeReschedule(null)
+    openStep(REVIEW)
+  }
+
   function checkStep(index: number) {
     if (index === 0 && ((!draft.title.trim() && !event) || !draft.platforms.length)) {
       return 'Enter a show name and select at least one platform.'
     }
-    if (index === 1 && (!start || ((!event || rescheduled) && Date.parse(start) <= Date.now()))) {
+    if (index === DATE_AND_TIME && (!start || ((!event || rescheduled) && Date.parse(start) <= Date.now()))) {
       return 'Choose a start date and time in the future.'
     }
     if (index === 2 && occurrence?.occurrenceCount !== undefined &&
@@ -271,10 +286,11 @@ export function ShowCalendarEditor({
       const result = await writeCalendar('edit', {
         eventId: event.id,
         updatedAt: event.updatedAt,
-        patch: changes,
+        patch: draftBeforeReschedule ? { eventTime: start } : changes,
         applyToSeries: applyToSeries && !rescheduled,
       }, 'PATCH')
-      onChanged(result.partial ? 'This show was saved. Following shows could not be updated.' : 'Show changes saved.',
+      onChanged(rescheduled ? 'Show rescheduled.' :
+        result.partial ? 'This show was saved. Following shows could not be updated.' : 'Show changes saved.',
         undefined, result.event?.eventTime)
     })
   }
@@ -302,11 +318,14 @@ export function ShowCalendarEditor({
 
   function submit(eventSubmit: FormEvent<HTMLFormElement>) {
     eventSubmit.preventDefault()
-    if (!mayEdit || busy.current) return
+    if (!mayEdit || busy.current || (draftBeforeReschedule && !rescheduled)) return
     if (step < REVIEW) {
       const validation = checkStep(step)
       if (validation) setError(validation)
-      else openStep(editJump ? REVIEW : step + 1)
+      else if (draftBeforeReschedule) {
+        openStep(REVIEW, true)
+        setConfirmation('reschedule')
+      } else openStep(editJump ? REVIEW : step + 1)
       return
     }
     for (let index = 0; index < REVIEW; index++) {
@@ -393,7 +412,7 @@ export function ShowCalendarEditor({
         <button type="button" disabled={pending} aria-label="Close show details" onClick={onClose}><X size={19} aria-hidden="true" /></button>
       </header>
       <form aria-labelledby={headingId} onSubmit={submit}>
-        {mayEdit ? (
+        {mayEdit && !draftBeforeReschedule ? (
           <div className={styles.progress}>
             <span id={stepId}>Step {step + 1} of {SHOW_STEPS.length}</span>
             <div className={styles.meter} role="group" aria-labelledby={stepId}>
@@ -408,7 +427,7 @@ export function ShowCalendarEditor({
           <h3 tabIndex={-1} ref={sectionHeading}>
             {confirmation === 'reschedule' ? 'Confirm the new time' : confirmation ? 'Confirm cancellation' : SHOW_STEPS[step]}
           </h3>
-          {mayEdit && onAskNicNac ? (
+          {mayEdit && onAskNicNac && !draftBeforeReschedule ? (
             <div className={styles.ask}>
               <span>Want help with your show?</span>
               <button type="button" disabled={pending} onClick={askNicNac}>Ask Nic-Nac</button>
@@ -434,7 +453,7 @@ export function ShowCalendarEditor({
               </fieldset>
             </div>
           ) : null}
-          {step === 1 ? (
+          {step === DATE_AND_TIME ? (
             <div className={`${styles.fields} ${styles.twoFields}`}>
               <label>Date
                 <input type="date" required value={draft.day} disabled={pending}
@@ -551,11 +570,6 @@ export function ShowCalendarEditor({
                   ) : null}
                 </article>
               </div>
-              {overlap ? (
-                <p className={styles.warning} role="status">
-                  This overlaps {getCalendarEventTitle(overlap)} at {formatCalendarEventTime(overlap.eventTime, timeZone)}. You can still save.
-                </p>
-              ) : null}
               {mayEdit && event?.recurrenceGroupId && !rescheduled ? (
                 <fieldset className={styles.scope} disabled={pending}>
                   <legend>Save changes to</legend>
@@ -565,7 +579,18 @@ export function ShowCalendarEditor({
               ) : null}
             </>
           ) : null}
-          {confirmation === 'reschedule' ? <p className={styles.warning}>Customers who already got a reminder will not be told about the new time.</p> : null}
+          {confirmation === 'reschedule' ? (
+            <>
+              <p>{startLabel} · {endLabel}</p>
+              {event?.isRecurring ? <p>Only this show will move.</p> : null}
+              <p className={styles.warning}>Customers who already got a reminder will not be told about the new time.</p>
+            </>
+          ) : null}
+          {step === REVIEW && (confirmation === null || confirmation === 'reschedule') && overlap ? (
+            <p className={styles.warning} role="status">
+              This overlaps {getCalendarEventTitle(overlap)} at {formatCalendarEventTime(overlap.eventTime, timeZone)}. You can still save.
+            </p>
+          ) : null}
           {confirmation && confirmation !== 'reschedule' ? (
             <p>{confirmation === 'following' ? 'Cancel this show and all following shows in the series?' :
               confirmation === 'skip' ? 'Skip this show and leave the rest of the series scheduled?' : 'Cancel this show?'}</p>
@@ -573,7 +598,7 @@ export function ShowCalendarEditor({
         </div>
         {confirmation ? (
           <div className={styles.editorNav}>
-            <button type="button" disabled={pending} onClick={() => { setConfirmation(null); setError('') }}>Back</button>
+            <button type="button" disabled={pending} onClick={() => openStep(draftBeforeReschedule ? DATE_AND_TIME : REVIEW, Boolean(draftBeforeReschedule))}>Back</button>
             <button type="button" className={shared.siteSettingsSaveButton} disabled={pending}
               onClick={confirmation === 'reschedule' ? saveEdit : cancel}>
               {pending ? 'Saving…' : confirmation === 'reschedule' ? 'Save new time' : confirmation === 'skip' ? 'Skip show' : 'Cancel show'}
@@ -583,7 +608,12 @@ export function ShowCalendarEditor({
           <>
             {event && step === REVIEW && !readOnly ? (
               <div className={styles.rowActions}>
-                {mayEdit ? <button type="button" disabled={pending} onClick={() => setConfirmation('cancel')}>Cancel show</button> : null}
+                {mayEdit ? (
+                  <>
+                    <button type="button" disabled={pending} onClick={beginReschedule}>Reschedule</button>
+                    <button type="button" disabled={pending} onClick={() => setConfirmation('cancel')}>Cancel show</button>
+                  </>
+                ) : null}
                 {mayEdit && event.recurrenceGroupId && event.status === 'scheduled' ? (
                   <>
                     <button type="button" disabled={pending} onClick={() => setConfirmation('skip')}>Skip just this night</button>
@@ -596,13 +626,15 @@ export function ShowCalendarEditor({
             {mayEdit ? (
               <div className={styles.editorNav}>
                 {step > 0 && (!event || step < REVIEW) ? (
-                  <button type="button" disabled={pending} onClick={() => openStep(editJump ? REVIEW : step - 1)}>Back</button>
+                  <button type="button" disabled={pending}
+                    onClick={draftBeforeReschedule ? leaveReschedule : () => openStep(editJump ? REVIEW : step - 1)}>Back</button>
                 ) : null}
                 {step === 3 && !event ? (
                   <button type="button" onClick={() => { updateDraft({ discountCodes: [], collections: [], description: '' }); openStep(REVIEW) }}>Skip extras</button>
                 ) : null}
-                <button type="submit" className={shared.siteSettingsSaveButton} disabled={pending || (step === REVIEW && !canSave)}>
-                  {pending ? 'Saving…' : step < REVIEW ? (editJump ? 'Return to review' : 'Continue') :
+                <button type="submit" className={shared.siteSettingsSaveButton}
+                  disabled={pending || (step === REVIEW && !canSave) || (Boolean(draftBeforeReschedule) && !rescheduled)}>
+                  {pending ? 'Saving…' : step < REVIEW ? (editJump && !draftBeforeReschedule ? 'Return to review' : 'Continue') :
                     event ? 'Save changes' : duplicateFound ? 'Add anyway' : 'Add show'}
                 </button>
               </div>
