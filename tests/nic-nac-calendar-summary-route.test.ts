@@ -1,8 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getAuthenticatedNicNacContextMock = vi.fn()
 const listMyShowsMock = vi.fn()
 const listCalendarRangeMock = vi.fn()
+const cancelShowMock = vi.fn()
+const undoShowCancellationMock = vi.fn()
 vi.mock('@/lib/nic-nac/audit', () => ({ writeTradeActionAudit: vi.fn() }))
 
 vi.mock('@/lib/nic-nac/auth', () => ({
@@ -16,6 +18,8 @@ vi.mock('@/lib/nic-nac/auth', () => ({
 vi.mock('@/lib/services/calendar', () => ({
   listMyShows: (...args: unknown[]) => listMyShowsMock(...args),
   listShowCalendarRange: (...args: unknown[]) => listCalendarRangeMock(...args),
+  cancelShow: (...args: unknown[]) => cancelShowMock(...args),
+  undoShowCancellation: (...args: unknown[]) => undoShowCancellationMock(...args),
 }))
 
 import { GET } from '@/app/api/nic-nac/calendar-summary/route'
@@ -138,6 +142,54 @@ describe('GET /api/nic-nac/calendar-summary', () => {
     await expect(response.json()).resolves.toEqual({
       error: 'unauthenticated',
     })
+  })
+})
+
+describe('Calendar Undo signing secret', () => {
+  const eventId = '51000000-0000-4000-8000-000000000002'
+  const repId = 'rep-1'
+  const supabase = {}
+  const request = (method: string, body: object) => new Request('http://localhost/api/nic-nac/calendar/cancel', {
+    method, body: JSON.stringify(body),
+  })
+
+  beforeEach(() => {
+    getAuthenticatedNicNacContextMock.mockReset().mockResolvedValue({ repId, supabase })
+    cancelShowMock.mockReset()
+    undoShowCancellationMock.mockReset()
+  })
+
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('requires the dedicated secret before changing the calendar', async () => {
+    vi.stubEnv('CALENDAR_UNDO_SECRET', undefined)
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-service-role-key')
+    await expect(cancel(request('POST', { eventId, updatedAt: new Date().toISOString() })))
+      .resolves.toMatchObject({ status: 503 })
+    await expect(undo(request('PATCH', { undo: 'payload.signature' })))
+      .resolves.toMatchObject({ status: 503 })
+    expect(cancelShowMock).not.toHaveBeenCalled()
+    expect(undoShowCancellationMock).not.toHaveBeenCalled()
+  })
+
+  it('verifies receipts with the dedicated secret independently of the service role key', async () => {
+    const updatedAt = new Date().toISOString()
+    const event = { id: eventId, repId, updatedAt, status: 'cancelled' }
+    cancelShowMock.mockResolvedValue({ event, previousStatus: 'scheduled' })
+    undoShowCancellationMock.mockResolvedValue({ events: [] })
+    vi.stubEnv('CALENDAR_UNDO_SECRET', 'test-undo-key')
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-service-role-key')
+    const cancelled = await cancel(request('POST', { eventId, updatedAt }))
+    expect(cancelled.status).toBe(200)
+    const { undo: receipt } = await cancelled.json()
+
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'changed-service-role-key')
+    await expect(undo(request('PATCH', { undo: receipt }))).resolves.toMatchObject({ status: 200 })
+    expect(undoShowCancellationMock).toHaveBeenCalledWith(supabase, repId, [eventId], updatedAt, 'scheduled')
+
+    vi.stubEnv('CALENDAR_UNDO_SECRET', 'changed-undo-key')
+    await expect(undo(request('PATCH', { undo: receipt }))).resolves.toMatchObject({ status: 409 })
+    expect(undoShowCancellationMock).toHaveBeenCalledTimes(1)
   })
 })
 

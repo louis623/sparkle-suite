@@ -120,14 +120,26 @@ const undoPayload = z.object({
   previousStatus: z.enum(['scheduled', 'live']),
 })
 
-function signUndo(payload: string) {
-  return createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY!)
+export function requireCalendarUndoSecret() {
+  const secret = process.env.CALENDAR_UNDO_SECRET
+  if (!secret?.trim()) {
+    throw new ServiceError({
+      code: 'CALENDAR_UNDO_UNAVAILABLE',
+      message: 'Calendar cancellation and Undo are temporarily unavailable.',
+      statusCode: 503,
+    })
+  }
+  return secret
+}
+
+function signUndo(payload: string, secret: string) {
+  return createHmac('sha256', secret)
     .update('calendar-cancel-undo:')
     .update(payload)
     .digest()
 }
 
-export function calendarUndoReceipt(events: CalendarEvent[], previousStatus: 'scheduled' | 'live') {
+export function calendarUndoReceipt(events: CalendarEvent[], previousStatus: 'scheduled' | 'live', secret: string) {
   const [anchor] = events
   const payload = Buffer.from(JSON.stringify({
     repId: anchor.repId,
@@ -135,13 +147,13 @@ export function calendarUndoReceipt(events: CalendarEvent[], previousStatus: 'sc
     updatedAt: anchor.updatedAt,
     previousStatus,
   })).toString('base64url')
-  return `${payload}.${signUndo(payload).toString('base64url')}`
+  return `${payload}.${signUndo(payload, secret).toString('base64url')}`
 }
 
 export function readCalendarUndo(receipt: string, repId: string) {
   const [payload, encodedSignature, extra] = receipt.split('.')
   const signature = Buffer.from(encodedSignature ?? '', 'base64url')
-  const expected = signUndo(payload)
+  const expected = signUndo(payload, requireCalendarUndoSecret())
   const invalid = () => new ServiceError({
     code: 'CALENDAR_UNDO_EXPIRED',
     message: 'This cancellation can no longer be undone from the toast.',
