@@ -152,6 +152,15 @@ describe('operator support route classification manifest', () => {
     }
   })
 
+  it('keeps manual Calendar writes rep-only while Calendar range reads use calendar.view', () => {
+    for (const action of ['create', 'edit', 'cancel', 'mark-done']) {
+      const entry = OPERATOR_SUPPORT_ROUTE_INVENTORY.find((item) => item.path === `/api/nic-nac/calendar/${action}`)
+      expect(entry?.classification).toBe('rep_only')
+    }
+    const entry = OPERATOR_SUPPORT_ROUTE_INVENTORY.find((item) => item.path === '/api/nic-nac/calendar-summary')
+    expect(entry).toMatchObject({ classification: 'support_allowed_read', capabilities: ['calendar.view'] })
+  })
+
   it('keeps every support-allowed Workspace route wired into the audited gateway', () => {
     const gatewaySource = readFileSync(
       resolve(

@@ -207,7 +207,8 @@ export default function NicNacClient({
   const workspaceRoutePath = isOperatorSupport
     ? `/control-center/support/${encodeURIComponent(operatorSupportSessionId)}`
     : '/nic-nac'
-  const shouldKeepDesktopNicNacOpen = activeWorkspaceSection === 'help-resources'
+  const shouldKeepDesktopNicNacOpen = activeWorkspaceSection === 'help-resources' ||
+    activeWorkspaceSection === 'show-calendar'
   const isCheckoutSuccessReturn =
     wantsRequiredSetup &&
     billingState === 'subscription-success' &&

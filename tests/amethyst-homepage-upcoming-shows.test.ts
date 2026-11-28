@@ -199,6 +199,13 @@ describe('Amethyst homepage upcoming shows', () => {
     })
   })
 
+  it('displays multi-platform Calendar entries and omits Watch for Other', () => {
+    const handles = { tiktok: '@demo', facebook: 'demo' }
+    expect(mapCalendarEventToHomepageEvent(makeEvent({ platform: 'TikTok + Facebook' }), 0, handles)
+      .platforms.map(({ kind }) => kind)).toEqual(['tiktok', 'facebook'])
+    expect(mapCalendarEventToHomepageEvent(makeEvent({ platform: 'Other' }), 0, handles).platforms).toEqual([])
+  })
+
   it('loads the next two upcoming shows from the preview rep and keeps the first card featured', async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co'
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-key'

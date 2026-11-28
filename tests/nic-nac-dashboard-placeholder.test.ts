@@ -2708,6 +2708,9 @@ describe('DashboardPlaceholder', () => {
     expect(source).toContain('void refreshTradeWorkspace()')
     expect(source).toContain('void loadCalendar().catch')
     expect(source).toContain('/api/nic-nac/calendar-summary?upcoming=180&history=60')
+    expect(source).toContain('nextShow={tileShowFromCalendar(calendarState.summary?.upcomingEvents?.[0])}')
+    expect(source.match(/calendarState.summary\?\.upcomingEvents/g)?.length).toBeGreaterThanOrEqual(3)
+    expect(source).toContain('readOnly={reviewWorkspaceMode || operatorSupportMode}')
     expect(source).toContain("topic === 'site' && activeSection === 'recipes'")
     expect(source).toContain('void loadSiteRecipes(undefined, {')
     expect(source).toContain('preferredRecipeId: selectedRecipeId')
@@ -4732,23 +4735,24 @@ describe('DashboardPlaceholder', () => {
     const html = renderToStaticMarkup(
       createElement(ShowCalendarCard, {
         state: CALENDAR_READY_STATE,
+        readOnly: true,
         referenceDate: new Date('2026-05-10T12:00:00.000Z'),
       }),
     )
 
     expect(html).toContain('Upcoming')
     expect(html).toContain('May 2026')
-    expect(html).toContain('Read-only here. Ask Nic-Nac to add or edit shows.')
+    expect(html).toContain('You can view shows in this read-only session.')
     expect(html).toContain('Thursday reveal')
     expect(html).toContain('Sunday party')
     expect(html).toContain('aria-label="Previous month"')
     expect(html).toContain('aria-label="Current month"')
     expect(html).toContain('aria-label="Next month"')
-    expect(html).toContain('Recently wrapped')
+    expect(html).toContain('Past or cancelled')
     expect(html).toContain('Launch party')
     expect(html).toContain('Recurring')
-    expect(html).toContain('aria-label="View details for Thursday reveal"')
-    expect(html).toContain('aria-label="View details for Sunday party"')
+    expect(html).toContain('aria-label="Thursday reveal, Scheduled,')
+    expect(html).toContain('aria-label="Sunday party, Scheduled,')
   })
 
   it('builds complete show detail rows for the calendar event dialog', () => {
@@ -4868,6 +4872,7 @@ describe('DashboardPlaceholder', () => {
                 title: 'Cancelled tray sale',
                 status: 'cancelled' as const,
               },
+              { ...recentShow, id: 'show-past', title: 'Past scheduled show', status: 'scheduled' as const },
             ],
           },
         },
@@ -4879,18 +4884,28 @@ describe('DashboardPlaceholder', () => {
     expect(html).toContain('Scheduled')
     expect(html).toContain('Completed')
     expect(html).toContain('Cancelled')
+    expect(html).toContain('data-tone="past"')
+    expect(html).toContain('aria-label="Past scheduled show, Past,')
   })
 
-  it('builds a five-week calendar grid anchored to the reference month', () => {
+  it('builds a six-row calendar grid anchored to the reference month', () => {
     const cells = buildShowCalendarCells(
       CALENDAR_READY_STATE.summary.upcomingEvents,
       new Date('2026-05-10T12:00:00.000Z'),
     )
 
-    expect(cells).toHaveLength(35)
+    expect(cells).toHaveLength(42)
     expect(cells[0].isoDate).toBe('2026-04-26')
-    expect(cells[34].isoDate).toBe('2026-05-30')
+    expect(cells[35].isoDate).toBe('2026-05-31')
+    expect(cells[41].isoDate).toBe('2026-06-06')
     expect(cells.find((cell) => cell.isoDate === '2026-05-15')?.events).toHaveLength(1)
+  })
+
+  it.each(['2027-01', '2027-05'])('shows all days in the six-row month %s', (month) => {
+    const cells = buildShowCalendarCells([], new Date(`${month}-15T12:00:00Z`))
+    expect(cells).toHaveLength(42)
+    expect(cells.filter((cell) => cell.isCurrentMonth)).toHaveLength(31)
+    expect(cells.findIndex((cell) => cell.isoDate === `${month}-31`)).toBeGreaterThanOrEqual(35)
   })
 
   it('can render recently wrapped shows on the visible month grid', () => {
@@ -4905,14 +4920,18 @@ describe('DashboardPlaceholder', () => {
   it('derives the calendar metrics from upcoming and recent shows', () => {
     expect(
       getShowCalendarMetrics(
-        CALENDAR_READY_STATE.summary.upcomingEvents,
-        CALENDAR_READY_STATE.summary.recentEvents,
-        new Date('2026-05-10T12:00:00.000Z'),
+        [
+          ...CALENDAR_READY_STATE.summary.upcomingEvents,
+          ...CALENDAR_READY_STATE.summary.recentEvents,
+          { ...CALENDAR_READY_STATE.summary.upcomingEvents[0], eventTime: '2026-06-01T19:00:00Z' },
+        ],
+        '2026-05',
+        'America/New_York',
+        Date.parse('2026-05-10T12:00:00Z'),
       ),
     ).toEqual({
-      monthLabel: 'May 2026',
       upcomingCount: 2,
-      thisMonthCount: 2,
+      thisMonthCount: 3,
       recurringCount: 1,
       recentCount: 1,
     })

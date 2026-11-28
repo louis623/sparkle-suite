@@ -289,6 +289,7 @@ export interface AddShowInput {
 }
 
 export interface AddShowResult {
+  replayed?: true
   events: CalendarEvent[]
   count: number
 }
@@ -318,15 +319,18 @@ export interface UpdateShowInput {
 }
 
 export interface UpdateShowResult {
+  partial?: true
   event: CalendarEvent
   updatedCount: number
 }
 
 export interface CancelShowResult {
+  previousStatus?: 'scheduled' | 'live'
   event: CalendarEvent
 }
 
 export interface CancelShowSeriesResult {
+  partial?: true
   events: CalendarEvent[]
   cancelledCount: number
 }
