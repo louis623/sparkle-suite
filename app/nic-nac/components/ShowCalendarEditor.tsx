@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
 import {
-  findShowOverlap, getRecurringOccurrenceCount, isPastScheduledShow,
+  findShowOverlap, getRecurringOccurrenceCount,
   MAX_SHOW_DURATION_MINUTES, MAX_SHOW_OCCURRENCES,
 } from '@/lib/services/calendar-schedule'
 import { getZonedDateTimeParts, showDateKey, showLocalTimeToIso } from '@/lib/services/calendar-timezone'
@@ -183,7 +183,6 @@ export function ShowCalendarEditor({
     start, draft.duration, event?.id,
   ) : undefined
   const changes = event ? changedShowFields(initial, draft, start) : undefined
-  const mayMarkDone = event && !readOnly && isPastScheduledShow(event)
   const canSave = mayEdit && (!changes || Object.keys(changes).length > 0)
 
   useEffect(() => {
@@ -344,14 +343,6 @@ export function ShowCalendarEditor({
         : confirmation === 'following' ? 'Series cancelled from this show.'
         : confirmation === 'skip' ? 'This show was skipped.' : 'Show cancelled.'
       onChanged(message, result.undo)
-    })
-  }
-
-  function markDone() {
-    if (!event || !mayMarkDone) return
-    void runWrite(async () => {
-      await writeCalendar('mark-done', { eventId: event.id, updatedAt: event.updatedAt })
-      onChanged('Show marked done.')
     })
   }
 
@@ -597,7 +588,6 @@ export function ShowCalendarEditor({
                   </>
                 ) : null}
                 <button type="button" disabled={pending} onClick={() => onDuplicate(event)}>Duplicate show</button>
-                {mayMarkDone ? <button type="button" disabled={pending} onClick={markDone}>Mark done</button> : null}
               </div>
             ) : null}
             {mayEdit ? (

@@ -4,14 +4,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { DEFAULT_REP_TIME_ZONE, showDateKey, US_REP_TIME_ZONES, US_REP_TIME_ZONE_LABELS } from '@/lib/services/calendar-timezone'
 import type { CalendarEvent } from '@/lib/services/types'
-import { isPastScheduledShow } from '@/lib/services/calendar-schedule'
 import { NIC_NAC_WORKSPACE_REFRESH_EVENT } from '@/lib/nic-nac/workspace-refresh-events'
 import { readCalendarRange, writeCalendar, type MonthPayload } from './show-calendar-client'
 import type { CalendarState } from './DashboardPlaceholder'
 import { ShowCalendarEditor, type ShowEditorSelection } from './ShowCalendarEditor'
 import {
-  buildShowCalendarCells, formatCalendarEventTime, getCalendarEventStatusLabel,
-  getCalendarEventTitle, getShowCalendarMetrics, WEEKDAY_LABELS,
+  buildShowCalendarCells, CALENDAR_STATUS_LABELS, formatCalendarEventTime,
+  getCalendarEventTitle, getCalendarEventTone, getShowCalendarMetrics, WEEKDAY_LABELS,
 } from './show-calendar-model'
 import shared from './DashboardPlaceholder.module.css'
 import styles from './ShowCalendarCard.module.css'
@@ -32,10 +31,6 @@ function formatDay(day: string) {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', {
     weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC',
   })
-}
-
-function eventTone(event: CalendarEvent, now: number) {
-  return isPastScheduledShow(event, now) ? 'past' : event.status
 }
 
 export function ShowCalendarCard({
@@ -164,14 +159,15 @@ export function ShowCalendarCard({
   }
 
   function eventButton(event: CalendarEvent, list = false) {
-    const status = getCalendarEventStatusLabel(event, now.getTime())
+    const tone = getCalendarEventTone(event, now.getTime())
+    const status = CALENDAR_STATUS_LABELS[tone]
     return (
-      <button key={event.id} type="button" className={styles.event} data-tone={eventTone(event, now.getTime())}
+      <button key={event.id} type="button" className={styles.event} data-tone={tone}
         aria-label={`${getCalendarEventTitle(event)}, ${status}, ${formatCalendarEventTime(event.eventTime, zone)}`}
         onClick={() => openEvent(event)}>
         <time dateTime={event.eventTime}>{formatCalendarEventTime(event.eventTime, zone)}</time>
         <span>{getCalendarEventTitle(event)}</span>
-        {list || status === 'Past' ? <small>{status}</small> : null}
+        {list || tone === 'past' ? <small>{status}</small> : null}
       </button>
     )
   }
@@ -241,7 +237,7 @@ export function ShowCalendarCard({
           </div>
         </div>
         <ul className={styles.legend} aria-label="Show statuses">
-          {Object.entries({ scheduled: 'Scheduled', live: 'Live now', completed: 'Completed', cancelled: 'Cancelled', past: 'Past' }).map(([tone, label]) => (
+          {Object.entries(CALENDAR_STATUS_LABELS).map(([tone, label]) => (
             <li key={tone}><span className={styles.dot} data-tone={tone} aria-hidden="true" />{label}</li>
           ))}
         </ul>
@@ -272,7 +268,7 @@ export function ShowCalendarCard({
                     }}>
                     {cell.dayNumber}
                     <span className={styles.dots} aria-hidden="true">
-                      {[...new Set(cell.events.map((event) => eventTone(event, now.getTime())))].map((tone) => (
+                      {[...new Set(cell.events.map((event) => getCalendarEventTone(event, now.getTime())))].map((tone) => (
                         <span key={tone} className={styles.dot} data-tone={tone} />
                       ))}
                     </span>

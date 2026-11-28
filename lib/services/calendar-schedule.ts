@@ -7,8 +7,8 @@ export function showEndTime(event: Pick<CalendarEvent, 'eventTime' | 'durationMi
   return Date.parse(event.eventTime) + (event.durationMinutes ?? 60) * 60_000
 }
 
-export function isPastScheduledShow(event: CalendarEvent, now = Date.now()) {
-  return event.status === 'scheduled' && showEndTime(event) < now
+export function isPastShowGrace(event: CalendarEvent, now = Date.now()) {
+  return Date.parse(event.eventTime) < now && showEndTime(event) + 30 * 60_000 < now
 }
 
 export function findShowOverlap(

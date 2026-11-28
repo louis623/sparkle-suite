@@ -3,7 +3,6 @@ import {
   addShow,
   CALENDAR_MONTH_LIMIT,
   listShowCalendarRange,
-  markShowDone,
   undoShowCancellation,
   listMyShows,
   updateShow,
@@ -564,10 +563,13 @@ describe('calendar service', () => {
     expect(result.events.map((event) => event.id)).toEqual(['live-1', 'event-2'])
   })
 
-  it('listMyShows can constrain history to events whose start time has passed', async () => {
+  it('listMyShows keeps recently completed and cancelled shows in calendar history', async () => {
     const historyChain = makeListChain({
-      data: [baseRow({ status: 'cancelled', event_time: '2026-09-08T20:00:00.000Z' })],
-      count: 1,
+      data: [
+        baseRow({ id: 'recently-completed', status: 'completed', event_time: '2026-11-27T20:00:00.000Z' }),
+        baseRow({ id: 'recently-cancelled', status: 'cancelled', event_time: '2026-11-26T20:00:00.000Z' }),
+      ],
+      count: 2,
       error: null,
     })
     const supabase = {
@@ -584,7 +586,7 @@ describe('calendar service', () => {
     expect(historyChain.state.gt).toEqual([])
     expect(historyChain.state.lte[0][0]).toBe('event_time')
     expect(historyChain.state.order).toEqual([['event_time', { ascending: false }]])
-    expect(result.events).toHaveLength(1)
+    expect(result.events.map(({ status }) => status)).toEqual(['completed', 'cancelled'])
   })
 
   it('updateShow rejects events that are no longer scheduled', async () => {
@@ -1135,13 +1137,12 @@ describe('manual Calendar service', () => {
     expect(fixture.update).toHaveBeenCalledTimes(1)
   })
 
-  it('rejects edit, cancel, and Mark done for another rep’s show', async () => {
+  it('rejects edit and cancel for another rep’s show', async () => {
     const fixture = versionedFixture(baseRow({ rep_id: 'rep-2', updated_at: version }), null)
     const db = fixture.db as never
     await expect(updateShow(db, 'rep-1', eventId, { title: 'New name', expectedUpdatedAt: version }))
       .rejects.toMatchObject({ code: 'EVENT_NOT_FOUND' })
     await expect(cancelShow(db, 'rep-1', eventId, undefined, version)).rejects.toMatchObject({ code: 'EVENT_NOT_FOUND' })
-    await expect(markShowDone(db, 'rep-1', eventId, version)).rejects.toMatchObject({ code: 'EVENT_NOT_FOUND' })
     expect(fixture.owned.eq).toHaveBeenCalledWith('rep_id', 'rep-1')
     expect(fixture.update).not.toHaveBeenCalled()
   })
@@ -1165,28 +1166,5 @@ describe('manual Calendar service', () => {
     expect(undo.eq).toHaveBeenCalledWith('rep_id', 'rep-1')
     expect(undo.eq).toHaveBeenCalledWith('status', 'cancelled')
     expect(undo.eq).toHaveBeenCalledWith('updated_at', version)
-  })
-
-  it('marks only one already-ended, still-scheduled row done, using the 60-minute default', async () => {
-    const row = baseRow({ updated_at: version, event_time: '2020-05-01T20:00:00Z', duration_minutes: null })
-    const fixture = versionedFixture(row, { ...row, status: 'completed' })
-    await expect(markShowDone(fixture.db as never, 'rep-1', eventId, version))
-      .resolves.toMatchObject({ event: { status: 'completed', durationMinutes: 60 } })
-    expect(fixture.update).toHaveBeenCalledExactlyOnceWith({ status: 'completed', updated_at: expect.any(String) })
-    expect(fixture.mutation.eq).toHaveBeenCalledWith('status', 'scheduled')
-    expect(fixture.mutation.eq).toHaveBeenCalledWith('updated_at', version)
-  })
-
-  it.each([
-    { status: 'completed', event_time: '2020-05-01T20:00:00Z' },
-    { status: 'cancelled', event_time: '2020-05-01T20:00:00Z' },
-    { status: 'live', event_time: '2020-05-01T20:00:00Z' },
-    { status: 'scheduled', event_time: new Date(Date.now() - 30 * 60_000).toISOString(), duration_minutes: null },
-    { status: 'scheduled', event_time: '2099-05-01T20:00:00Z' },
-  ])('refuses Mark done for %o', async (changes) => {
-    const fixture = versionedFixture(baseRow({ updated_at: version, ...changes }), null)
-    await expect(markShowDone(fixture.db as never, 'rep-1', eventId, version))
-      .rejects.toMatchObject({ code: 'EVENT_NOT_DONE' })
-    expect(fixture.update).not.toHaveBeenCalled()
   })
 })

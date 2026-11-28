@@ -22,7 +22,6 @@ import { GET } from '@/app/api/nic-nac/calendar-summary/route'
 import { POST as create } from '@/app/api/nic-nac/calendar/create/route'
 import { PATCH as edit } from '@/app/api/nic-nac/calendar/edit/route'
 import { POST as cancel, PATCH as undo } from '@/app/api/nic-nac/calendar/cancel/route'
-import { POST as markDone } from '@/app/api/nic-nac/calendar/mark-done/route'
 import { AuthError } from '@/lib/nic-nac/auth'
 
 describe('GET /api/nic-nac/calendar-summary', () => {
@@ -177,7 +176,7 @@ describe('Calendar month read and writes', () => {
 
   it.each([
     ['create', create, 'POST'], ['edit', edit, 'PATCH'], ['cancel', cancel, 'POST'],
-    ['undo', undo, 'PATCH'], ['mark-done', markDone, 'POST'],
+    ['undo', undo, 'PATCH'],
   ] as const)('requires authentication before %s', async (action, handler, method) => {
     getAuthenticatedNicNacContextMock.mockRejectedValue(new AuthError('Not authenticated'))
     const response = await handler(new Request(`http://localhost/api/nic-nac/calendar/${action}`, {

@@ -19,7 +19,7 @@ import {
   type StreamingDestinationInput,
 } from './types'
 import { errors, ServiceError } from './errors'
-import { getRecurringOccurrenceCount, showEndTime, MAX_SHOW_OCCURRENCES } from './calendar-schedule'
+import { getRecurringOccurrenceCount, MAX_SHOW_OCCURRENCES } from './calendar-schedule'
 import {
   DEFAULT_REP_TIME_ZONE,
   assertValidTimeZone,
@@ -802,33 +802,6 @@ export async function cancelShowSeriesFuture(
 
   const events = ((data ?? []) as CalendarEventRow[]).map(mapEvent)
   return { events, cancelledCount: events.length }
-}
-
-export async function markShowDone(
-  supabase: SupabaseClient,
-  repId: string,
-  eventId: string,
-  expectedUpdatedAt: string,
-) {
-  if (!repId) throw errors.UNAUTHORIZED('repId required')
-  const current = await getOwnedEvent(supabase, repId, eventId)
-  if (current.updated_at !== expectedUpdatedAt) throw showConflict()
-  if (current.status !== 'scheduled' || showEndTime({
-    eventTime: current.event_time,
-    durationMinutes: current.duration_minutes ?? 60,
-  }) >= Date.now()) {
-    throw new ServiceError({
-      code: 'EVENT_NOT_DONE',
-      message: 'Only scheduled shows whose end time has passed can be marked done.',
-      statusCode: 409,
-    })
-  }
-
-  const event = await updateVersionedShow(supabase, repId, current, expectedUpdatedAt, {
-    status: 'completed',
-    updated_at: nextShowVersion(current.updated_at),
-  })
-  return { event }
 }
 
 export async function undoShowCancellation(

@@ -8,7 +8,6 @@ const paidNicNacRoutes = [
   'app/api/nic-nac/calendar/create/route.ts',
   'app/api/nic-nac/calendar/edit/route.ts',
   'app/api/nic-nac/calendar/cancel/route.ts',
-  'app/api/nic-nac/calendar/mark-done/route.ts',
   'app/api/nic-nac/conversation/latest/route.ts',
   'app/api/nic-nac/conversation/rollover/route.ts',
   'app/api/nic-nac/conversation/[conversationId]/route.ts',

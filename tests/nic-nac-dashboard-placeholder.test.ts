@@ -4836,7 +4836,7 @@ describe('DashboardPlaceholder', () => {
     expect(html).toMatch(/EDT|Eastern/)
   })
 
-  it('labels live, scheduled, completed, and cancelled calendar shows distinctly', () => {
+  it('renders past-grace shows muted and labeled Past before and after completion', () => {
     const show = CALENDAR_READY_STATE.summary.upcomingEvents[0]
     const recentShow = CALENDAR_READY_STATE.summary.recentEvents[0]
     const html = renderToStaticMarkup(
@@ -4863,7 +4863,7 @@ describe('DashboardPlaceholder', () => {
               {
                 ...recentShow,
                 id: 'show-completed',
-                title: 'Completed tray sale',
+                title: 'Past completed show',
                 status: 'completed' as const,
               },
               {
@@ -4873,6 +4873,13 @@ describe('DashboardPlaceholder', () => {
                 status: 'cancelled' as const,
               },
               { ...recentShow, id: 'show-past', title: 'Past scheduled show', status: 'scheduled' as const },
+              {
+                ...recentShow,
+                id: 'show-grace',
+                title: 'Just ended show',
+                eventTime: '2026-05-10T10:55:00.000Z',
+                status: 'scheduled' as const,
+              },
             ],
           },
         },
@@ -4884,8 +4891,9 @@ describe('DashboardPlaceholder', () => {
     expect(html).toContain('Scheduled')
     expect(html).toContain('Completed')
     expect(html).toContain('Cancelled')
-    expect(html).toContain('data-tone="past"')
-    expect(html).toContain('aria-label="Past scheduled show, Past,')
+    expect(html).toMatch(/data-tone="past" aria-label="Past scheduled show, Past,[^>]*>.*?<small>Past<\/small>/)
+    expect(html).toMatch(/data-tone="past" aria-label="Past completed show, Past,[^>]*>.*?<small>Past<\/small>/)
+    expect(html).toContain('data-tone="scheduled" aria-label="Just ended show, Scheduled,')
   })
 
   it('builds a six-row calendar grid anchored to the reference month', () => {

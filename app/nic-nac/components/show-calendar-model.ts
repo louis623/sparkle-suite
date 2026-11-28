@@ -1,6 +1,6 @@
 import type { CalendarEvent } from '@/lib/services/types'
 import { DEFAULT_REP_TIME_ZONE as DEFAULT_CALENDAR_TIME_ZONE, showDateKey } from '@/lib/services/calendar-timezone'
-import { isPastScheduledShow } from '@/lib/services/calendar-schedule'
+import { isPastShowGrace } from '@/lib/services/calendar-schedule'
 
 type CalendarDayCell = {
   isoDate: string
@@ -11,6 +11,13 @@ type CalendarDayCell = {
 }
 
 export const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+export const CALENDAR_STATUS_LABELS = {
+  scheduled: 'Scheduled',
+  live: 'Live now',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+  past: 'Past',
+}
 
 export function getCalendarEventTitle(event: CalendarEvent) {
   const title = event.title?.trim()
@@ -22,18 +29,15 @@ export function getCalendarEventTitle(event: CalendarEvent) {
   return `${event.platform} live`
 }
 
-export function getCalendarEventStatusLabel(event: CalendarEvent, now = Date.now()) {
-  switch (event.status) {
-    case 'live':
-      return 'Live now'
-    case 'completed':
-      return 'Completed'
-    case 'cancelled':
-      return 'Cancelled'
-    case 'scheduled':
-    default:
-      return isPastScheduledShow(event, now) ? 'Past' : 'Scheduled'
+export function getCalendarEventTone(event: CalendarEvent, now: number) {
+  if ((event.status === 'scheduled' || event.status === 'completed') && isPastShowGrace(event, now)) {
+    return 'past'
   }
+  return event.status
+}
+
+export function getCalendarEventStatusLabel(event: CalendarEvent, now = Date.now()) {
+  return CALENDAR_STATUS_LABELS[getCalendarEventTone(event, now)]
 }
 
 export function getShowCalendarMetrics(
@@ -48,7 +52,7 @@ export function getShowCalendarMetrics(
     counts.thisMonthCount++
     if (event.status === 'scheduled' && Date.parse(event.eventTime) > now) counts.upcomingCount++
     if (event.isRecurring && event.status !== 'cancelled') counts.recurringCount++
-    if (event.status === 'completed' || event.status === 'cancelled' || isPastScheduledShow(event, now)) {
+    if (event.status === 'completed' || event.status === 'cancelled' || getCalendarEventTone(event, now) === 'past') {
       counts.recentCount++
     }
   }

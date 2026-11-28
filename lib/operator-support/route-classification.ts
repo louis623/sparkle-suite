@@ -189,13 +189,6 @@ export const OPERATOR_SUPPORT_ROUTE_INVENTORY = [
     rationale: 'Calendar mutations are reserved for the signed-in paid rep.',
   },
   {
-    file: 'app/api/nic-nac/calendar/mark-done/route.ts',
-    path: '/api/nic-nac/calendar/mark-done',
-    methods: ['POST'],
-    classification: 'rep_only',
-    rationale: 'Calendar mutations are reserved for the signed-in paid rep.',
-  },
-  {
     file: 'app/api/nic-nac/conversation-rollover/route.ts',
     path: '/api/nic-nac/conversation-rollover',
     methods: ['POST'],
