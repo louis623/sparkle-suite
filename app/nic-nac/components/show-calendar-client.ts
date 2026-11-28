@@ -1,6 +1,11 @@
 import type { CalendarEvent } from '@/lib/services/types'
 
-export type MonthPayload = { events: CalendarEvent[]; truncated: boolean; completedAllTime: number }
+export type MonthPayload = {
+  events: CalendarEvent[]
+  truncated: boolean
+  completedAllTime: number
+  upcomingCount: number
+}
 
 export async function readCalendarRange(from: string, to: string, signal?: AbortSignal): Promise<MonthPayload> {
   const params = new URLSearchParams({ from, to })

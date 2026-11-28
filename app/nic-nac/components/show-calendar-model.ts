@@ -44,13 +44,11 @@ export function getShowCalendarMetrics(
   monthEvents: CalendarEvent[],
   month: string,
   timeZone = DEFAULT_CALENDAR_TIME_ZONE,
-  now = Date.now(),
 ) {
-  const counts = { thisMonthCount: 0, upcomingCount: 0, recurringCount: 0, cancelledCount: 0, completedCount: 0 }
+  const counts = { thisMonthCount: 0, recurringCount: 0, cancelledCount: 0, completedCount: 0 }
   for (const event of monthEvents) {
     if (!showDateKey(event.eventTime, timeZone).startsWith(month)) continue
     counts.thisMonthCount++
-    if (event.status === 'scheduled' && Date.parse(event.eventTime) > now) counts.upcomingCount++
     if (event.isRecurring && event.status !== 'cancelled') counts.recurringCount++
     if (event.status === 'cancelled') counts.cancelledCount++
     if (event.status === 'completed') counts.completedCount++

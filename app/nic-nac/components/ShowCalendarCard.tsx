@@ -99,10 +99,12 @@ export function ShowCalendarCard({
   const monthAnchor = new Date(`${from}T12:00:00Z`)
   const monthLabel = monthAnchor.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
   const cells = buildShowCalendarCells(events, monthAnchor, zone, now)
-  const metrics = getShowCalendarMetrics(events, month, zone, now.getTime())
-  const nextShow = state.summary?.upcomingEvents.find(
-    (event) => event.status === 'scheduled' && Date.parse(event.eventTime) > now.getTime(),
-  )
+  const metrics = getShowCalendarMetrics(events, month, zone)
+  const isUpcoming = (event: CalendarEvent) => event.status === 'scheduled' && Date.parse(event.eventTime) > now.getTime()
+  const nextShow = state.summary?.upcomingEvents.find(isUpcoming)
+  const upcomingCount = referenceDate || reviewMode
+    ? fixtureEvents.filter(isUpcoming).length
+    : monthResponse && 'data' in monthResponse ? monthResponse.data.upcomingCount : null
   const loading = !response && !referenceDate && !reviewMode
   const completedAllTime = monthData?.completedAllTime ?? (
     referenceDate || reviewMode ? fixtureEvents.filter((event) => event.status === 'completed').length : null
@@ -217,8 +219,8 @@ export function ShowCalendarCard({
         </div>
       ) : null}
       <dl className={styles.metrics} aria-label={`Show counts for ${monthLabel} and all time`}>
+        <div><dt>Upcoming</dt><dd>{upcomingCount ?? '–'}</dd></div>
         {[
-          ['Upcoming', metrics.upcomingCount],
           ['This month', metrics.thisMonthCount],
           ['Recurring', metrics.recurringCount],
           ['Cancelled', metrics.cancelledCount],

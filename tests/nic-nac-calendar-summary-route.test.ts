@@ -4,6 +4,7 @@ const getAuthenticatedNicNacContextMock = vi.fn()
 const listMyShowsMock = vi.fn()
 const listCalendarRangeMock = vi.fn()
 const getCompletedShowCountMock = vi.fn()
+const getUpcomingShowCountMock = vi.fn()
 const cancelShowMock = vi.fn()
 const undoShowCancellationMock = vi.fn()
 vi.mock('@/lib/nic-nac/audit', () => ({ writeTradeActionAudit: vi.fn() }))
@@ -20,6 +21,7 @@ vi.mock('@/lib/services/calendar', () => ({
   listMyShows: (...args: unknown[]) => listMyShowsMock(...args),
   listShowCalendarRange: (...args: unknown[]) => listCalendarRangeMock(...args),
   getCompletedShowCount: (...args: unknown[]) => getCompletedShowCountMock(...args),
+  getUpcomingShowCount: (...args: unknown[]) => getUpcomingShowCountMock(...args),
   cancelShow: (...args: unknown[]) => cancelShowMock(...args),
   undoShowCancellation: (...args: unknown[]) => undoShowCancellationMock(...args),
 }))
@@ -201,13 +203,15 @@ describe('Calendar month read and writes', () => {
     listMyShowsMock.mockReset()
     listCalendarRangeMock.mockReset()
     getCompletedShowCountMock.mockReset()
+    getUpcomingShowCountMock.mockReset()
   })
 
-  it('returns the padded Calendar tab range and a rep-scoped all-time count independently of truncation', async () => {
+  it('returns the padded Calendar tab range and rep-wide counts independently of truncation', async () => {
     const supabase = { marker: 'supabase' }
     getAuthenticatedNicNacContextMock.mockResolvedValue({ repId: 'rep-1', supabase })
     listCalendarRangeMock.mockResolvedValue({ events: [{ id: 'month-show' }], truncated: true })
     getCompletedShowCountMock.mockResolvedValue(72)
+    getUpcomingShowCountMock.mockResolvedValue(181)
     const response = await GET(new Request(
       'http://localhost/api/nic-nac/calendar-summary?from=2027-01-01&to=2027-02-01',
     ))
@@ -216,9 +220,10 @@ describe('Calendar month read and writes', () => {
     )
     expect(listMyShowsMock).not.toHaveBeenCalled()
     expect(getCompletedShowCountMock).toHaveBeenCalledWith(supabase, 'rep-1')
+    expect(getUpcomingShowCountMock).toHaveBeenCalledWith(supabase, 'rep-1')
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({
-      events: [{ id: 'month-show' }], truncated: true, completedAllTime: 72,
+      events: [{ id: 'month-show' }], truncated: true, completedAllTime: 72, upcomingCount: 181,
     })
   })
 
@@ -232,6 +237,7 @@ describe('Calendar month read and writes', () => {
     expect(response.status).toBe(400)
     expect(getAuthenticatedNicNacContextMock).not.toHaveBeenCalled()
     expect(getCompletedShowCountMock).not.toHaveBeenCalled()
+    expect(getUpcomingShowCountMock).not.toHaveBeenCalled()
   })
 
   it.each([

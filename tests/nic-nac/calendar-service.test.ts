@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import {
   addShow,
   CALENDAR_MONTH_LIMIT,
+  getUpcomingShowCount,
   listShowCalendarRange,
   undoShowCancellation,
   listMyShows,
@@ -1055,6 +1056,27 @@ describe('manual Calendar service', () => {
     const select = vi.fn(() => owned.chain)
     return { db: { from: vi.fn(() => ({ select, update })) }, update, owned, mutation }
   }
+
+  it('counts every future scheduled show for the rep without retrieving event rows', async () => {
+    const query = {
+      eq: vi.fn().mockReturnThis(),
+      gt: vi.fn().mockResolvedValue({ count: 181, error: null }),
+    }
+    const select = vi.fn(() => query)
+    const db = { from: vi.fn(() => ({ select })) }
+    const now = new Date('2026-11-28T12:00:00.000Z')
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(now)
+      await expect(getUpcomingShowCount(db as never, 'rep-1')).resolves.toBe(181)
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(db.from).toHaveBeenCalledWith('calendar_events')
+    expect(select).toHaveBeenCalledWith('id', { count: 'exact', head: true })
+    expect(query.eq.mock.calls).toEqual([['rep_id', 'rep-1'], ['status', 'scheduled']])
+    expect(query.gt).toHaveBeenCalledWith('event_time', now.toISOString())
+  })
 
   it('scopes month queries to the rep, and reads one beyond the explicit limit', async () => {
     const rows = Array.from({ length: CALENDAR_MONTH_LIMIT + 1 }, () => baseRow())

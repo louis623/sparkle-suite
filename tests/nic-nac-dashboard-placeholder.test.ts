@@ -4940,10 +4940,8 @@ describe('DashboardPlaceholder', () => {
         ],
         '2026-05',
         'America/New_York',
-        Date.parse('2026-05-10T12:00:00Z'),
       ),
     ).toEqual({
-      upcomingCount: 2,
       thisMonthCount: 5,
       recurringCount: 1,
       completedCount: 1,
