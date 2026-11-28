@@ -7,6 +7,7 @@ import { LIVE_LINEUP_CONNECTION_CODE_TABLE } from '@/lib/services/live-queue'
 import { projectPublicLineup, projectPublicRunToken } from '@/lib/amethyst/public-live-lineup'
 import { liveLineupOwnerMutationsAvailable } from './runtime-mode'
 import { refreshFizzFestivalDemo } from './demo-server'
+import { demoLineupHeartbeat, isFizzFestivalDemoState } from './demo'
 import { applyLineupCommand, applySourcePacket, buildWorkspaceLineupSnapshot, canonicalizeLineupTimestamps, claimPublisher, createLineupState, healLineupStateTimestamps, isClaimId, isLineupState, lineupFreshness, parseLineupCommand, parsePublisherDiagnostics } from './model'
 import type { LineupState, SourceDescriptor, WorkspaceLineupSnapshot } from './types'
 import { CONTROL_FIELDS, parseControlRow, projectShowControl, showAction, showRevision, showSourceStatus, showTime, showUuid, showVersion } from './show-control'
@@ -66,7 +67,13 @@ export async function getWorkspaceLineup(db: SupabaseClient, repId: string, now 
 
 /** Only this projection may reach customer sites: no order/device IDs, token/code, holds, or undo history. */
 export async function getEffectiveLiveQueueSnapshot(db: SupabaseClient, repId: string, now = Date.now()): Promise<LiveQueueSnapshot | null> {
-  const [state, control] = await Promise.all([readLineupState(db, repId),readLineupControl(db,repId)])
+  const [storedState, storedControl] = await Promise.all([readLineupState(db, repId),readLineupControl(db,repId)])
+  // Fizz Festival demo only: the simulated source has no extension, so it can never confirm orders or renew its own
+  // heartbeat for public readers. Read it as a freshly connected legacy lineup, in memory only (no write), without
+  // show-control gating. Real reps never match: the rep id and the demo source/publisher marker must both match.
+  const demo = isFizzFestivalDemoState(repId, storedState)
+  const state = demo ? demoLineupHeartbeat(repId, storedState, now) ?? storedState : storedState
+  const control = demo ? null : storedControl
   const {showControl, allowRows} = projectShowControl(control,state,now)
   const serverTime = new Date(now).toISOString()
   const publicShow = {phase:showControl.phase,revision:showControl.revision,deadline:showControl.deadline,serverTime,
