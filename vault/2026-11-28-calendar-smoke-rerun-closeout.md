@@ -1,0 +1,7 @@
+# Calendar Smoke follow-up
+
+- [PR #243](https://github.com/louis623/sparkle-suite/pull/243) app commit `9010cb9e247ca9f093f47488fbc080e521b70eea` is Ready on [Smoke Preview](https://sparkle-suite-smoke-qh261mhnx-louis-2849s-projects.vercel.app/nic-nac?section=show-calendar), deployment `dpl_Ee6L9jnMmmDES8vYvedGuxiwPUC9`. The allowlist remains in place. Live was untouched.
+- Smoke migration `20261128180540` enforces the 90-day start cutoff. A new Preview secret signs Undo receipts. Live needs its own `CALENDAR_UNDO_SECRET` before release.
+- The build, changed-file lint, and 27 focused tests passed. The single scoped M4 call completed one show and deleted two. One reminder item and one override cascaded, one session link cleared, and the reminder run survived. Execute was denied to all three app roles. Smoke has no `pg_cron`. Fixtures were rolled back.
+- Five signed-in Chrome loads ran. L1 showed Jan 31 in row six without a desktop dock. L2 created one row and saved time/platform, then Cancel returned 409 before Undo. The test locator stopped L3 at the visible Repeat control. L4 passed day list, sheet, Escape and focus at 390px. Black Diamond was unavailable for the test rep. L5 passed second-rep isolation and persisted a Nic-Nac show. Refresh was unverified because the check ended before the response finished. Browser fixtures were removed.
+- Open Brain capture was unavailable. The remaining checks need review before merge or Live release.
