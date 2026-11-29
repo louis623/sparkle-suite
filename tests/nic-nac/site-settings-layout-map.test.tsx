@@ -259,6 +259,48 @@ describe('Saved My Website Preview', () => {
     expect(toggle.checked).toBe(false)
   })
 
+  it.each([
+    ['dance-floor', 'Dance Floor', 'danceFloorVisible'],
+    ['join-team', 'Join Team', 'showJoinPage'],
+    ['live-lineup', 'Live Lineup', 'liveLineupVisible'],
+  ] as const)('changes %s visibility only from its switch', async (control, name, setting) => {
+    const onDraftChange = vi.fn()
+
+    function Harness() {
+      const [draft, setDraft] = useState<SiteSettingsDraft>(ready)
+      return createElement(SiteSettingsCard, {
+        state: { status: 'ready', settings: ready },
+        draft,
+        ...site,
+        onDraftChange: (patch) => {
+          onDraftChange(patch)
+          setDraft((current) => ({ ...current, ...patch }))
+        },
+      })
+    }
+
+    await act(async () => {
+      root.render(createElement(Harness))
+    })
+    const toggle = host.querySelector<HTMLInputElement>(`[data-page-strip] [role="switch"][data-site-control="${control}"]`)!
+    const title = document.getElementById(toggle.getAttribute('aria-labelledby') ?? '')!
+    const statusRow = toggle.closest('label')!.parentElement!
+    const status = statusRow.querySelector<HTMLElement>(':scope > span')!
+    expect(title.textContent).toBe(name)
+    expect(toggle.checked).toBe(true)
+
+    for (const element of [title, status, statusRow.parentElement!]) {
+      act(() => element.click())
+      expect(toggle.checked).toBe(true)
+    }
+    expect(onDraftChange).not.toHaveBeenCalled()
+
+    act(() => toggle.click())
+    expect(onDraftChange).toHaveBeenCalledExactlyOnceWith({ [setting]: false })
+    expect(toggle.checked).toBe(false)
+    expect(status.textContent).toBe('Hidden')
+  })
+
   it('enables Join Team only when the switch and the saved page are both live', async () => {
     await renderCard(ready, { ...site, savedJoinPage: false })
     expectDisabledPreview(preview(host, 'Join Team'), 'hidden from customers')

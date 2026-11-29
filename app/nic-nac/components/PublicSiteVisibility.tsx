@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, type MouseEvent } from 'react'
+import Link from 'next/link'
 import type { buildCustomerSitePreviewHrefs } from '@/lib/nic-nac/rep-links'
 import type { SiteSettingsDashboardResult } from '@/lib/services/types'
 import { CustomerSitePreview, SITE_ADDRESS_NOT_SET } from './CustomerSitePreview'
@@ -67,7 +68,7 @@ export function PublicSiteVisibility({
           </span>
         </label>
         {part === 'pages' && item.key === 'showJoinPage' ? (
-          <a className={styles.teamLink} data-site-control="team-settings" href="/nic-nac?section=team-management" onClick={onWorkspaceLink}>Team settings</a>
+          <Link className={styles.teamLink} data-site-control="team-settings" href="/nic-nac?section=team-management" prefetch={false} onClick={onWorkspaceLink}>Team settings</Link>
         ) : null}
       </div>)}
     </div>
@@ -128,7 +129,7 @@ export function CustomerPageStrip({
       <div className={styles.pageStripGrid}>
         {PAGE_STRIP.map((item) => {
           const isJoin = item.key === 'showJoinPage'
-          const switchId = `${hintId}-${item.control}`
+          const pageNameId = `${hintId}-${item.control}-name`
           const locked = isJoin && !joinTeamAccessEnabled
           const live = item.live(settings, joinTeamAccessEnabled)
           // The switch shows the draft immediately, but Preview can only open the saved Join page.
@@ -145,34 +146,33 @@ export function CustomerPageStrip({
           return (
             <div key={item.key} className={styles.pageCell}>
               <div className={styles.pageCellHeading}>
-                <label htmlFor={switchId} className={styles.pageName}>{item.label}</label>
+                <span id={pageNameId} className={styles.pageName}>{item.label}</span>
                 <CustomerSitePreview
                   href={previewHref}
                   page={item.previewPage}
                   describedBy={[addressHintId, visibilityHintId].filter(Boolean).join(' ') || undefined}
                 />
               </div>
-              <label className={styles.pageLabel}>
+              <div className={styles.pageStatus}>
                 <span className={live ? styles.pageChipLive : styles.pageChipHidden} aria-hidden="true">{live ? 'Live' : 'Hidden'}</span>
-                <span className={styles.control}>
+                <label className={`${styles.control} ${styles.pageSwitch}`}>
                   <input
-                    id={switchId}
                     type="checkbox"
                     role="switch"
                     data-site-control={item.control}
-                    aria-label={item.label}
+                    aria-labelledby={pageNameId}
                     aria-describedby={locked ? visibilityHintId : undefined}
                     checked={live}
                     disabled={locked}
                     onChange={(event) => onChange?.({ [item.key]: event.target.checked })}
                   />
                   <span className={styles.track} aria-hidden="true" />
-                </span>
-              </label>
+                </label>
+              </div>
               {visibilityHint ? <p id={visibilityHintId} className={styles.pageHint}>{visibilityHint}</p> : null}
               {addressHint ? <p id={addressHintId} className={styles.pageHint}>{addressHint}</p> : null}
               {isJoin ? (
-                <a className={styles.teamLink} data-site-control="team-settings" href="/nic-nac?section=team-management" onClick={onWorkspaceLink}>Team settings</a>
+                <Link className={styles.teamLink} data-site-control="team-settings" href="/nic-nac?section=team-management" prefetch={false} onClick={onWorkspaceLink}>Team settings</Link>
               ) : null}
             </div>
           )
