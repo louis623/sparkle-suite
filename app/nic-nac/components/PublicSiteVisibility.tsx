@@ -2,9 +2,7 @@
 
 import { useId, type MouseEvent } from 'react'
 import Link from 'next/link'
-import type { buildCustomerSitePreviewHrefs } from '@/lib/nic-nac/rep-links'
 import type { SiteSettingsDashboardResult } from '@/lib/services/types'
-import { CustomerSitePreview, SITE_ADDRESS_NOT_SET } from './CustomerSitePreview'
 import { SHOWS_ON } from './site-settings-layout'
 import styles from './PublicSiteVisibility.module.css'
 
@@ -82,24 +80,18 @@ const PAGE_STRIP = [
     key: 'danceFloorVisible' as const,
     label: 'Dance Floor',
     control: 'dance-floor',
-    previewPage: 'Dance Floor' as const,
-    previewKey: 'danceFloor' as const,
     live: (settings: CustomerPageSettings) => settings.danceFloorVisible !== false,
   },
   {
     key: 'showJoinPage' as const,
     label: 'Join Team',
     control: 'join-team',
-    previewPage: 'Join Team' as const,
-    previewKey: 'joinTeam' as const,
     live: (settings: CustomerPageSettings, access: boolean) => access && settings.showJoinPage === true,
   },
   {
     key: 'liveLineupVisible' as const,
     label: 'Live Lineup',
     control: 'live-lineup',
-    previewPage: 'your homepage' as const,
-    previewKey: 'homepage' as const,
     live: (settings: CustomerPageSettings) => settings.liveLineupVisible !== false,
   },
 ]
@@ -107,8 +99,6 @@ const PAGE_STRIP = [
 type CustomerPageStripProps = {
   settings: CustomerPageSettings
   joinTeamAccessEnabled: boolean
-  savedJoinPageLive: boolean
-  previewHrefs: ReturnType<typeof buildCustomerSitePreviewHrefs>
   onChange?: (patch: Partial<CustomerPageSettings>) => void
   onWorkspaceLink?: (event: MouseEvent<HTMLAnchorElement>) => void
 }
@@ -116,8 +106,6 @@ type CustomerPageStripProps = {
 export function CustomerPageStrip({
   settings,
   joinTeamAccessEnabled,
-  savedJoinPageLive,
-  previewHrefs,
   onChange,
   onWorkspaceLink,
 }: CustomerPageStripProps) {
@@ -132,27 +120,10 @@ export function CustomerPageStrip({
           const pageNameId = `${hintId}-${item.control}-name`
           const locked = isJoin && !joinTeamAccessEnabled
           const live = item.live(settings, joinTeamAccessEnabled)
-          // The switch shows the draft immediately, but Preview can only open the saved Join page.
-          const canPreview = !isJoin || (live && savedJoinPageLive)
-          const previewHref = canPreview ? previewHrefs?.[item.previewKey] : null
-          const addressHint = !previewHrefs ? SITE_ADDRESS_NOT_SET : null
-          const visibilityHint = locked
-            ? 'Available to selected early-access team leaders.'
-            : isJoin && !canPreview
-              ? 'Join Team is hidden from customers. Turn it on and let it save before previewing.'
-              : null
-          const addressHintId = addressHint ? `${hintId}-${item.control}-address` : undefined
-          const visibilityHintId = visibilityHint ? `${hintId}-${item.control}-visibility` : undefined
+          const visibilityHintId = locked ? `${hintId}-${item.control}-visibility` : undefined
           return (
             <div key={item.key} className={styles.pageCell}>
-              <div className={styles.pageCellHeading}>
-                <span id={pageNameId} className={styles.pageName}>{item.label}</span>
-                <CustomerSitePreview
-                  href={previewHref}
-                  page={item.previewPage}
-                  describedBy={[addressHintId, visibilityHintId].filter(Boolean).join(' ') || undefined}
-                />
-              </div>
+              <span id={pageNameId} className={styles.pageName}>{item.label}</span>
               <div className={styles.pageStatus}>
                 <span className={live ? styles.pageChipLive : styles.pageChipHidden} aria-hidden="true">{live ? 'Live' : 'Hidden'}</span>
                 <label className={`${styles.control} ${styles.pageSwitch}`}>
@@ -161,7 +132,7 @@ export function CustomerPageStrip({
                     role="switch"
                     data-site-control={item.control}
                     aria-labelledby={pageNameId}
-                    aria-describedby={locked ? visibilityHintId : undefined}
+                    aria-describedby={visibilityHintId}
                     checked={live}
                     disabled={locked}
                     onChange={(event) => onChange?.({ [item.key]: event.target.checked })}
@@ -169,8 +140,7 @@ export function CustomerPageStrip({
                   <span className={styles.track} aria-hidden="true" />
                 </label>
               </div>
-              {visibilityHint ? <p id={visibilityHintId} className={styles.pageHint}>{visibilityHint}</p> : null}
-              {addressHint ? <p id={addressHintId} className={styles.pageHint}>{addressHint}</p> : null}
+              {locked ? <p id={visibilityHintId} className={styles.pageHint}>Available to selected early-access team leaders.</p> : null}
               {isJoin ? (
                 <Link className={styles.teamLink} data-site-control="team-settings" href="/nic-nac?section=team-management" prefetch={false} onClick={onWorkspaceLink}>Team settings</Link>
               ) : null}

@@ -8811,7 +8811,6 @@
   justify-content: flex-end;
   gap: 4px 8px;
 }
-.siteTile > .sitePreviewActions { padding: 6px 8px; }
 .sitePreviewNote { flex-basis: 100%; margin: 0; font-size: 0.8rem; line-height: 1.4; text-align: end; }
 
 .siteTileArt {
@@ -10277,7 +10276,15 @@
 .lookEmojiFoot { margin: 0; padding: 10px 16px; border-top: 1px solid rgba(64, 41, 36, 0.12); color: #6f5650; font-size: 12.5px; }
 .lookEmojiEmpty { margin: 8px 16px 16px; color: #6f5650; }
 .siteExcept { min-height: 44px; padding: 0; border: 0; background: transparent; color: #8a4b12; font: inherit; font-weight: 700; text-align: left; }
-.shareSite { margin: 0 0 14px; }
+.siteHomeActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.siteHomeActions > .sitePreviewActions { justify-content: flex-start; }
+.siteHomeActions .sitePreviewNote { text-align: start; }
 .shareSiteButton { anchor-name: --share-my-site; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: #34252f; color: #fff6fb; font-weight: 700; }
 .shareSheet {
   box-sizing: border-box;
