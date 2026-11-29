@@ -17,6 +17,7 @@ import { SiteLeaveGuard, SiteSaveBar, type SiteDiscardOpener } from './SiteSaveB
 import { SiteSettingsBody, SiteSettingsLoadingShell } from './SiteSettingsBody'
 import { buildSiteSetupChecklist, openWorkspaceSection, SIGNUP_TILE_SUMMARY, signupDiscountTile, type SiteSectionId } from './site-settings-layout'
 import { CustomerPageStrip } from './PublicSiteVisibility'
+import { CustomerSitePreview, SITE_ADDRESS_NOT_SET } from './CustomerSitePreview'
 import { myWebsiteSavePayload } from '@/lib/amethyst/hero-motion-client'
 import {
   LOOK_PREVIEW_POLL_WINDOW_MS,
@@ -55,6 +56,7 @@ import type {
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -134,6 +136,8 @@ import {
   ABOUT_TITLE_MAX_LENGTH,
 } from '@/lib/public-site/about-section'
 import {
+  buildCustomerJoinTeamHref,
+  buildCustomerSitePreviewHrefs,
   buildCustomerSparkleSiteHref,
   buildCustomerTradeBoardHref,
 } from '@/lib/nic-nac/rep-links'
@@ -7006,11 +7010,7 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
     : repProfileState.status === 'loading'
       ? 'Site address loading'
       : 'Site address not set'
-  const customerJoinTeamHref = currentPublicSiteSlug
-    ? `/${encodeURIComponent(currentPublicSiteSlug.trim().toLowerCase())}/join`
-    : currentRepId
-      ? `/amethyst/Join.html?c=${encodeURIComponent(currentRepId)}`
-      : '/amethyst/Join.html'
+  const customerJoinTeamHref = buildCustomerJoinTeamHref({ publicSiteSlug: currentPublicSiteSlug, repId: currentRepId })
   const openWorkspacePreview = (nextPreview: Extract<WorkspacePreviewState, { mode: 'live_site_preview' }>) => {
     setPreviewUnavailableMessage(null)
     setWorkspacePreview(nextPreview)
@@ -7546,6 +7546,7 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
         <div className={styles.workspaceSectionStack}>
           <SiteSettingsCard
             repId={currentRepId}
+            publicSiteSlug={currentPublicSiteSlug}
             state={siteSettingsState}
             draft={siteSettingsDraft}
             actionState={siteSettingsActionState}
@@ -10063,8 +10064,24 @@ function LookCoverImage({
   )
 }
 
+function SitePreviewActions({ href, onClose }: { href?: string; onClose?: () => void }) {
+  const noteId = useId()
+  return (
+    <div className={styles.sitePreviewActions}>
+      <CustomerSitePreview href={href} describedBy={href ? undefined : noteId} />
+      {onClose ? (
+        <button type="button" className={styles.siteDialogClose} aria-label="Close" onClick={onClose}>
+          <span aria-hidden="true">×</span>
+        </button>
+      ) : null}
+      {href ? null : <p id={noteId} className={styles.sitePreviewNote}>{SITE_ADDRESS_NOT_SET}</p>}
+    </div>
+  )
+}
+
 export function SiteSettingsCard({
   repId,
+  publicSiteSlug,
   state,
   draft,
   actionState,
@@ -10094,6 +10111,7 @@ export function SiteSettingsCard({
   initialDialog = null,
 }: {
   repId?: string | null
+  publicSiteSlug?: string | null
   state: SiteSettingsState
   draft?: SiteSettingsDraft | null
   actionState?: SiteSettingsActionState
@@ -10265,6 +10283,7 @@ export function SiteSettingsCard({
     return <SiteSettingsLoadingShell />
   }
   const settings = state.settings
+  const previewHrefs = buildCustomerSitePreviewHrefs({ publicSiteSlug, repId })
 
   const discountCode = draft.signupDiscountCode ?? ''
   const discountMessage = draft.signupDiscountMessage ?? ''
@@ -10482,6 +10501,8 @@ export function SiteSettingsCard({
       <CustomerPageStrip
         settings={draft}
         joinTeamAccessEnabled={settings.joinTeamAccessEnabled === true}
+        savedJoinPageLive={settings.showJoinPage === true}
+        previewHrefs={previewHrefs}
         onChange={onDraftChange}
         onWorkspaceLink={followPageLink}
       />
@@ -10497,117 +10518,115 @@ export function SiteSettingsCard({
             ? signupTile.tone === 'ok' ? styles.siteChipDone : signupTile.tone === 'off' ? styles.siteChipOff : styles.siteChipNeeds
             : needs > 0 ? styles.siteChipNeeds : styles.siteChipDone
           return (
-            <button
-              key={group.id}
-              type="button"
-              className={styles.siteTile}
-              onClick={() => group.dialog.current?.showModal()}
-            >
-              {group.id === 'look' ? (
-                <LookCoverImage
-                  key={coverKey}
-                  desktop={lookDesktop}
-                  phone={lookPhone}
-                  theme={themeCard}
-                  updating={lookPreviewStillPending(lookPreview?.status)}
-                  coverQuiet={quietCoverKey === coverKey}
-                  onGiveUp={() => setQuietCoverKey(coverKey)}
-                />
-              ) : <span
-                className={styles.siteTileArt}
-                data-tile-art={group.id}
-                style={group.id === 'shows' ? ticketStyle : undefined}
-                aria-hidden="true"
-              >
-                {group.id === 'about' ? (
-                  <span
-                    className={styles.siteMag}
-                    data-about-cover={aboutPhoto ? 'photo' : 'fallback'}
-                    style={aboutCoverStyle}
-                  >
-                    {aboutPhoto ? (
-                      <img
-                        key={aboutPhoto}
-                        className={styles.siteMagPhoto}
-                        src={aboutPhoto}
-                        alt=""
-                        style={{
-                          objectPosition: `${aboutSlot?.portraitFocusX ?? 50}% ${aboutSlot?.portraitFocusY ?? 25}%`,
-                        }}
-                      />
-                    ) : (
-                      <span className={styles.siteMagWatermark}>{aboutName.slice(0, 1)}</span>
-                    )}
-                    <span className={styles.siteMagOverlay}>
-                      <span className={styles.siteMagMast}>Meet your host</span>
-                      <span className={styles.siteMagName}>{aboutName}</span>
-                      {aboutCaption ? <span className={styles.siteMagTag}>{aboutCaption}</span> : null}
-                      {aboutPhoto ? null : <span className={styles.siteMagHint}>Add your photo</span>}
+            <article key={group.id} className={styles.siteTile}>
+              <SitePreviewActions href={previewHrefs?.homepage} />
+              <button type="button" className={styles.siteTileEditor} onClick={() => group.dialog.current?.showModal()}>
+                {group.id === 'look' ? (
+                  <LookCoverImage
+                    key={coverKey}
+                    desktop={lookDesktop}
+                    phone={lookPhone}
+                    theme={themeCard}
+                    updating={lookPreviewStillPending(lookPreview?.status)}
+                    coverQuiet={quietCoverKey === coverKey}
+                    onGiveUp={() => setQuietCoverKey(coverKey)}
+                  />
+                ) : <span
+                  className={styles.siteTileArt}
+                  data-tile-art={group.id}
+                  style={group.id === 'shows' ? ticketStyle : undefined}
+                  aria-hidden="true"
+                >
+                  {group.id === 'about' ? (
+                    <span
+                      className={styles.siteMag}
+                      data-about-cover={aboutPhoto ? 'photo' : 'fallback'}
+                      style={aboutCoverStyle}
+                    >
+                      {aboutPhoto ? (
+                        <img
+                          key={aboutPhoto}
+                          className={styles.siteMagPhoto}
+                          src={aboutPhoto}
+                          alt=""
+                          style={{
+                            objectPosition: `${aboutSlot?.portraitFocusX ?? 50}% ${aboutSlot?.portraitFocusY ?? 25}%`,
+                          }}
+                        />
+                      ) : (
+                        <span className={styles.siteMagWatermark}>{aboutName.slice(0, 1)}</span>
+                      )}
+                      <span className={styles.siteMagOverlay}>
+                        <span className={styles.siteMagMast}>Meet your host</span>
+                        <span className={styles.siteMagName}>{aboutName}</span>
+                        {aboutCaption ? <span className={styles.siteMagTag}>{aboutCaption}</span> : null}
+                        {aboutPhoto ? null : <span className={styles.siteMagHint}>Add your photo</span>}
+                      </span>
                     </span>
-                  </span>
-                ) : null}
-                {group.id === 'shows' ? (
-                  <span className={styles.siteTicket} data-coupon={signupTile.code ? 'on' : signupTile.tone}>
-                    <span className={styles.siteTicketBand}>One-time offer</span>
-                    <span className={styles.siteTicketBody}>
-                      <span className={styles.siteTicketOffer}>{signupTile.offer}</span>
-                      {signupTile.detail ? <span className={styles.siteTicketFor}>{signupTile.detail}</span> : null}
-                      {signupTile.code ? <span className={styles.siteTicketCode}>{signupTile.code}</span> : null}
+                  ) : null}
+                  {group.id === 'shows' ? (
+                    <span className={styles.siteTicket} data-coupon={signupTile.code ? 'on' : signupTile.tone}>
+                      <span className={styles.siteTicketBand}>One-time offer</span>
+                      <span className={styles.siteTicketBody}>
+                        <span className={styles.siteTicketOffer}>{signupTile.offer}</span>
+                        {signupTile.detail ? <span className={styles.siteTicketFor}>{signupTile.detail}</span> : null}
+                        {signupTile.code ? <span className={styles.siteTicketCode}>{signupTile.code}</span> : null}
+                      </span>
                     </span>
-                  </span>
-                ) : null}
-                {group.id === 'links' ? (
-                  <span className={styles.siteBioPhone} data-cover={coverEmpty ? 'empty' : 'filled'}>
-                    <span className={styles.siteBioNotch} aria-hidden="true" />
-                    <span className={styles.siteBioScreen}>
-                      <span className={styles.siteBioAvatar}>{coverMonogram}</span>
-                      {coverName ? <span className={styles.siteBioName}>{coverName}</span> : null}
-                      {coverEmail ? <span className={styles.siteBioMail}>{coverEmail}</span> : null}
-                      {coverSocials.length ? (
-                        <span className={styles.siteBioRows}>
-                          {coverSocials.map((platform) => (
-                            <span key={platform.key} className={styles.siteBioRow}>
-                              <i className={styles.siteBioMark} data-brand={platform.key} aria-hidden="true">
-                                <SocialMark platform={platform.key} className={styles.siteBioGlyph} />
-                              </i>
-                              <span>{platform.label}</span>
-                            </span>
-                          ))}
-                        </span>
-                      ) : null}
-                      {coverEmpty ? (
-                        <>
-                          <span className={styles.siteBioPrompt}>Add your email</span>
-                          <span className={styles.siteBioPrompt}>Add a social link</span>
-                        </>
-                      ) : null}
+                  ) : null}
+                  {group.id === 'links' ? (
+                    <span className={styles.siteBioPhone} data-cover={coverEmpty ? 'empty' : 'filled'}>
+                      <span className={styles.siteBioNotch} aria-hidden="true" />
+                      <span className={styles.siteBioScreen}>
+                        <span className={styles.siteBioAvatar}>{coverMonogram}</span>
+                        {coverName ? <span className={styles.siteBioName}>{coverName}</span> : null}
+                        {coverEmail ? <span className={styles.siteBioMail}>{coverEmail}</span> : null}
+                        {coverSocials.length ? (
+                          <span className={styles.siteBioRows}>
+                            {coverSocials.map((platform) => (
+                              <span key={platform.key} className={styles.siteBioRow}>
+                                <i className={styles.siteBioMark} data-brand={platform.key} aria-hidden="true">
+                                  <SocialMark platform={platform.key} className={styles.siteBioGlyph} />
+                                </i>
+                                <span>{platform.label}</span>
+                              </span>
+                            ))}
+                          </span>
+                        ) : null}
+                        {coverEmpty ? (
+                          <>
+                            <span className={styles.siteBioPrompt}>Add your email</span>
+                            <span className={styles.siteBioPrompt}>Add a social link</span>
+                          </>
+                        ) : null}
+                      </span>
                     </span>
+                  ) : null}
+                </span>}
+                <span className={styles.siteTileCopy}>
+                  <span className={chipClass}>
+                    {chipLabel}
                   </span>
-                ) : null}
-              </span>}
-              <span className={styles.siteTileCopy}>
-                <span className={chipClass}>
-                  {chipLabel}
+                  <span className={styles.siteTileTitle}>
+                    {group.id === 'links' ? <><span className={styles.siteTitleKeep}>Socials and</span> <span className={styles.siteTitleKeep}>Contact Info</span></> : group.title}
+                  </span>
+                  <span className={styles.siteTileSummary}>{group.summary}</span>
                 </span>
-                <span className={styles.siteTileTitle}>
-                  {group.id === 'links' ? <><span className={styles.siteTitleKeep}>Socials and</span> <span className={styles.siteTitleKeep}>Contact Info</span></> : group.title}
-                </span>
-                <span className={styles.siteTileSummary}>{group.summary}</span>
-              </span>
-            </button>
+              </button>
+            </article>
           )
         })}
       </div>
       </div>
       <dialog ref={lookRef} className={styles.siteDialog} data-site-dialog="" aria-labelledby="site-look-title" onClose={() => onLookClose?.()}>
         <div className={styles.visuallyHidden} aria-live="polite">{fieldAnnouncement}</div>
-        <div className={styles.siteDialogBand}>
+        <div className={`${styles.siteDialogBand} ${styles.siteDialogBandWithPreview}`}>
           <div className={styles.siteDialogHeading}>
             <p className={styles.siteDialogKicker}>Your customer site</p>
             <h1 id="site-look-title" className={styles.siteDialogTitle}>Look</h1>
             <p className={styles.siteDialogSubtitle}>Four little chapters: theme, your name, announcements, and your hello.</p>
           </div>
-          <button type="button" className={styles.siteDialogClose} aria-label="Close" onClick={() => lookRef.current?.close()}><span aria-hidden="true">×</span></button>
+          <SitePreviewActions href={previewHrefs?.homepage} onClose={() => lookRef.current?.close()} />
         </div>
         <div className={`${styles.siteDialogBody} ${styles.lookMagazine}`}>
           <article className={styles.lookChapter}>
@@ -10645,13 +10664,13 @@ export function SiteSettingsCard({
       </dialog>
       <dialog ref={aboutRef} className={`${styles.siteDialog} ${styles.siteDialogAbout}`} aria-labelledby="site-about-title">
         <div className={styles.visuallyHidden} aria-live="polite">{fieldAnnouncement}</div>
-        <div className={styles.siteDialogBand}>
+        <div className={`${styles.siteDialogBand} ${styles.siteDialogBandWithPreview}`}>
           <div className={styles.siteDialogHeading}>
             <p className={styles.siteDialogKicker}>Your customer site</p>
             <h1 id="site-about-title" className={styles.siteDialogTitle}>About you</h1>
             <p className={styles.siteDialogSubtitle}>Watch a Live Reveal sits above About. On a phone her story comes before the photo. Short videos follow.</p>
           </div>
-          <button type="button" className={styles.siteDialogClose} aria-label="Close" onClick={() => aboutRef.current?.close()}><span aria-hidden="true">×</span></button>
+          <SitePreviewActions href={previewHrefs?.homepage} onClose={() => aboutRef.current?.close()} />
         </div>
         <div className={`${styles.siteDialogBody} ${styles.aboutMagazine}`}>
           {settingsBody(['about'])}
@@ -10664,13 +10683,13 @@ export function SiteSettingsCard({
       </dialog>
       <dialog ref={showsRef} className={styles.siteDialog} aria-labelledby="site-shows-title">
         <div className={styles.visuallyHidden} aria-live="polite">{fieldAnnouncement}</div>
-        <div className={styles.siteDialogBand}>
+        <div className={`${styles.siteDialogBand} ${styles.siteDialogBandWithPreview}`}>
           <div className={styles.siteDialogHeading}>
             <p className={styles.siteDialogKicker}>Sign-up discount</p>
             <h1 id="site-shows-title" className={styles.siteDialogTitle}>Sign-up discount</h1>
             <p className={styles.siteDialogSubtitle}>{SIGNUP_TILE_SUMMARY}</p>
           </div>
-          <button type="button" className={styles.siteDialogClose} aria-label="Close" onClick={() => showsRef.current?.close()}><span aria-hidden="true">×</span></button>
+          <SitePreviewActions href={previewHrefs?.homepage} onClose={() => showsRef.current?.close()} />
         </div>
         <div className={styles.siteDialogBody}>{settingsBody(['signup'])}</div>
         <footer className={styles.siteDialogFoot}>
@@ -10680,13 +10699,13 @@ export function SiteSettingsCard({
       </dialog>
       <dialog ref={linksRef} className={`${styles.siteDialog} ${styles.siteDialogWide}`} aria-labelledby="site-links-title">
         <div className={styles.visuallyHidden} aria-live="polite">{fieldAnnouncement}</div>
-        <div className={styles.siteDialogBand}>
+        <div className={`${styles.siteDialogBand} ${styles.siteDialogBandWithPreview}`}>
           <div className={styles.siteDialogHeading}>
             <p className={styles.siteDialogKicker}>Your customer site</p>
             <h1 id="site-links-title" className={styles.siteDialogTitle}><span className={styles.siteTitleKeep}>Socials and</span> <span className={styles.siteTitleKeep}>Contact Info</span></h1>
             <p className={styles.siteDialogSubtitle}>Your email, footer tagline, and social links.</p>
           </div>
-          <button type="button" className={styles.siteDialogClose} aria-label="Close" onClick={() => linksRef.current?.close()}><span aria-hidden="true">×</span></button>
+          <SitePreviewActions href={previewHrefs?.homepage} onClose={() => linksRef.current?.close()} />
         </div>
         <div className={styles.siteDialogBody}>{settingsBody(['footer'])}</div>
         <footer className={styles.siteDialogFoot}>

@@ -8775,21 +8775,44 @@
 }
 
 .siteTile {
-  display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
-  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   width: 100%;
-  min-height: 124px;
-  padding: 0;
   overflow: hidden;
   border: 1px solid rgba(64, 41, 36, 0.12);
   border-radius: 22px;
   background: #fffdfb;
   box-shadow: 0 12px 32px rgba(54, 34, 29, 0.06);
+}
+
+.siteTileEditor {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: stretch;
+  width: 100%;
+  min-height: 124px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: inherit;
   text-align: left;
   cursor: pointer;
 }
+
+.siteTileEditor:focus-visible { outline: none; }
+.siteTile:has(> .siteTileEditor:focus-visible) { outline: 2px solid #7e365d; outline-offset: 2px; }
+
+.sitePreviewActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 4px 8px;
+}
+.siteTile > .sitePreviewActions { padding: 6px 8px; }
+.sitePreviewNote { flex-basis: 100%; margin: 0; font-size: 0.8rem; line-height: 1.4; text-align: end; }
 
 .siteTileArt {
   position: relative;
@@ -9493,6 +9516,10 @@
 }
 
 .siteDialogHeading { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.siteDialogBandWithPreview { flex-wrap: wrap; }
+.siteDialogBandWithPreview .siteDialogHeading { flex: 1 1 12rem; }
+.siteDialogBandWithPreview .siteTitleKeep { white-space: normal; }
+.siteDialogBandWithPreview .sitePreviewActions { max-inline-size: 10rem; margin-inline-start: auto; }
 .siteDialogBand .siteDialogKicker { color: var(--suite-soft-pink); }
 .siteDialogBand .siteDialogTitle { color: var(--suite-cream); font-size: clamp(1.8rem, 3vw, 2.4rem); }
 .siteDialogSubtitle { margin: 0; color: var(--suite-soft-pink); font-size: 0.95rem; line-height: 1.35; }
@@ -9631,7 +9658,7 @@
 
 @media (min-width: 640px) {
   .siteHomeGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-  .siteTile { display: flex; flex-direction: column; min-height: 0; }
+  .siteTileEditor { display: flex; flex-direction: column; min-height: 0; }
   .siteTileArt {
     width: 100%;
     height: auto;
