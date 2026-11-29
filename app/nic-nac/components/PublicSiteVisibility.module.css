@@ -47,12 +47,14 @@
 .pageStripLine { margin: 0; color: #775d57; font-size: 0.92rem; line-height: 1.4; }
 .pageStripGrid { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .pageCell { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 10px 12px; border: 1px solid rgba(64, 41, 36, 0.12); border-radius: 16px; background: #fff; }
-.pageLabel { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name switch" "chip switch"; align-items: center; column-gap: 12px; row-gap: 4px; width: 100%; min-height: 44px; cursor: pointer; }
-.pageName { grid-area: name; font-weight: 800; }
-.pageChipLive, .pageChipHidden { grid-area: chip; justify-self: start; border-radius: 999px; padding: 2px 8px; font-size: 0.75rem; font-weight: 800; }
+.pageCellHeading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: 100%; }
+.pageName { margin-inline-end: auto; font-weight: 800; cursor: pointer; }
+.pageCell:has(input:disabled) .pageName { opacity: 0.72; cursor: default; }
+.pageCellHeading > :last-child { margin-inline-start: auto; }
+.pageLabel { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; cursor: pointer; }
+.pageChipLive, .pageChipHidden { border-radius: 999px; padding: 2px 8px; font-size: 0.75rem; font-weight: 800; }
 .pageChipLive { background: #e5f6ec; color: #146c3a; }
 .pageChipHidden { background: #f3e8e3; color: #6b4a43; }
-.pageLabel .control { grid-area: switch; }
 .pageHint { margin: 0; color: #775d57; font-size: 0.8rem; line-height: 1.4; }
 .pageLabel:has(input:disabled) { opacity: 0.72; cursor: default; }
 @media (min-width: 640px) { .pageStripGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

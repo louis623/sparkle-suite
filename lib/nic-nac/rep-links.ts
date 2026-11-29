@@ -49,3 +49,22 @@ export function buildCustomerSparkleSiteHref(target?: RepLinkTarget) {
   if (!cleanedRepId) return '/amethyst/Homepage.html'
   return `/amethyst/Homepage.html?c=${encodeURIComponent(cleanedRepId)}`
 }
+
+export function buildCustomerJoinTeamHref(target?: RepLinkTarget) {
+  const publicSiteSlug = getPublicSiteSlug(target)
+  if (publicSiteSlug) return `/${encodeURIComponent(publicSiteSlug)}/join`
+
+  const cleanedRepId = getRepId(target)
+  if (!cleanedRepId) return '/amethyst/Join.html'
+  return `/amethyst/Join.html?c=${encodeURIComponent(cleanedRepId)}`
+}
+
+export function buildCustomerSitePreviewHrefs(target?: RepLinkTarget) {
+  if (!getPublicSiteSlug(target) && !getRepId(target)) return null
+
+  return {
+    homepage: buildCustomerSparkleSiteHref(target),
+    danceFloor: buildCustomerTradeBoardHref(target),
+    joinTeam: buildCustomerJoinTeamHref(target),
+  }
+}

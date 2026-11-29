@@ -3,7 +3,7 @@ import { createElement, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
 import { readFileSync } from 'node:fs'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SiteSettingsCard, type SiteSettingsDraft } from '@/app/nic-nac/components/DashboardPlaceholder'
 import {
   buildSiteSetupChecklist,
@@ -12,6 +12,7 @@ import {
 } from '@/app/nic-nac/components/site-settings-layout'
 import { isMyWebsiteLayoutHarnessEnabled } from '@/app/dev/my-website-layout-harness/access'
 import { getAmethystSkinCard } from '@/lib/amethyst/skin-cards'
+import { buildCustomerSitePreviewHrefs } from '@/lib/nic-nac/rep-links'
 import type { SiteSettingsDashboardResult } from '@/lib/services/types'
 
 const sections = [
@@ -159,6 +160,10 @@ async function renderCard(draft: SiteSettingsDraft, extra: {
   britt?: boolean
   savedPreset?: SiteSettingsDraft['appearancePreset']
   lookPreview?: SiteSettingsDashboardResult['lookPreview']
+  publicSiteSlug?: string
+  savedJoinPage?: boolean
+  joinTeamAccessEnabled?: boolean
+  actionState?: Parameters<typeof SiteSettingsCard>[0]['actionState']
 } = {}) {
   await act(async () => {
     root.render(
@@ -168,17 +173,138 @@ async function renderCard(draft: SiteSettingsDraft, extra: {
           settings: {
             ...draft,
             appearancePreset: extra.savedPreset ?? draft.appearancePreset,
-            joinTeamAccessEnabled: true,
+            showJoinPage: extra.savedJoinPage ?? draft.showJoinPage,
+            joinTeamAccessEnabled: extra.joinTeamAccessEnabled ?? true,
             lookPreview: extra.lookPreview,
           },
         },
         draft,
+        publicSiteSlug: extra.publicSiteSlug,
+        actionState: extra.actionState,
         publicSiteUrl: 'https://sparklebysasha.example',
         isBrittWithBling: extra.britt === true,
       }),
     )
   })
 }
+
+describe('Saved My Website Preview', () => {
+  const site = { publicSiteSlug: 'sparklebysasha' }
+  const homepage = '/sparklebysasha'
+  const editorIds = ['site-look-title', 'site-about-title', 'site-shows-title', 'site-links-title']
+  const preview = (scope: ParentNode, page = 'your homepage') =>
+    scope.querySelector(`[aria-label="Preview ${page}, saved site, opens in a new tab"]`)
+
+  function expectPreviewLink(control: Element | null, href: string) {
+    expect(control).toBeInstanceOf(HTMLAnchorElement)
+    expect(control?.getAttribute('href')).toBe(href)
+    expect(control?.getAttribute('target')).toBe('_blank')
+    expect(control?.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(control?.textContent?.trim()).toBe('Preview')
+    expect(control?.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+  }
+
+  function expectDisabledPreview(control: Element | null, note: string) {
+    expect(control).toBeInstanceOf(HTMLButtonElement)
+    expect((control as HTMLButtonElement).disabled).toBe(true)
+    expect(control?.hasAttribute('href')).toBe(false)
+    const noteId = control?.getAttribute('aria-describedby')
+    expect(document.getElementById(noteId ?? '')?.textContent).toContain(note)
+  }
+
+  it('builds all three same-origin routes with a slug and with the rep ID fallback', () => {
+    expect(buildCustomerSitePreviewHrefs({ publicSiteSlug: ' SparkleBySasha ', repId: 'rep-1' })).toEqual({
+      homepage,
+      danceFloor: `${homepage}/trade`,
+      joinTeam: `${homepage}/join`,
+    })
+    expect(buildCustomerSitePreviewHrefs({ publicSiteSlug: ' ', repId: ' rep+1 ' })).toEqual({
+      homepage: '/amethyst/Homepage.html?c=rep%2B1',
+      danceFloor: '/amethyst/Trade.html?c=rep%2B1',
+      joinTeam: '/amethyst/Join.html?c=rep%2B1',
+    })
+    expect(buildCustomerSitePreviewHrefs({ publicSiteSlug: ' ', repId: '' })).toBeNull()
+  })
+
+  it('opens only the editor from the main control on each of the four tiles', async () => {
+    await renderCard(ready, site)
+    const tiles = host.querySelectorAll('[data-testid="my-website-home"] article:has(> button [data-tile-art])')
+    expect(tiles).toHaveLength(4)
+
+    tiles.forEach((tile, index) => {
+      const editor = tile.querySelector<HTMLButtonElement>(':scope > button')!
+      const link = preview(tile) as HTMLAnchorElement
+      const dialog = host.querySelector(`[aria-labelledby="${editorIds[index]}"]`)!
+      const showModal = vi.fn()
+      Object.defineProperty(dialog, 'showModal', { value: showModal })
+      expectPreviewLink(link, homepage)
+      expect(link.closest('button')).toBeNull()
+      link.addEventListener('click', (event) => event.preventDefault(), { once: true })
+      act(() => link.click())
+      expect(showModal).not.toHaveBeenCalled()
+      act(() => editor.click())
+      expect(showModal).toHaveBeenCalledOnce()
+    })
+  })
+
+  it('keeps the hidden Dance Floor preview available and separate from the switch', async () => {
+    await renderCard({ ...ready, danceFloorVisible: false }, site)
+    const strip = host.querySelector('[data-page-strip]')!
+    const toggle = strip.querySelector<HTMLInputElement>('[data-site-control="dance-floor"]')!
+    const link = preview(strip, 'Dance Floor') as HTMLAnchorElement
+    expectPreviewLink(link, `${homepage}/trade`)
+    expect(link.closest('label')).toBeNull()
+    link.addEventListener('click', (event) => event.preventDefault(), { once: true })
+    act(() => link.click())
+    expect(toggle.checked).toBe(false)
+  })
+
+  it('enables Join Team only when the switch and the saved page are both live', async () => {
+    await renderCard(ready, { ...site, savedJoinPage: false })
+    expectDisabledPreview(preview(host, 'Join Team'), 'hidden from customers')
+
+    await renderCard(ready, site)
+    expectPreviewLink(preview(host, 'Join Team'), `${homepage}/join`)
+
+    await renderCard({ ...ready, showJoinPage: false }, { ...site, savedJoinPage: true })
+    expectDisabledPreview(preview(host, 'Join Team'), 'Turn it on and let it save before previewing.')
+  })
+
+  it('disables a locked Join Team preview and keeps the early-access note', async () => {
+    await renderCard(ready, { ...site, joinTeamAccessEnabled: false })
+    expectDisabledPreview(preview(host, 'Join Team'), 'Available to selected early-access team leaders.')
+  })
+
+  it('opens the homepage from Live Lineup even when hidden', async () => {
+    await renderCard({ ...ready, liveLineupVisible: false }, site)
+    expectPreviewLink(preview(host.querySelector('[data-page-strip]')!), homepage)
+  })
+
+  it('disables all eleven previews when the site address is missing, even with a share URL', async () => {
+    await renderCard(ready)
+    const previews = host.querySelectorAll('[aria-label^="Preview "][aria-label$="saved site, opens in a new tab"]')
+    expect(previews).toHaveLength(11)
+    for (const control of previews) expectDisabledPreview(control, 'Site address not set')
+  })
+
+  it('puts one saved-homepage link before Close in each editor header during saves and errors', async () => {
+    for (const actionState of [
+      { pending: true, error: null, helperMessage: null },
+      { pending: false, error: 'Unable to save', helperMessage: null },
+    ]) {
+      await renderCard(ready, { ...site, actionState })
+      for (const titleId of editorIds) {
+        const dialog = host.querySelector(`[aria-labelledby="${titleId}"]`)!
+        const link = preview(dialog)
+        expectPreviewLink(link, homepage)
+        expect(link?.nextElementSibling?.getAttribute('aria-label')).toBe('Close')
+        expect(link?.parentElement?.parentElement?.contains(dialog.querySelector(`#${titleId}`))).toBe(true)
+        expect(dialog.querySelectorAll('a[aria-label^="Preview "]')).toHaveLength(1)
+      }
+      expect(preview(host.querySelector('[aria-labelledby="site-theme-title"]')!)).toBeNull()
+    }
+  })
+})
 
 describe('Look tile preview', () => {
   const draft = { ...ready, appearancePreset: 'silver_bells' } as const

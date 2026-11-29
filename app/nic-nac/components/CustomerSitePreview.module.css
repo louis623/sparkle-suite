@@ -1,0 +1,23 @@
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 4px 8px;
+  border: 1px solid #d9c5cf;
+  border-radius: 12px;
+  background: #fffdfb;
+  color: #64304e;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.control svg { flex: none; }
+.control:any-link:hover { background: #f8eaf2; }
+.control:disabled { color: #775d57; background: #f3e8e3; }
