@@ -160,8 +160,9 @@ async function renderCard(draft: SiteSettingsDraft, extra: {
   britt?: boolean
   savedPreset?: SiteSettingsDraft['appearancePreset']
   lookPreview?: SiteSettingsDashboardResult['lookPreview']
+  repId?: string
   publicSiteSlug?: string
-  savedJoinPage?: boolean
+  publicSiteUrl?: string
   joinTeamAccessEnabled?: boolean
   actionState?: Parameters<typeof SiteSettingsCard>[0]['actionState']
 } = {}) {
@@ -173,15 +174,15 @@ async function renderCard(draft: SiteSettingsDraft, extra: {
           settings: {
             ...draft,
             appearancePreset: extra.savedPreset ?? draft.appearancePreset,
-            showJoinPage: extra.savedJoinPage ?? draft.showJoinPage,
             joinTeamAccessEnabled: extra.joinTeamAccessEnabled ?? true,
             lookPreview: extra.lookPreview,
           },
         },
         draft,
+        repId: extra.repId,
         publicSiteSlug: extra.publicSiteSlug,
         actionState: extra.actionState,
-        publicSiteUrl: 'https://sparklebysasha.example',
+        publicSiteUrl: extra.publicSiteUrl ?? 'https://sparklebysasha.example',
         isBrittWithBling: extra.britt === true,
       }),
     )
@@ -192,11 +193,15 @@ describe('Saved My Website Preview', () => {
   const site = { publicSiteSlug: 'sparklebysasha' }
   const homepage = '/sparklebysasha'
   const editorIds = ['site-look-title', 'site-about-title', 'site-shows-title', 'site-links-title']
-  const preview = (scope: ParentNode, page = 'your homepage') =>
-    scope.querySelector(`[aria-label="Preview ${page}, saved site, opens in a new tab"]`)
+  const previewSelector = '[aria-label^="Preview "][aria-label$="saved site, opens in a new tab"]'
+  const preview = (scope: ParentNode) =>
+    scope.querySelector('[aria-label="Preview your homepage, saved site, opens in a new tab"]')
+  const shareSelector = 'button[popovertarget="share-my-site"]'
+  const pagePreviews = () => [...host.querySelectorAll(previewSelector)].filter((control) => !control.closest('dialog'))
 
   function expectPreviewLink(control: Element | null, href: string) {
     expect(control).toBeInstanceOf(HTMLAnchorElement)
+    expect(control?.getAttribute('aria-label')).toBe('Preview your homepage, saved site, opens in a new tab')
     expect(control?.getAttribute('href')).toBe(href)
     expect(control?.getAttribute('target')).toBe('_blank')
     expect(control?.getAttribute('rel')).toBe('noopener noreferrer')
@@ -226,37 +231,62 @@ describe('Saved My Website Preview', () => {
     expect(buildCustomerSitePreviewHrefs({ publicSiteSlug: ' ', repId: '' })).toBeNull()
   })
 
-  it('opens only the editor from the main control on each of the four tiles', async () => {
+  it('puts one page-level saved-homepage Preview next to Share my site', async () => {
+    await renderCard(ready, site)
+    const previews = pagePreviews()
+    expect(previews).toHaveLength(1)
+    const share = host.querySelector(shareSelector)
+    expect(share?.textContent).toBe('Share my site')
+    expect(share?.parentElement?.nextElementSibling?.contains(previews[0])).toBe(true)
+    expectPreviewLink(previews[0], homepage)
+    expect(host.querySelectorAll(previewSelector)).toHaveLength(5)
+  })
+
+  it('keeps the page-level Preview when the rep ID fallback hides Share my site', async () => {
+    const fallback = '/amethyst/Homepage.html?c=rep-1'
+    await renderCard(ready, { repId: 'rep-1', publicSiteUrl: fallback })
+    expect(host.querySelector(shareSelector)).toBeNull()
+    const previews = pagePreviews()
+    expect(previews).toHaveLength(1)
+    expectPreviewLink(previews[0], fallback)
+  })
+
+  it('gives each of the four tiles only its editor button and no Preview', async () => {
     await renderCard(ready, site)
     const tiles = host.querySelectorAll('[data-testid="my-website-home"] article:has(> button [data-tile-art])')
     expect(tiles).toHaveLength(4)
+    const showEditors = editorIds.map((titleId) => {
+      const dialog = host.querySelector(`[aria-labelledby="${titleId}"]`)!
+      const showModal = vi.fn()
+      Object.defineProperty(dialog, 'showModal', { value: showModal })
+      return showModal
+    })
 
     tiles.forEach((tile, index) => {
       const editor = tile.querySelector<HTMLButtonElement>(':scope > button')!
-      const link = preview(tile) as HTMLAnchorElement
-      const dialog = host.querySelector(`[aria-labelledby="${editorIds[index]}"]`)!
-      const showModal = vi.fn()
-      Object.defineProperty(dialog, 'showModal', { value: showModal })
-      expectPreviewLink(link, homepage)
-      expect(link.closest('button')).toBeNull()
-      link.addEventListener('click', (event) => event.preventDefault(), { once: true })
-      act(() => link.click())
-      expect(showModal).not.toHaveBeenCalled()
+      expect(tile.querySelector(previewSelector)).toBeNull()
+      expect(tile.querySelectorAll('button, a')).toHaveLength(1)
       act(() => editor.click())
-      expect(showModal).toHaveBeenCalledOnce()
+      showEditors.forEach((showModal, editorIndex) => {
+        expect(showModal).toHaveBeenCalledTimes(editorIndex === index ? 1 : 0)
+        showModal.mockClear()
+      })
     })
   })
 
-  it('keeps the hidden Dance Floor preview available and separate from the switch', async () => {
-    await renderCard({ ...ready, danceFloorVisible: false }, site)
+  it('shows all three page switches without Previews and keeps the locked Join Team hint', async () => {
+    await renderCard(ready, { joinTeamAccessEnabled: false })
     const strip = host.querySelector('[data-page-strip]')!
-    const toggle = strip.querySelector<HTMLInputElement>('[data-site-control="dance-floor"]')!
-    const link = preview(strip, 'Dance Floor') as HTMLAnchorElement
-    expectPreviewLink(link, `${homepage}/trade`)
-    expect(link.closest('label')).toBeNull()
-    link.addEventListener('click', (event) => event.preventDefault(), { once: true })
-    act(() => link.click())
-    expect(toggle.checked).toBe(false)
+    expect([...strip.querySelectorAll('[role="switch"]')].map((control) => control.getAttribute('data-site-control')))
+      .toEqual(['dance-floor', 'join-team', 'live-lineup'])
+    expect(strip.querySelector(previewSelector)).toBeNull()
+    expect(strip.textContent).not.toContain('Site address not set')
+    expect(strip.textContent).not.toContain('before previewing')
+    const join = strip.querySelector<HTMLInputElement>('[data-site-control="join-team"]')!
+    expect(join.disabled).toBe(true)
+    expect(document.getElementById(join.getAttribute('aria-describedby') ?? '')?.textContent)
+      .toBe('Available to selected early-access team leaders.')
+    expect(strip.querySelector('[data-site-control="team-settings"]')?.textContent).toBe('Team settings')
   })
 
   it.each([
@@ -301,49 +331,30 @@ describe('Saved My Website Preview', () => {
     expect(status.textContent).toBe('Hidden')
   })
 
-  it('enables Join Team only when the switch and the saved page are both live', async () => {
-    await renderCard(ready, { ...site, savedJoinPage: false })
-    expectDisabledPreview(preview(host, 'Join Team'), 'hidden from customers')
-
-    await renderCard(ready, site)
-    expectPreviewLink(preview(host, 'Join Team'), `${homepage}/join`)
-
-    await renderCard({ ...ready, showJoinPage: false }, { ...site, savedJoinPage: true })
-    expectDisabledPreview(preview(host, 'Join Team'), 'Turn it on and let it save before previewing.')
-  })
-
-  it('disables a locked Join Team preview and keeps the early-access note', async () => {
-    await renderCard(ready, { ...site, joinTeamAccessEnabled: false })
-    expectDisabledPreview(preview(host, 'Join Team'), 'Available to selected early-access team leaders.')
-  })
-
-  it('opens the homepage from Live Lineup even when hidden', async () => {
-    await renderCard({ ...ready, liveLineupVisible: false }, site)
-    expectPreviewLink(preview(host.querySelector('[data-page-strip]')!), homepage)
-  })
-
-  it('disables all eleven previews when the site address is missing, even with a share URL', async () => {
+  it('disables all five Previews when the site address is missing, even with a share URL', async () => {
     await renderCard(ready)
-    const previews = host.querySelectorAll('[aria-label^="Preview "][aria-label$="saved site, opens in a new tab"]')
-    expect(previews).toHaveLength(11)
+    expect(host.querySelector(shareSelector)).not.toBeNull()
+    const previews = host.querySelectorAll(previewSelector)
+    expect(previews).toHaveLength(5)
     for (const control of previews) expectDisabledPreview(control, 'Site address not set')
   })
 
-  it('puts one saved-homepage link before Close in each editor header during saves and errors', async () => {
+  it('keeps the saved-homepage links available during saves and errors, with editor Previews before Close', async () => {
     for (const actionState of [
       { pending: true, error: null, helperMessage: null },
       { pending: false, error: 'Unable to save', helperMessage: null },
     ]) {
       await renderCard(ready, { ...site, actionState })
+      expectPreviewLink(pagePreviews()[0], homepage)
       for (const titleId of editorIds) {
         const dialog = host.querySelector(`[aria-labelledby="${titleId}"]`)!
         const link = preview(dialog)
         expectPreviewLink(link, homepage)
         expect(link?.nextElementSibling?.getAttribute('aria-label')).toBe('Close')
         expect(link?.parentElement?.parentElement?.contains(dialog.querySelector(`#${titleId}`))).toBe(true)
-        expect(dialog.querySelectorAll('a[aria-label^="Preview "]')).toHaveLength(1)
+        expect(dialog.querySelectorAll(previewSelector)).toHaveLength(1)
       }
-      expect(preview(host.querySelector('[aria-labelledby="site-theme-title"]')!)).toBeNull()
+      expect(host.querySelector('[aria-labelledby="site-theme-title"]')?.querySelector(previewSelector)).toBeNull()
     }
   })
 })

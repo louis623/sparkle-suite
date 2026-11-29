@@ -9966,7 +9966,7 @@ function ShareMySite({ url }: { url: string | null }) {
     void navigator.clipboard.writeText(url).then(() => setNote('Link copied')).catch(() => setNote('Copy the link from the sheet'))
   }
   return (
-    <div className={styles.shareSite}>
+    <div>
       <button type="button" className={styles.shareSiteButton} popoverTarget="share-my-site">Share my site</button>
       <dialog id="share-my-site" popover="auto" className={styles.shareSheet} aria-labelledby="share-my-site-title">
         <span className={styles.shareGrab} aria-hidden="true" />
@@ -10457,7 +10457,10 @@ export function SiteSettingsCard({
       <p className={styles.siteHomeKicker}>Your customer site</p>
       <h1 className={styles.siteHomeTitle}>Tap a part of your site to change it</h1>
       <p className={styles.siteHomeLede}>Everything saves on its own as you go.</p>
-      <ShareMySite url={publicSiteUrl && !publicSiteUrl.includes('/amethyst/Homepage.html') ? publicSiteUrl : null} />
+      <div className={styles.siteHomeActions}>
+        <ShareMySite url={publicSiteUrl && !publicSiteUrl.includes('/amethyst/Homepage.html') ? publicSiteUrl : null} />
+        <SitePreviewActions href={previewHrefs?.homepage} />
+      </div>
       <div className={styles.siteHomeStatusRow}>
         <p
           className={savePhase === 'error' ? styles.siteSavePillError : savePhase === 'saving' ? styles.siteSavePillBusy : styles.siteSavePill}
@@ -10501,8 +10504,6 @@ export function SiteSettingsCard({
       <CustomerPageStrip
         settings={draft}
         joinTeamAccessEnabled={settings.joinTeamAccessEnabled === true}
-        savedJoinPageLive={settings.showJoinPage === true}
-        previewHrefs={previewHrefs}
         onChange={onDraftChange}
         onWorkspaceLink={followPageLink}
       />
@@ -10519,7 +10520,6 @@ export function SiteSettingsCard({
             : needs > 0 ? styles.siteChipNeeds : styles.siteChipDone
           return (
             <article key={group.id} className={styles.siteTile}>
-              <SitePreviewActions href={previewHrefs?.homepage} />
               <button type="button" className={styles.siteTileEditor} onClick={() => group.dialog.current?.showModal()}>
                 {group.id === 'look' ? (
                   <LookCoverImage
