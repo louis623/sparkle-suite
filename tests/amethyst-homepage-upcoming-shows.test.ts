@@ -56,7 +56,7 @@ beforeEach(() => {
 })
 
 describe('Amethyst homepage upcoming shows', () => {
-  it('drops a show that already ended, including one still marked live', async () => {
+  it('omits past-grace completions and ended live shows from public upcoming shows', async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co'
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-key'
     process.env.AMETHYST_HOMEPAGE_PREVIEW_EMAIL = 'preview@example.com'
@@ -88,6 +88,11 @@ describe('Amethyst homepage upcoming shows', () => {
         return {
           events: [
             makeEvent({
+              id: 'completed-past-grace',
+              status: 'completed',
+              eventTime: '2020-10-05T17:47:00.000Z',
+            }),
+            makeEvent({
               id: 'next-show',
               title: 'Sunday Sparkle',
               eventTime: '2099-10-18T19:00:00.000Z',
@@ -95,7 +100,7 @@ describe('Amethyst homepage upcoming shows', () => {
               durationMinutes: 180,
             }),
           ],
-          totalCount: 1,
+          totalCount: 2,
         }
       },
     )
@@ -197,6 +202,13 @@ describe('Amethyst homepage upcoming shows', () => {
         },
       ],
     })
+  })
+
+  it('displays multi-platform Calendar entries and omits Watch for Other', () => {
+    const handles = { tiktok: '@demo', facebook: 'demo' }
+    expect(mapCalendarEventToHomepageEvent(makeEvent({ platform: 'TikTok + Facebook' }), 0, handles)
+      .platforms.map(({ kind }) => kind)).toEqual(['tiktok', 'facebook'])
+    expect(mapCalendarEventToHomepageEvent(makeEvent({ platform: 'Other' }), 0, handles).platforms).toEqual([])
   })
 
   it('loads the next two upcoming shows from the preview rep and keeps the first card featured', async () => {

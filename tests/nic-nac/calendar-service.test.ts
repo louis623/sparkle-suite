@@ -1,6 +1,10 @@
 import { describe, it, expect, vi } from 'vitest'
 import {
   addShow,
+  CALENDAR_MONTH_LIMIT,
+  getUpcomingShowCount,
+  listShowCalendarRange,
+  undoShowCancellation,
   listMyShows,
   updateShow,
   cancelShow,
@@ -560,10 +564,13 @@ describe('calendar service', () => {
     expect(result.events.map((event) => event.id)).toEqual(['live-1', 'event-2'])
   })
 
-  it('listMyShows can constrain history to events whose start time has passed', async () => {
+  it('listMyShows keeps recently completed and cancelled shows in calendar history', async () => {
     const historyChain = makeListChain({
-      data: [baseRow({ status: 'cancelled', event_time: '2026-09-08T20:00:00.000Z' })],
-      count: 1,
+      data: [
+        baseRow({ id: 'recently-completed', status: 'completed', event_time: '2026-11-27T20:00:00.000Z' }),
+        baseRow({ id: 'recently-cancelled', status: 'cancelled', event_time: '2026-11-26T20:00:00.000Z' }),
+      ],
+      count: 2,
       error: null,
     })
     const supabase = {
@@ -580,7 +587,7 @@ describe('calendar service', () => {
     expect(historyChain.state.gt).toEqual([])
     expect(historyChain.state.lte[0][0]).toBe('event_time')
     expect(historyChain.state.order).toEqual([['event_time', { ascending: false }]])
-    expect(result.events).toHaveLength(1)
+    expect(result.events.map(({ status }) => status)).toEqual(['completed', 'cancelled'])
   })
 
   it('updateShow rejects events that are no longer scheduled', async () => {
@@ -1029,5 +1036,157 @@ describe('calendar service', () => {
       code: 'EVENT_NOT_ENDABLE',
     })
     expect(updated.eq).toHaveBeenCalledWith('status', 'live')
+  })
+})
+
+describe('manual Calendar service', () => {
+  const version = '2026-05-01T00:00:00.123456+00:00'
+  const eventId = '51000000-0000-4000-8000-000000000001'
+  const createInput = {
+    title: 'Friday Sparkles',
+    platform: 'TikTok + Facebook',
+    eventTime: '2099-05-01T20:00:00.000Z',
+    eventIds: [eventId],
+  }
+
+  function versionedFixture(current: Record<string, unknown>, updated: unknown) {
+    const owned = makeSelectSingleChain({ data: current, error: null })
+    const mutation = makeUpdateSingleChain({ data: updated, error: null })
+    const update = vi.fn(() => mutation.chain)
+    const select = vi.fn(() => owned.chain)
+    return { db: { from: vi.fn(() => ({ select, update })) }, update, owned, mutation }
+  }
+
+  it('counts every future scheduled show for the rep without retrieving event rows', async () => {
+    const query = {
+      eq: vi.fn().mockReturnThis(),
+      gt: vi.fn().mockResolvedValue({ count: 181, error: null }),
+    }
+    const select = vi.fn(() => query)
+    const db = { from: vi.fn(() => ({ select })) }
+    const now = new Date('2026-11-28T12:00:00.000Z')
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(now)
+      await expect(getUpcomingShowCount(db as never, 'rep-1')).resolves.toBe(181)
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(db.from).toHaveBeenCalledWith('calendar_events')
+    expect(select).toHaveBeenCalledWith('id', { count: 'exact', head: true })
+    expect(query.eq.mock.calls).toEqual([['rep_id', 'rep-1'], ['status', 'scheduled']])
+    expect(query.gt).toHaveBeenCalledWith('event_time', now.toISOString())
+  })
+
+  it('scopes month queries to the rep, and reads one beyond the explicit limit', async () => {
+    const rows = Array.from({ length: CALENDAR_MONTH_LIMIT + 1 }, () => baseRow())
+    const query = {
+      eq: vi.fn().mockReturnThis(), gte: vi.fn().mockReturnThis(),
+      lt: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue({ data: rows, error: null }),
+    }
+    const select = vi.fn(() => query)
+    const db = { from: vi.fn(() => ({ select })) }
+    const range = await listShowCalendarRange(db as never, 'rep-1', '2026-12-31', '2027-02-02')
+    expect(query.eq).toHaveBeenCalledWith('rep_id', 'rep-1')
+    expect(query.gte).toHaveBeenCalledWith('event_time', '2026-12-31')
+    expect(query.lt).toHaveBeenCalledWith('event_time', '2027-02-02')
+    expect(query.limit).toHaveBeenCalledWith(CALENDAR_MONTH_LIMIT + 1)
+    expect(range.events).toHaveLength(CALENDAR_MONTH_LIMIT)
+    expect(range.truncated).toBe(true)
+    query.limit.mockResolvedValueOnce({ data: rows.slice(0, CALENDAR_MONTH_LIMIT), error: null })
+    await expect(listShowCalendarRange(db as never, 'rep-1', '2026-12-31', '2027-02-02'))
+      .resolves.toMatchObject({ truncated: false })
+  })
+
+  it('returns the originally created row on retry, including a primary-key race', async () => {
+    const row = baseRow({ id: eventId, platform: createInput.platform })
+    const existing = {
+      eq: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(),
+      order: vi.fn().mockResolvedValueOnce({ data: [], error: null }).mockResolvedValue({ data: [row], error: null }),
+    }
+    const insert = vi.fn().mockReturnValue({ select: vi.fn().mockResolvedValue({ error: { code: '23505' } }) })
+    const db = { from: vi.fn(() => ({ select: () => existing, insert })) }
+    await expect(addShow(db as never, 'rep-1', { ...createInput, allowDuplicate: true }))
+      .resolves.toMatchObject({ replayed: true, events: [{ id: eventId }] })
+    await expect(addShow(db as never, 'rep-1', { ...createInput, eventTime: '2000-01-01T20:00:00Z' }))
+      .resolves.toMatchObject({ replayed: true, events: [{ id: eventId }] })
+    expect(existing.eq).toHaveBeenCalledWith('rep_id', 'rep-1')
+    expect(insert).toHaveBeenCalledTimes(1)
+    expect(insert).toHaveBeenCalledWith([expect.objectContaining({ id: eventId, rep_id: 'rep-1' })])
+  })
+
+  it('requires explicit confirmation for the same title and start, and rejects new past shows', async () => {
+    const prior = {
+      eq: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(), neq: vi.fn().mockReturnThis(),
+      order: vi.fn().mockResolvedValue({ data: [], error: null }),
+      limit: vi.fn().mockResolvedValue({ data: [{ id: 'different-show' }], error: null }),
+    }
+    const insert = vi.fn().mockReturnValue(makeInsertManyChain({
+      data: [baseRow({ id: eventId })], error: null,
+    }))
+    const db = { from: vi.fn(() => ({ select: () => prior, insert })) }
+    await expect(addShow(db as never, 'rep-1', createInput)).rejects.toMatchObject({ code: 'EVENT_DUPLICATE' })
+    await expect(addShow(db as never, 'rep-1', { ...createInput, eventTime: '2000-01-01T20:00:00Z' }))
+      .rejects.toMatchObject({ code: 'EVENT_TIME_PAST' })
+    expect(insert).not.toHaveBeenCalled()
+    await expect(addShow(db as never, 'rep-1', { ...createInput, allowDuplicate: true }))
+      .resolves.toMatchObject({ count: 1 })
+  })
+
+  it.each(['scheduled', 'live'])('edits a %s show after its start using the exact microsecond version', async (status) => {
+    const row = baseRow({ status, updated_at: version, event_time: '2020-05-01T20:05:00Z', duration_minutes: 100 })
+    const fixture = versionedFixture(row, { ...row, title: 'New name' })
+    await expect(updateShow(fixture.db as never, 'rep-1', eventId, { title: 'New name', expectedUpdatedAt: version }))
+      .resolves.toMatchObject({ event: { title: 'New name', durationMinutes: 100 } })
+    expect(fixture.mutation.eq).toHaveBeenCalledWith('updated_at', version)
+    expect(fixture.mutation.eq).toHaveBeenCalledWith('rep_id', 'rep-1')
+    expect(fixture.update.mock.calls[0]).toEqual([{ title: 'New name', updated_at: expect.any(String) }])
+  })
+
+  it('rejects an edit when the guarded update loses a race', async () => {
+    const fixture = versionedFixture(baseRow({ updated_at: version }), null)
+    await expect(updateShow(fixture.db as never, 'rep-1', eventId, { title: 'New name', expectedUpdatedAt: version }))
+      .rejects.toMatchObject({ code: 'EVENT_CONFLICT' })
+    expect(fixture.mutation.eq).toHaveBeenCalledWith('updated_at', version)
+  })
+
+  it('does not touch following occurrences after a stale series anchor', async () => {
+    const fixture = versionedFixture(baseRow({ updated_at: version, recurrence_group_id: 'series-id' }), null)
+    await expect(updateShow(fixture.db as never, 'rep-1', eventId, {
+      title: 'New name', expectedUpdatedAt: version, applyToSeries: true,
+    })).rejects.toMatchObject({ code: 'EVENT_CONFLICT' })
+    expect(fixture.update).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects edit and cancel for another rep’s show', async () => {
+    const fixture = versionedFixture(baseRow({ rep_id: 'rep-2', updated_at: version }), null)
+    const db = fixture.db as never
+    await expect(updateShow(db, 'rep-1', eventId, { title: 'New name', expectedUpdatedAt: version }))
+      .rejects.toMatchObject({ code: 'EVENT_NOT_FOUND' })
+    await expect(cancelShow(db, 'rep-1', eventId, undefined, version)).rejects.toMatchObject({ code: 'EVENT_NOT_FOUND' })
+    expect(fixture.owned.eq).toHaveBeenCalledWith('rep_id', 'rep-1')
+    expect(fixture.update).not.toHaveBeenCalled()
+  })
+
+  it('cancels a single row with a version guard and undoes only the affected cancellation', async () => {
+    const row = baseRow({ id: eventId, updated_at: version })
+    const fixture = versionedFixture(row, { ...row, status: 'cancelled' })
+    await expect(cancelShow(fixture.db as never, 'rep-1', eventId, undefined, version))
+      .resolves.toMatchObject({ event: { status: 'cancelled' }, previousStatus: 'scheduled' })
+    expect(fixture.mutation.eq).toHaveBeenCalledWith('updated_at', version)
+
+    const undo = {
+      eq: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(),
+      select: vi.fn().mockResolvedValue({ data: [row], error: null }),
+    }
+    const update = vi.fn(() => undo)
+    const db = { from: vi.fn(() => ({ update })) }
+    await expect(undoShowCancellation(db as never, 'rep-1', [eventId], version, 'scheduled'))
+      .resolves.toMatchObject({ events: [{ status: 'scheduled' }], partial: false })
+    expect(undo.in).toHaveBeenCalledWith('id', [eventId])
+    expect(undo.eq).toHaveBeenCalledWith('rep_id', 'rep-1')
+    expect(undo.eq).toHaveBeenCalledWith('status', 'cancelled')
+    expect(undo.eq).toHaveBeenCalledWith('updated_at', version)
   })
 })

@@ -18,10 +18,15 @@ import {
   type StreamingDestination,
   type StreamingDestinationInput,
 } from './types'
-import { errors } from './errors'
+import { errors, ServiceError } from './errors'
+import { getRecurringOccurrenceCount, MAX_SHOW_OCCURRENCES } from './calendar-schedule'
 import {
   DEFAULT_REP_TIME_ZONE,
   assertValidTimeZone,
+  addDaysToLocalDate,
+  getZonedDateTimeParts,
+  zonedLocalTimeToIso,
+  type ZonedDateTimeParts,
 } from './calendar-timezone'
 import {
   normalizeStreamingDestinations,
@@ -137,38 +142,6 @@ function normalizeDiscountCodes(discountCodes: DiscountCode[] | undefined): Disc
   })
 }
 
-function getRecurringOccurrenceCount(recurring: RecurringShowInput): number {
-  if (recurring.occurrenceCount !== undefined) {
-    if (
-      !Number.isInteger(recurring.occurrenceCount) ||
-      recurring.occurrenceCount <= 0 ||
-      recurring.occurrenceCount > 180
-    ) {
-      throw errors.INVALID_INPUT(
-        'occurrenceCount must be an integer from 1 to 180',
-        'Bounded repeats need a whole-number count between 1 and 180 shows.',
-      )
-    }
-    return recurring.occurrenceCount
-  }
-
-  if (recurring.cadence === 'daily') {
-    if (recurring.duration === '1_month') return 30
-    if (recurring.duration === '3_months') return 90
-    return 180
-  }
-
-  if (recurring.cadence === 'weekday') {
-    if (recurring.duration === '1_month') return 23
-    if (recurring.duration === '3_months') return 66
-    return 130
-  }
-
-  if (recurring.duration === '1_month') return 4
-  if (recurring.duration === '3_months') return 13
-  return 26
-}
-
 function normalizeEventStreamingDestinations(
   streamingDestinations: StreamingDestinationInput[] | undefined,
 ): StreamingDestination[] {
@@ -179,63 +152,6 @@ function normalizeEventStreamingDestinations(
       throw errors.INVALID_INPUT('invalid streamingDestinations', error.message)
     }
     throw error
-  }
-}
-
-type ZonedDateTimeParts = {
-  year: number
-  month: number
-  day: number
-  hour: number
-  minute: number
-  second: number
-  millisecond: number
-}
-
-function getZonedDateTimeParts(date: Date, timeZone: string): ZonedDateTimeParts {
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  })
-  const values = Object.fromEntries(
-    formatter.formatToParts(date).map((part) => [part.type, part.value]),
-  )
-  return {
-    year: Number(values.year),
-    month: Number(values.month),
-    day: Number(values.day),
-    hour: Number(values.hour),
-    minute: Number(values.minute),
-    second: Number(values.second),
-    millisecond: date.getUTCMilliseconds(),
-  }
-}
-
-function localPartsToUtcMs(parts: ZonedDateTimeParts): number {
-  return Date.UTC(
-    parts.year,
-    parts.month - 1,
-    parts.day,
-    parts.hour,
-    parts.minute,
-    parts.second,
-    parts.millisecond,
-  )
-}
-
-function addDaysToLocalDate(parts: ZonedDateTimeParts, days: number): ZonedDateTimeParts {
-  const date = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + days))
-  return {
-    ...parts,
-    year: date.getUTCFullYear(),
-    month: date.getUTCMonth() + 1,
-    day: date.getUTCDate(),
   }
 }
 
@@ -254,26 +170,18 @@ function nextWeekdayOffset(parts: ZonedDateTimeParts, occurrenceIndex: number): 
   }
 }
 
-function zonedLocalTimeToIso(parts: ZonedDateTimeParts, timeZone: string): string {
-  const targetLocalMs = localPartsToUtcMs(parts)
-  let utcMs = targetLocalMs
-
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    const observed = getZonedDateTimeParts(new Date(utcMs), timeZone)
-    const delta = targetLocalMs - localPartsToUtcMs(observed)
-    if (delta === 0) break
-    utcMs += delta
-  }
-
-  return new Date(utcMs).toISOString()
-}
-
 function buildRecurringEventTimes(
   eventTime: string,
   timeZone: string,
   recurring: RecurringShowInput,
 ): string[] {
   const occurrences = getRecurringOccurrenceCount(recurring)
+  if (!Number.isInteger(occurrences) || occurrences < 1 || occurrences > MAX_SHOW_OCCURRENCES) {
+    throw errors.INVALID_INPUT(
+      'occurrenceCount must be an integer from 1 to 180',
+      'Bounded repeats need a whole-number count between 1 and 180 shows.',
+    )
+  }
   const startInstant = new Date(eventTime)
   const startLocalParts = getZonedDateTimeParts(startInstant, timeZone)
 
@@ -387,6 +295,7 @@ async function getOwnedEvent(
     .from('calendar_events')
     .select(EVENT_SELECT)
     .eq('id', eventId)
+    .eq('rep_id', repId)
     .maybeSingle()
   if (error) throw error
   if (!data) throw errors.EVENT_NOT_FOUND()
@@ -399,9 +308,15 @@ async function getOwnedEvent(
 export async function addShow(
   supabase: SupabaseClient,
   repId: string,
-  input: AddShowInput,
+  input: AddShowInput & { eventIds?: string[]; allowDuplicate?: boolean },
 ): Promise<AddShowResult> {
   if (!repId) throw errors.UNAUTHORIZED('repId required')
+
+  const eventIds = input.eventIds
+  if (eventIds) {
+    const previous = await findCreatedEvents(supabase, repId, eventIds)
+    if (previous) return previous
+  }
 
   const eventTime = normalizeFutureEventTime(input.eventTime)
   const timeZone = normalizeEventTimeZone(input.timeZone)
@@ -412,25 +327,79 @@ export async function addShow(
   const description = normalizeOptionalText(input.description)
   const featuredCollections = input.featuredCollections ?? null
   const streamingDestinations = normalizeEventStreamingDestinations(input.streamingDestinations)
+  const eventValues = {
+    rep_id: repId,
+    platform,
+    time_zone: timeZone,
+    duration_minutes: durationMinutes,
+    title,
+    description,
+    discount_codes: discountCodes,
+    featured_collections: featuredCollections,
+    streaming_destinations: streamingDestinations,
+    status: 'scheduled' as const,
+  }
+
+
+  if (eventIds) {
+    const recurring = input.recurring
+    const eventTimes = recurring ? buildRecurringEventTimes(eventTime, timeZone, recurring) : [eventTime]
+    if (eventIds.length !== eventTimes.length || new Set(eventIds).size !== eventTimes.length) {
+      throw errors.INVALID_INPUT('Provide a distinct ID for every show.')
+    }
+
+    if (!input.allowDuplicate && title) {
+      const { data, error } = await supabase
+        .from('calendar_events')
+        .select('id')
+        .eq('rep_id', repId)
+        .eq('title', title)
+        .in('event_time', eventTimes)
+        .neq('status', 'cancelled')
+        .limit(1)
+      if (error) throw error
+      if (data?.length) {
+        // A retry may have committed while the duplicate check was running.
+        const previous = await findCreatedEvents(supabase, repId, eventIds)
+        if (previous) return previous
+        throw new ServiceError({
+          code: 'EVENT_DUPLICATE',
+          message: 'A show with this name already starts at the same time.',
+          statusCode: 409,
+        })
+      }
+    }
+
+    const { data, error } = await supabase
+      .from('calendar_events')
+      .insert(eventTimes.map((start, index) => ({
+        id: eventIds[index],
+        ...eventValues,
+        event_time: start,
+        is_recurring: Boolean(recurring),
+        recurrence_group_id: recurring ? eventIds[0] : null,
+        recurrence_rule: recurring?.cadence ?? null,
+      })))
+      .select(EVENT_SELECT)
+    if (error?.code === '23505') {
+      const previous = await findCreatedEvents(supabase, repId, eventIds)
+      if (previous) return previous
+      throw showConflict()
+    }
+    if (error) throw error
+    const events = ((data ?? []) as CalendarEventRow[]).map(mapEvent)
+    return { events, count: events.length }
+  }
 
   if (!input.recurring) {
     const { data, error } = await supabase
       .from('calendar_events')
       .insert({
-        rep_id: repId,
-        platform,
+        ...eventValues,
         event_time: eventTime,
-        time_zone: timeZone,
-        duration_minutes: durationMinutes,
-        title,
-        description,
-        discount_codes: discountCodes,
-        featured_collections: featuredCollections,
-        streaming_destinations: streamingDestinations,
         is_recurring: false,
         recurrence_group_id: null,
         recurrence_rule: null,
-        status: 'scheduled',
       })
       .select(EVENT_SELECT)
       .single()
@@ -452,20 +421,11 @@ export async function addShow(
     (input.recurring.mode !== 'exact_count' && input.recurring.occurrenceCount === undefined)
   const eventRows = buildRecurringEventTimes(eventTime, timeZone, input.recurring).map((nextEventTime) => ({
     id: randomUUID(),
-    rep_id: repId,
-    platform,
+    ...eventValues,
     event_time: nextEventTime,
-    time_zone: timeZone,
-    duration_minutes: durationMinutes,
-    title,
-    description,
-    discount_codes: discountCodes,
-    featured_collections: featuredCollections,
-    streaming_destinations: streamingDestinations,
     is_recurring: shouldCreateSeries,
     recurrence_group_id: shouldCreateSeries ? recurrenceGroupId : null,
     recurrence_rule: shouldCreateSeries ? input.recurring!.cadence : null,
-    status: 'scheduled' as const,
   }))
 
   const { data, error } = await supabase
@@ -476,6 +436,106 @@ export async function addShow(
 
   const events = ((data ?? []) as CalendarEventRow[]).map(mapEvent)
   return { events, count: events.length }
+}
+
+function showConflict() {
+  return new ServiceError({
+    code: 'EVENT_CONFLICT',
+    message: 'This show changed since you opened it. Reopen the show and try again.',
+    statusCode: 409,
+  })
+}
+
+async function findCreatedEvents(supabase: SupabaseClient, repId: string, ids: string[]) {
+  const { data, error } = await supabase
+    .from('calendar_events')
+    .select(EVENT_SELECT)
+    .eq('rep_id', repId)
+    .in('id', ids)
+    .order('event_time', { ascending: true })
+  if (error) throw error
+  const rows = (data ?? []) as CalendarEventRow[]
+  if (!rows.length) return null
+  const groupId = rows[0].recurrence_group_id
+  if (rows.length !== ids.length || (ids.length > 1 &&
+    (groupId !== ids[0] || rows.some((row) => row.recurrence_group_id !== groupId)))) {
+    throw showConflict()
+  }
+  return { events: rows.map(mapEvent), count: rows.length, replayed: true as const }
+}
+
+export const CALENDAR_MONTH_LIMIT = 400
+
+export async function getUpcomingShowCount(supabase: SupabaseClient, repId: string) {
+  if (!repId) throw errors.UNAUTHORIZED('repId required')
+  const { count, error } = await supabase
+    .from('calendar_events')
+    .select('id', { count: 'exact', head: true })
+    .eq('rep_id', repId)
+    .eq('status', 'scheduled')
+    .gt('event_time', new Date().toISOString())
+  if (error) throw error
+  return count ?? 0
+}
+
+export async function getCompletedShowCount(supabase: SupabaseClient, repId: string) {
+  if (!repId) throw errors.UNAUTHORIZED('repId required')
+  const { data, error } = await supabase
+    .from('rep_show_stats')
+    .select('completed_shows_all_time')
+    .eq('rep_id', repId)
+    .maybeSingle()
+  if (error) throw error
+  return data?.completed_shows_all_time ?? 0
+}
+
+export async function listShowCalendarRange(
+  supabase: SupabaseClient,
+  repId: string,
+  from: string,
+  to: string,
+) {
+  if (!repId) throw errors.UNAUTHORIZED('repId required')
+  const { data, error } = await supabase
+    .from('calendar_events')
+    .select(EVENT_SELECT)
+    .eq('rep_id', repId)
+    .gte('event_time', from)
+    .lt('event_time', to)
+    .order('event_time', { ascending: true })
+    .order('id', { ascending: true })
+    .limit(CALENDAR_MONTH_LIMIT + 1)
+  if (error) throw error
+  const rows = (data ?? []) as CalendarEventRow[]
+  return {
+    events: rows.slice(0, CALENDAR_MONTH_LIMIT).map(mapEvent),
+    truncated: rows.length > CALENDAR_MONTH_LIMIT,
+  }
+}
+
+function nextShowVersion(previous: string) {
+  return new Date(Math.max(Date.now(), Date.parse(previous) + 1)).toISOString()
+}
+
+async function updateVersionedShow(
+  supabase: SupabaseClient,
+  repId: string,
+  current: CalendarEventRow,
+  updatedAt: string,
+  update: CalendarEventUpdate & { status?: EventStatus },
+) {
+  const { data, error } = await supabase
+    .from('calendar_events')
+    .update(update)
+    .eq('rep_id', repId)
+    .eq('id', current.id)
+    .eq('status', current.status)
+    .eq('updated_at', updatedAt)
+    .select(EVENT_SELECT)
+    .maybeSingle()
+  if (error) throw error
+  if (!data) throw showConflict()
+  return mapEvent(data as CalendarEventRow)
 }
 
 export async function listMyShows(
@@ -570,19 +630,22 @@ export async function updateShow(
   supabase: SupabaseClient,
   repId: string,
   eventId: string,
-  patch: UpdateShowInput,
+  patch: UpdateShowInput & { expectedUpdatedAt?: string },
 ): Promise<UpdateShowResult> {
   if (!repId) throw errors.UNAUTHORIZED('repId required')
   if (!eventId) throw errors.EVENT_NOT_FOUND()
 
   const current = await getOwnedEvent(supabase, repId, eventId)
-  if (current.status !== 'scheduled') throw errors.EVENT_NOT_EDITABLE()
+  if (current.status !== 'scheduled' && !(patch.expectedUpdatedAt && current.status === 'live')) {
+    throw errors.EVENT_NOT_EDITABLE()
+  }
+  if (patch.expectedUpdatedAt && current.updated_at !== patch.expectedUpdatedAt) throw showConflict()
   if (patch.applyToSeries && !current.recurrence_group_id) throw errors.NOT_A_SERIES()
-  if (patch.applyToSeries && patch.eventTime !== undefined) {
+  if (patch.applyToSeries && (patch.eventTime !== undefined || (patch.expectedUpdatedAt && patch.timeZone !== undefined))) {
     throw errors.SERIES_TIME_UPDATE_UNSUPPORTED()
   }
 
-  const update: CalendarEventUpdate = { updated_at: new Date().toISOString() }
+  const update: CalendarEventUpdate = { updated_at: nextShowVersion(current.updated_at) }
   let hasPatch = false
 
   if (patch.platform !== undefined) {
@@ -629,6 +692,21 @@ export async function updateShow(
     )
   }
 
+  if (patch.expectedUpdatedAt) {
+    const event = await updateVersionedShow(supabase, repId, current, patch.expectedUpdatedAt, update)
+    if (!patch.applyToSeries) return { event, updatedCount: 1 }
+    const { data, error } = await supabase
+      .from('calendar_events')
+      .update(update)
+      .eq('rep_id', repId)
+      .eq('recurrence_group_id', current.recurrence_group_id)
+      .gte('event_time', current.event_time)
+      .neq('id', current.id)
+      .eq('status', 'scheduled')
+      .select('id')
+    return { event, updatedCount: 1 + (data?.length ?? 0), ...(error ? { partial: true } : {}) }
+  }
+
   if (patch.applyToSeries) {
     const { data, error } = await supabase
       .from('calendar_events')
@@ -667,6 +745,7 @@ export async function cancelShow(
   repId: string,
   eventId: string,
   _reason?: string,
+  expectedUpdatedAt?: string,
 ): Promise<CancelShowResult> {
   void _reason
   if (!repId) throw errors.UNAUTHORIZED('repId required')
@@ -675,6 +754,14 @@ export async function cancelShow(
   const current = await getOwnedEvent(supabase, repId, eventId)
   if (current.status !== 'scheduled' && current.status !== 'live') {
     throw errors.EVENT_NOT_CANCELLABLE()
+  }
+
+  if (expectedUpdatedAt) {
+    const event = await updateVersionedShow(supabase, repId, current, expectedUpdatedAt, {
+      status: 'cancelled',
+      updated_at: nextShowVersion(current.updated_at),
+    })
+    return { event, previousStatus: current.status }
   }
 
   const { data, error } = await supabase
@@ -697,6 +784,7 @@ export async function cancelShowSeriesFuture(
   repId: string,
   eventId: string,
   _reason?: string,
+  expectedUpdatedAt?: string,
 ): Promise<CancelShowSeriesResult> {
   void _reason
   if (!repId) throw errors.UNAUTHORIZED('repId required')
@@ -705,6 +793,22 @@ export async function cancelShowSeriesFuture(
   const current = await getOwnedEvent(supabase, repId, eventId)
   if (!current.recurrence_group_id) throw errors.NOT_A_SERIES()
   if (current.status !== 'scheduled') throw errors.EVENT_NOT_CANCELLABLE()
+
+  if (expectedUpdatedAt) {
+    const update = { status: 'cancelled' as const, updated_at: nextShowVersion(current.updated_at) }
+    const anchor = await updateVersionedShow(supabase, repId, current, expectedUpdatedAt, update)
+    const { data, error } = await supabase
+      .from('calendar_events')
+      .update(update)
+      .eq('rep_id', repId)
+      .eq('recurrence_group_id', current.recurrence_group_id)
+      .gte('event_time', current.event_time)
+      .neq('id', current.id)
+      .eq('status', 'scheduled')
+      .select(EVENT_SELECT)
+    const events = [anchor, ...((data ?? []) as CalendarEventRow[]).map(mapEvent)]
+    return { events, cancelledCount: events.length, ...(error ? { partial: true } : {}) }
+  }
 
   const { data, error } = await supabase
     .from('calendar_events')
@@ -721,6 +825,27 @@ export async function cancelShowSeriesFuture(
 
   const events = ((data ?? []) as CalendarEventRow[]).map(mapEvent)
   return { events, cancelledCount: events.length }
+}
+
+export async function undoShowCancellation(
+  supabase: SupabaseClient,
+  repId: string,
+  ids: string[],
+  expectedUpdatedAt: string,
+  previousStatus: 'scheduled' | 'live',
+) {
+  if (!repId) throw errors.UNAUTHORIZED('repId required')
+  const { data, error } = await supabase
+    .from('calendar_events')
+    .update({ status: previousStatus, updated_at: nextShowVersion(expectedUpdatedAt) })
+    .eq('rep_id', repId)
+    .in('id', ids)
+    .eq('status', 'cancelled')
+    .eq('updated_at', expectedUpdatedAt)
+    .select(EVENT_SELECT)
+  if (error) throw error
+  if (!data?.length) throw showConflict()
+  return { events: (data as CalendarEventRow[]).map(mapEvent), partial: data.length !== ids.length }
 }
 
 export async function pauseShowSeriesUntil(

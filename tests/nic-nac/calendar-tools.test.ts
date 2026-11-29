@@ -580,6 +580,19 @@ describe('calendar tools', () => {
     })
   })
 
+  it('reads manual Calendar edits through the same rep-scoped show service', async () => {
+    listMyShowsMock.mockResolvedValueOnce({
+      events: [calendarEvent({ platform: 'TikTok + Facebook', title: 'Updated in Calendar' })],
+      totalCount: 1,
+    })
+    const tool = makeListMyShowsTool(makeCtx()) as unknown as ToolDef
+    const result = await tool.execute({ upcoming: true })
+    expect(result.events).toEqual([expect.objectContaining({
+      title: 'Updated in Calendar', platform: 'TikTok + Facebook',
+    })])
+    expect(listMyShowsMock).toHaveBeenCalledWith(expect.anything(), 'rep-1', { upcoming: true })
+  })
+
   it('list_my_shows groups returned recurring rows around one series update target', async () => {
     listMyShowsMock.mockResolvedValueOnce({
       events: [

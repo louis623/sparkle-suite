@@ -190,6 +190,8 @@ export function NicNacChatBody({
   onRolloverRecommended,
   launchPrompt,
   onLaunchPromptConsumed,
+  draftPrompt = null,
+  onDraftPromptConsumed,
 }: {
   conversationId: string
   chatMode?: NicNacChatMode
@@ -204,6 +206,8 @@ export function NicNacChatBody({
   resetSignal: string
   launchPrompt?: string | null
   onLaunchPromptConsumed?: () => void
+  draftPrompt?: string | null
+  onDraftPromptConsumed?: () => void
 }) {
   // Server-owned ThinkingIndicator state machine. The server emits transient
   // `data-thinking` parts with phase: 'show' | 'confirm' | 'hide'. The client
@@ -336,6 +340,16 @@ export function NicNacChatBody({
   })
 
   const [draft, setDraft] = useState('')
+  const [appliedDraftPrompt, setAppliedDraftPrompt] = useState<string | null>(null)
+  if (draftPrompt !== appliedDraftPrompt) {
+    setAppliedDraftPrompt(draftPrompt)
+    if (draftPrompt) {
+      setDraft((current) => {
+        if (!current.trim()) return draftPrompt
+        return current.includes(draftPrompt) ? current : `${current.trimEnd()}\n\n${draftPrompt}`
+      })
+    }
+  }
   const [attachments, setAttachments] = useState<InputAttachment[]>([])
   const [attachmentNotice, setAttachmentNotice] = useState<string | null>(null)
   // Per-message failure tracking for inline retry. Stores the original parts
@@ -368,6 +382,14 @@ export function NicNacChatBody({
   )
   const hasPendingApproval = actionableApproval !== null
   const consumedLaunchPromptRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!draftPrompt) return
+    const composer = textareaRef.current
+    if (composer?.disabled) composer.closest('aside')?.focus()
+    else composer?.focus()
+    onDraftPromptConsumed?.()
+  }, [draftPrompt, onDraftPromptConsumed])
 
   useEffect(() => {
     if (!launchPrompt) {

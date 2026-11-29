@@ -73,6 +73,12 @@ describe('pre-show reminders', () => {
           id: 'event-started',
           eventTime: '2026-05-17T19:59:00.000Z',
         }),
+        makeEvent({
+          id: 'event-completed-past-grace',
+          status: 'completed',
+          eventTime: '2026-05-17T18:00:00.000Z',
+          durationMinutes: 60,
+        }),
       ],
       audienceByRepId: {
         'rep-1': [

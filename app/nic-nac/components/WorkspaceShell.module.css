@@ -74,6 +74,30 @@
   padding-bottom: var(--site-save-bar-block, 0px);
 }
 
+.dock {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .shell[data-dock] {
+    display: grid;
+    grid-template:
+      "header header" auto
+      "content dock" minmax(0, 1fr)
+      "tabs tabs" auto / minmax(0, 1fr) var(--nic-nac-column-width);
+  }
+
+  .shell[data-dock] > .header { grid-area: header; }
+  .shell[data-dock] > .content { grid-area: content; }
+  .shell[data-dock] > .tabsWrap { grid-area: tabs; }
+
+  .dock {
+    grid-area: dock;
+    display: flex;
+    min-block-size: 0;
+  }
+}
+
 :global([data-workspace-skin='black_diamond']) .tabsWrap {
   --workspace-tab-active-bg: rgba(248, 239, 228, 0.96);
   --workspace-tab-active-border: rgba(212, 175, 55, 0.36);

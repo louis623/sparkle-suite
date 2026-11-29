@@ -21,6 +21,8 @@ export function NicNacColumn({
   return (
     <aside
       id="nic-nac-workspace-chat"
+      aria-label="Nic-Nac chat"
+      tabIndex={-1}
       className={`${styles.column} ${variant === 'mobile' ? styles.mobile : styles.desktop}`}
     >
       <NicNacHeader
