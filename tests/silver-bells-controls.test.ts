@@ -31,8 +31,9 @@ class Element extends EventTarget {
   remove() { if (this.parent) this.parent.children = this.parent.children.filter(child => child !== this) }
   set innerHTML(html: string) {
     this.children = []
+    const prefix = html.includes('cjw-') ? 'cjw' : 'sb'
     const actions = new Element('div')
-    actions.className = 'sb-actions'
+    actions.className = `${prefix}-actions`
     for (const match of html.matchAll(/<button\b([^>]*)>(.*?)<\/button>/g)) {
       const button = new Element('button')
       button.textContent = match[2]
@@ -41,9 +42,9 @@ class Element extends EventTarget {
       actions.append(button)
     }
     if (actions.children.length) this.append(actions)
-    if (html.includes('sb-credit')) { const credit = new Element('small'); credit.className = 'sb-credit'; this.append(credit) }
-    if (html.includes('sb-status')) { const status = new Element('span'); status.className = 'sb-status'; this.append(status) }
-    if (html.includes('<video')) { const video = new Element('video'); video.className = 'sb-video'; this.append(video) }
+    if (html.includes(`${prefix}-credit`)) { const credit = new Element('small'); credit.className = `${prefix}-credit`; this.append(credit) }
+    if (html.includes(`${prefix}-status`)) { const status = new Element('span'); status.className = `${prefix}-status`; this.append(status) }
+    if (html.includes('<video')) { const video = new Element('video'); video.className = `${prefix}-video`; this.append(video) }
   }
   querySelector(selector: string): Element | null {
     for (const child of this.children) {
@@ -70,12 +71,31 @@ function descendants(element: Element): Element[] {
   return element.children.flatMap(child => [child, ...descendants(child)])
 }
 
-function harness() {
+function harness({
+  controller = 'silver-bells',
+  directory = 'public/amethyst',
+  heroMotion = 'on',
+  savedMotion,
+  reduced = false,
+  saveData = false,
+  deferPlayback = false,
+}: {
+  controller?: string
+  directory?: string
+  heroMotion?: string
+  savedMotion?: string
+  reduced?: boolean
+  saveData?: boolean
+  deferPlayback?: boolean
+} = {}) {
+  const prefix = controller === 'silver-bells' ? 'sb' : 'cjw'
+  let startPlayback = () => {}
   const documentElement = new Element('html')
   const body = new Element('body')
   const hero = new Element('section')
   hero.className = 'hp-hero'
-  hero.dataset.appearancePreset = 'silver_bells'
+  hero.dataset.appearancePreset = controller.replaceAll('-', '_')
+  hero.dataset.heroMotion = heroMotion
   documentElement.append(body)
   body.append(hero)
   const document = Object.assign(new EventTarget(), {
@@ -85,25 +105,64 @@ function harness() {
   })
   const listeners = new EventTarget()
   const sandbox = {
-    document, navigator: {}, Promise,
-    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    document, navigator: { connection: { saveData } }, Promise,
+    HOMEPAGE_TWEAK_DEFAULTS: { heroMotion: savedMotion },
+    matchMedia: (query: string) => ({
+      matches: reduced && query === '(prefers-reduced-motion: reduce)',
+      addEventListener() {},
+    }),
     IntersectionObserver: class { observe() {} disconnect() {} },
     MutationObserver: class { observe() {} },
-    requestIdleCallback: (callback: () => void) => { callback(); return 1 },
+    requestIdleCallback: (callback: () => void) => {
+      if (deferPlayback) startPlayback = callback
+      else callback()
+      return 1
+    },
     cancelIdleCallback() {},
     addEventListener: listeners.addEventListener.bind(listeners),
     removeEventListener: listeners.removeEventListener.bind(listeners),
     dispatchEvent: listeners.dispatchEvent.bind(listeners),
   }
   Object.assign(sandbox, { window: sandbox })
-  runInNewContext(readFileSync('public/amethyst/silver-bells.js', 'utf8'), sandbox)
-  const controls = descendants(hero).find(element => element.className === 'sb-controls')!
+  runInNewContext(readFileSync(`${directory}/${controller}.js`, 'utf8'), sandbox)
+  const controls = descendants(hero).find(element => element.className === `${prefix}-controls`)!
   const buttons = descendants(controls).filter(element => element.tagName === 'button')
   const audio = descendants(body).find(element => element.tagName === 'audio')!
-  return { hero, controls, buttons, audio, document }
+  const video = descendants(hero).find(element => element.tagName === 'video')!
+  return { hero, controls, buttons, audio, document, video, startPlayback }
 }
 
 const settle = async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve() }
+
+for (const controller of ['silver-bells', 'christmas-jewelry-workshop']) {
+  for (const directory of ['public/amethyst', 'public/amethyst/ssr-motion']) {
+    it(`${directory}/${controller} autoplays past stale still/none values and labels the paused start`, () => {
+      for (const savedMotion of ['still', 'none']) {
+        const { audio, video, buttons, startPlayback } = harness({
+          controller, directory, savedMotion, deferPlayback: true,
+        })
+        const animation = buttons.find(button => button.hasAttribute('data-hero-motion-toggle'))!
+        expect(animation.textContent).toBe('Play animation')
+        expect(video.getAttribute('src')).toBeNull()
+        startPlayback()
+        expect(video.play).toHaveBeenCalledOnce()
+        expect(video.getAttribute('src')).toBe(`/amethyst/skins/${controller}/hero-loop.mp4`)
+        expect(animation.textContent).toBe('Pause animation')
+        expect(animation.hasAttribute('aria-pressed')).toBe(false)
+        expect(audio.play).not.toHaveBeenCalled()
+      }
+    })
+
+    it(`${directory}/${controller} starts paused for explicit off, reduced motion and Save-Data`, () => {
+      for (const settings of [{ heroMotion: 'off' }, { reduced: true }, { saveData: true }]) {
+        const { buttons, video } = harness({ controller, directory, ...settings })
+        expect(buttons[0].textContent).toBe('Play animation')
+        expect(video.play).not.toHaveBeenCalled()
+        expect(video.getAttribute('src')).toBeNull()
+      }
+    })
+  }
+}
 
 it('Silver Bells controls keep play and pause and omit mute', async () => {
   const { controls, buttons, audio } = harness()

@@ -21,7 +21,7 @@
     const ownControls = !controls;
     if (!controls) {
       controls = document.createElement('div'); controls.className = 'sb-controls'; controls.setAttribute('role', 'group'); controls.setAttribute('aria-label', 'Christmas scene controls');
-      controls.innerHTML = '<div class="sb-actions">'+(video?'<button type="button" class="sb-toggle" data-hero-motion-toggle>Pause animation</button>':'')+'<button type="button" class="sb-music-toggle">Play music</button></div>'+credit;
+      controls.innerHTML = '<div class="sb-actions">'+(video?'<button type="button" class="sb-toggle" data-hero-motion-toggle>Play animation</button>':'')+'<button type="button" class="sb-music-toggle">Play music</button></div>'+credit;
       const danceFloor = hero.querySelector('.hp-hero-trade-board-cta');
       if (danceFloor) danceFloor.after(controls); else hero.append(controls);
     }
@@ -30,19 +30,18 @@
     const audio = document.createElement('audio'); audio.preload = 'none'; audio.loop = true; audio.volume = .18; audio.dataset.silverBellsAudio = 'true'; document.body.append(audio);
     const connection = navigator.connection;
     const slow = connection?.saveData || ['slow-2g','2g','3g'].includes(connection?.effectiveType) || (connection?.downlink > 0 && connection.downlink < 2);
-    const savedOff = () => hero.dataset.heroMotion === 'off' || ['still','none'].includes((window.HOMEPAGE_TWEAK_DEFAULTS || window.JOIN_TWEAK_DEFAULTS)?.heroMotion);
+    const savedOff = () => hero.dataset.heroMotion === 'off';
     let wanted = !reduced.matches && !slow && !savedOff(), musicWanted = false, visible = true, ready = false, disposed = false, videoPending = false, audioPending = false, videoFailed = false, audioFailed = false;
     let idle, timer;
     const listeners = [];
     function on(target, event, fn) { target?.addEventListener(event, fn); listeners.push(() => target?.removeEventListener(event, fn)); }
     if (video) { video.muted = true; video.defaultMuted = true; video.loop = true; video.playsInline = true; video.preload = 'none'; video.poster = assets+(matchMedia('(max-width:640px)').matches?'hero-poster-phone.webp':'hero-poster.webp'); }
     function label() {
-      if (motion) { motion.textContent = wanted ? 'Pause animation' : 'Play animation'; motion.setAttribute('aria-pressed', String(wanted)); motion.disabled = videoFailed; }
+      if (motion) { motion.textContent = video && !video.paused ? 'Pause animation' : 'Play animation'; motion.disabled = videoFailed; }
       musicButton.textContent = musicWanted ? 'Pause music' : 'Play music'; musicButton.setAttribute('aria-pressed', String(musicWanted)); musicButton.disabled = audioFailed;
     }
     function update() {
       if (disposed) return;
-      label();
       const animate = wanted && ready && visible && !document.hidden;
       if (video && (!animate || videoFailed)) video.pause();
       if (video && animate && !videoFailed && !videoPending && video.paused) {
@@ -63,9 +62,12 @@
           musicWanted = false; status.textContent = 'Tap Play music to try again.'; label();
         }).finally(() => { audioPending = false; if (disposed || !musicWanted || document.hidden) audio.pause(); });
       }
+      label();
     }
-    on(motion,'click',() => { wanted = !wanted; ready = true; update(); });
+    on(motion,'click',() => { wanted = video?.paused ?? false; ready = true; update(); });
     on(musicButton,'click',() => { musicWanted = !musicWanted; status.textContent = ''; update(); });
+    on(video,'play',label);
+    on(video,'pause',label);
     on(video,'playing',() => { if (!wanted || !visible || document.hidden) video.pause(); else media.setAttribute('data-sb-has-frame','true'); });
     on(video,'error',() => { videoFailed = true; wanted = false; media.removeAttribute('data-sb-has-frame'); status.textContent = 'Animation unavailable; showing the still scene.'; update(); });
     on(audio,'error',() => { audioFailed = true; musicWanted = false; status.textContent = 'Music unavailable.'; update(); });
