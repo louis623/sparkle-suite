@@ -42,7 +42,7 @@ for (const preset of AMETHYST_APPEARANCE_PRESET_IDS) {
         if (layout === 'standard') {
           expect(html).toContain('data-ssr-hero="silver_bells"')
           expect(html).toContain('class="sb-controls"')
-          expect(html).toContain('>Pause animation</button>')
+          expect(html).toMatch(/<button[^>]*class="sb-toggle"[^>]*>Play animation<\/button>/)
           expect(html).toContain('>Play music</button>')
           expect(html).toContain('Kevin MacLeod')
           expect(html).toContain('CC BY 4.0')
@@ -64,13 +64,21 @@ for (const preset of AMETHYST_APPEARANCE_PRESET_IDS) {
         }
         return
       }
-      if (preset === 'starlight_christmas_hollow' || preset === 'macies_christmas_globe') {
+      if (preset === 'christmas_jewelry_workshop' || preset === 'starlight_christmas_hollow' || preset === 'macies_christmas_globe') {
         expect(html).toContain(`data-customer-theme="${preset}"`)
         expect(html).toContain('data-server-rendered="true"')
         expect(html.match(/<h1\b/g)).toHaveLength(1)
         expect(html).toContain('hero-poster-phone.webp')
         expect(html).not.toMatch(/<video[^>]*\ssrc="/)
-        expect(html).toContain('/ssr-motion/starlight-christmas-hollow.js')
+        if (preset === 'christmas_jewelry_workshop') {
+          expect(html).toContain('/ssr-motion/christmas-jewelry-workshop.js')
+          if (layout === 'standard') {
+            expect(html).toContain('data-hero-motion="on"')
+            expect(html).toMatch(/<button[^>]*class="cjw-toggle"[^>]*>Play animation<\/button>/)
+          }
+        } else {
+          expect(html).toContain('/ssr-motion/starlight-christmas-hollow.js')
+        }
         return
       }
       const bespoke = (layout === 'mile_high_fizz' || layout === 'britt_with_bling') && preset !== 'halloween_pumpkin_cat'

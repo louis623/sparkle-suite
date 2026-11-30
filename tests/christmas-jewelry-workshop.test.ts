@@ -51,6 +51,7 @@ it('renders the workshop assets on Home, Dance Floor and Join with rep-owned cop
     expect(html).toContain('/amethyst/ssr-motion/christmas-jewelry-workshop.js')
     if(page==='homepage'){
       expect(html).toContain('class="cjw-video"')
+      expect(html).toMatch(/<button[^>]*class="cjw-toggle"[^>]*>Play animation<\/button>/)
       expect(html).toContain('Play sound')
       expect(html).not.toContain('cjw-mute')
     }
