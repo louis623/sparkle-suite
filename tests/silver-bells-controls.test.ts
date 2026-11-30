@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
+import runtimeSources from '@/lib/amethyst/generated/page-runtimes.json'
 
 class Element extends EventTarget {
   children: Element[] = []
@@ -61,7 +62,7 @@ class Element extends EventTarget {
 function matches(element: Element, selector: string) {
   return selector.split(',').some(part => {
     const token = part.trim()
-    if (token.startsWith('.')) return element.className.split(' ').includes(token.slice(1))
+    if (token.startsWith('.')) return element.className.split(' ').includes(token.slice(1).split(':not(')[0])
     if (token.startsWith('[')) return element.hasAttribute(token.slice(1, -1).split('=')[0])
     return element.tagName === token
   })
@@ -79,6 +80,10 @@ function harness({
   reduced = false,
   saveData = false,
   deferPlayback = false,
+  serverRendered = false,
+  phone = false,
+  effectiveType = '4g',
+  downlink = 10,
 }: {
   controller?: string
   directory?: string
@@ -87,6 +92,10 @@ function harness({
   reduced?: boolean
   saveData?: boolean
   deferPlayback?: boolean
+  serverRendered?: boolean
+  phone?: boolean
+  effectiveType?: string
+  downlink?: number
 } = {}) {
   const prefix = controller === 'silver-bells' ? 'sb' : 'cjw'
   let startPlayback = () => {}
@@ -98,17 +107,29 @@ function harness({
   hero.dataset.heroMotion = heroMotion
   documentElement.append(body)
   body.append(hero)
+  if (serverRendered) {
+    const media = new Element('div')
+    media.className = `${prefix}-media`
+    const video = new Element('video')
+    video.dataset.heroVideoSrc = `/amethyst/skins/${controller}/hero-loop.mp4`
+    media.append(video)
+    const controls = new Element('div')
+    controls.className = `${prefix}-controls`
+    controls.innerHTML = `<button class="${prefix}-toggle" data-hero-motion-toggle>Play animation</button><button class="${prefix}-music-toggle"></button><span class="${prefix}-status"></span>`
+    hero.append(media, controls)
+  }
   const document = Object.assign(new EventTarget(), {
-    body, documentElement, hidden: false, readyState: 'complete',
+    body, documentElement, hidden: false, readyState: serverRendered ? 'interactive' : 'complete',
     createElement: (tag: string) => new Element(tag),
     querySelector: (selector: string) => documentElement.querySelector(selector),
   })
   const listeners = new EventTarget()
   const sandbox = {
-    document, navigator: { connection: { saveData } }, Promise,
+    document, navigator: { connection: { saveData, effectiveType, downlink } }, Promise,
+    SPARKLE_FIRST_PAINT: serverRendered ? { serverClock: true } : null,
     HOMEPAGE_TWEAK_DEFAULTS: { heroMotion: savedMotion },
     matchMedia: (query: string) => ({
-      matches: reduced && query === '(prefers-reduced-motion: reduce)',
+      matches: query === '(prefers-reduced-motion: reduce)' ? reduced : phone,
       addEventListener() {},
     }),
     IntersectionObserver: class { observe() {} disconnect() {} },
@@ -129,14 +150,75 @@ function harness({
   const buttons = descendants(controls).filter(element => element.tagName === 'button')
   const audio = descendants(body).find(element => element.tagName === 'audio')!
   const video = descendants(hero).find(element => element.tagName === 'video')!
-  return { hero, controls, buttons, audio, document, video, startPlayback }
+  return {
+    controls, buttons, audio, document, video,
+    hydrate: () => {
+      sandbox.SPARKLE_FIRST_PAINT = null
+      listeners.dispatchEvent(new Event('sparkle:page-hydrated'))
+    },
+    load: () => {
+      document.readyState = 'complete'
+      listeners.dispatchEvent(new Event('load'))
+    },
+    startPlayback: () => startPlayback(),
+  }
 }
 
 const settle = async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve() }
 
 for (const controller of ['silver-bells', 'christmas-jewelry-workshop']) {
+  it(`${controller} starts muted SSR playback on load on desktop and phone`, async () => {
+    for (const connection of [
+      { phone: false, effectiveType: '4g', downlink: 10 },
+      { phone: false, effectiveType: '4g', downlink: 1.5 },
+      { phone: true, effectiveType: '3g', downlink: 1.5 },
+    ]) {
+      const page = harness({
+        controller, directory: 'public/amethyst/ssr-motion', serverRendered: true,
+        deferPlayback: true, ...connection,
+      })
+      const { video, buttons } = page
+      const src = `/amethyst/skins/${controller}/hero-loop${connection.phone ? '-phone' : ''}.mp4`
+      video.play.mockImplementationOnce(() => {
+        expect(video.getAttribute('src')).toBe(src)
+        expect(video.muted).toBe(true)
+        expect(video.defaultMuted).toBe(true)
+        expect(video.playsInline).toBe(true)
+        video.paused = false
+        return Promise.resolve()
+      })
+      page.hydrate()
+      expect(video.getAttribute('src')).toBeNull()
+      expect(video.play).not.toHaveBeenCalled()
+      page.load()
+      page.startPlayback()
+      await settle()
+      expect(video.play).toHaveBeenCalledOnce()
+      expect(buttons[0].textContent).toBe('Pause animation')
+    }
+  })
+
+  it(`${controller} offers manual Play when SSR autoplay is rejected`, async () => {
+    const page = harness({ controller, directory: 'public/amethyst/ssr-motion', serverRendered: true })
+    const { video, controls, buttons } = page
+    const status = descendants(controls).find(element => element.tagName === 'span')!
+    video.play.mockRejectedValueOnce(Object.assign(new Error('Gesture required'), { name: 'NotAllowedError' }))
+    page.hydrate()
+    page.load()
+    await settle()
+    expect(video.play).toHaveBeenCalledOnce()
+    expect(video.paused).toBe(true)
+    expect(buttons[0].textContent).toBe('Play animation')
+    expect(status.textContent).toContain('Select Play animation to try again')
+    buttons[0].dispatchEvent(new Event('click'))
+    await settle()
+    expect(video.play).toHaveBeenCalledTimes(2)
+    expect(buttons[0].textContent).toBe('Pause animation')
+    expect(status.textContent).toBe('')
+  })
+
   for (const directory of ['public/amethyst', 'public/amethyst/ssr-motion']) {
-    it(`${directory}/${controller} autoplays past stale still/none values and labels the paused start`, () => {
+    it(`${directory}/${controller} autoplays past stale still/none values and labels the paused start`, async () => {
       for (const savedMotion of ['still', 'none']) {
         const { audio, video, buttons, startPlayback } = harness({
           controller, directory, savedMotion, deferPlayback: true,
@@ -145,6 +227,7 @@ for (const controller of ['silver-bells', 'christmas-jewelry-workshop']) {
         expect(animation.textContent).toBe('Play animation')
         expect(video.getAttribute('src')).toBeNull()
         startPlayback()
+        await settle()
         expect(video.play).toHaveBeenCalledOnce()
         expect(video.getAttribute('src')).toBe(`/amethyst/skins/${controller}/hero-loop.mp4`)
         expect(animation.textContent).toBe('Pause animation')
@@ -164,10 +247,35 @@ for (const controller of ['silver-bells', 'christmas-jewelry-workshop']) {
   }
 }
 
+it('keeps reduced-motion SSR heroes on the poster through hydration and load', () => {
+  for (const controller of ['silver-bells', 'christmas-jewelry-workshop']) {
+    const page = harness({ controller, directory: 'public/amethyst/ssr-motion', serverRendered: true, reduced: true })
+    page.hydrate()
+    page.load()
+    expect(page.video.play).not.toHaveBeenCalled()
+    expect(page.video.getAttribute('src')).toBeNull()
+    expect(page.buttons[0].textContent).toBe('Play animation')
+  }
+})
+
+it('ships matching Christmas controllers and SSR hydration hooks', () => {
+  for (const controller of ['silver-bells', 'christmas-jewelry-workshop']) {
+    expect(readFileSync(`public/amethyst/ssr-motion/${controller}.js`, 'utf8'))
+      .toBe(readFileSync(`public/amethyst/${controller}.js`, 'utf8'))
+    for (const page of ['homepage', 'join', 'trade'] as const) {
+      const name = `compiled/${page}.js` as const
+      const runtime = readFileSync(`public/amethyst/${name}`, 'utf8')
+      expect(runtimeSources[name]).toBe(runtime)
+      expect(runtime).toContain(`sparkle:${controller}-hydrated`)
+    }
+  }
+})
+
 it('Silver Bells controls keep play and pause and omit mute', async () => {
   const { controls, buttons, audio } = harness()
   const animation = buttons.find(button => button.hasAttribute('data-hero-motion-toggle'))!
   const music = buttons.find(button => button.className === 'sb-music-toggle')!
+  await settle()
   expect(buttons.map(button => button.textContent)).toEqual(['Pause animation', 'Play music'])
   expect(descendants(controls).some(element => element.className === 'sb-mute-toggle')).toBe(false)
   expect(descendants(controls).some(element => element.className === 'sb-credit')).toBe(true)
