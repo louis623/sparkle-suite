@@ -117,4 +117,3 @@ export async function buildPressPdf(input: { front: Buffer; back: Buffer }, size
   chunks.push(Buffer.from(`${xref}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${pos}\n%%EOF\n`, 'latin1'))
   return Buffer.concat(chunks)
 }
-
