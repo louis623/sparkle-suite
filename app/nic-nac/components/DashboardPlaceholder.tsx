@@ -212,6 +212,8 @@ import { CardQrTool } from './CardQrTool'
 import { ControlTip } from './ControlTip'
 import {
   CARD_QR_ENTRY_TITLE,
+  POSTCARD_ENTRY_TITLE,
+  POSTCARD_HUB_BODY,
   CARD_QR_WORKSPACE_SECTION,
   isCardQrToolEnabled,
 } from '@/lib/workspace/card-qr/access'
@@ -2974,6 +2976,7 @@ export function getCustomerRecoveryActions(customer: CustomerAudienceMember) {
 
 export type DashboardPlaceholderProps = {
   liveLineupReadOnly?: boolean
+  postcardOrderingEnabled?: boolean
   repIdOverride?: string
   publicSiteSlugOverride?: string | null
   liveQueueSyncCodeOverride?: string | null
@@ -3036,6 +3039,7 @@ type WorkspacePreviewState =
 export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
   const {
     liveLineupReadOnly = false,
+    postcardOrderingEnabled = false,
     repIdOverride,
     publicSiteSlugOverride,
     liveQueueSyncCodeOverride,
@@ -7827,6 +7831,7 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
               {showToolsHub ? (
                 <ToolsHub
                   tools={workspaceTools}
+                  postcardOrderingEnabled={postcardOrderingEnabled}
                   activeKey={activeSection === 'help-resources' ? 'resources' : activeSection}
                   onSelect={openWorkspaceTool}
                   reviewMode={reviewWorkspaceMode}
@@ -8485,6 +8490,7 @@ export function ToolsHub({
   activeKey,
   onSelect,
   reviewMode = false,
+  postcardOrderingEnabled = false,
   publicSiteHref = null,
   children,
 }: {
@@ -8492,6 +8498,7 @@ export function ToolsHub({
   activeKey: string
   onSelect: (section: WorkspaceSectionKey | 'more') => void
   reviewMode?: boolean
+  postcardOrderingEnabled?: boolean
   publicSiteHref?: string | null
   children?: ReactNode
 }) {
@@ -8536,7 +8543,12 @@ export function ToolsHub({
               >
                 <Icon className={styles.toolsHubIcon} aria-hidden="true" />
                 <span className={styles.toolsHubButtonCopy}>
-                  <span className={styles.toolsHubButtonLabel}>{section.label}</span>
+                  <span className={styles.toolsHubButtonLabel}>
+                    {postcardOrderingEnabled && section.key === CARD_QR_WORKSPACE_SECTION ? POSTCARD_ENTRY_TITLE : section.label}
+                  </span>
+                  {postcardOrderingEnabled && section.key === CARD_QR_WORKSPACE_SECTION ? (
+                    <span className={styles.toolsHubButtonDescription}>{POSTCARD_HUB_BODY}</span>
+                  ) : null}
                   {comingSoon ? (
                     <span className={styles.toolsHubSoonMark}>Coming Soon</span>
                   ) : null}

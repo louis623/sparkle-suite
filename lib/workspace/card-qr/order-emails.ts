@@ -1,6 +1,9 @@
 import { getResendConfig, isResendEnabled } from '@/lib/resend/config'
 import { cardQrShipAddressSummary, type CardQrShipAddress } from '@/lib/workspace/card-qr/ship-address'
 
+import { isPostcardOrderNumber } from './postcard-options'
+import { POSTCARD_PRINT_SPEC } from './postcard-pricing'
+
 export interface CardQrOrderEmailFacts {
   orderNumber: string
   repName: string
@@ -18,12 +21,14 @@ function shipToLines(a: CardQrShipAddress) {
 }
 
 function printerPacketLines(f: CardQrOrderEmailFacts) {
+  const postcard = isPostcardOrderNumber(f.orderNumber)
   return [
     `Order: ${f.orderNumber}`,
     `Rep: ${f.repName} <${f.repEmail}>`,
-    `Quantity: ${f.quantity} cards`,
+    `Quantity: ${f.quantity} ${postcard ? 'postcards' : 'cards'}`,
     `Paid: ${money(f.amountCents)} (all-in: print, tax, UPS Ground)`,
     `Theme: ${f.theme}`,
+    ...(postcard ? [`Postcard spec: ${POSTCARD_PRINT_SPEC.trim} landscape trim, ${POSTCARD_PRINT_SPEC.bleed} bleed, ${POSTCARD_PRINT_SPEC.safe} safe, 300 dpi. ${POSTCARD_PRINT_SPEC.stock}.`] : []),
     '',
     'Ship to:',
     ...shipToLines(f.address),
@@ -34,9 +39,10 @@ function printerPacketLines(f: CardQrOrderEmailFacts) {
 
 /** To Louis, never the printer. The printer only gets the packet after he approves. */
 export function cardQrApprovalEmail(f: CardQrOrderEmailFacts, approveUrl: string | null, opts: { test: boolean }) {
-  const subject = `${opts.test ? '[TEST] ' : ''}APPROVAL NEEDED: ${f.orderNumber} for Amelia`
+  const postcard = isPostcardOrderNumber(f.orderNumber)
+  const subject = `${opts.test ? '[TEST] ' : ''}APPROVAL NEEDED: ${f.orderNumber} for Amelia${postcard ? ' · Postcards' : ''}`
   const text = [
-    `A business card order is paid${opts.test ? ' (Stripe test mode)' : ''}. Nothing has been sent to the printer yet.`,
+    `A ${postcard ? 'postcard' : 'business card'} order is paid${opts.test ? ' (Stripe test mode)' : ''}. Nothing has been sent to the printer yet.`,
     '',
     approveUrl
       ? `Check the attached proof, then approve to send this packet to the printer:\n${approveUrl}`
@@ -50,24 +56,27 @@ export function cardQrApprovalEmail(f: CardQrOrderEmailFacts, approveUrl: string
 
 /** Printer packet, sent only after approval. */
 export function cardQrPrinterEmail(f: CardQrOrderEmailFacts, opts: { test: boolean }) {
-  const subject = `${opts.test ? '[TEST] ' : ''}Sparkle Suite business card order ${f.orderNumber}: ${f.quantity} cards`
-  const text = ['Hi Amelia,', '', 'New business card order from Sparkle Suite. Details and the print-ready proof are below and attached.', '', ...printerPacketLines(f), '', 'Thank you!', 'Louis Chapman, Sparkle Suite'].join('\n')
+  const postcard = isPostcardOrderNumber(f.orderNumber)
+  const product = postcard ? 'postcard' : 'business card'
+  const subject = `${opts.test ? '[TEST] ' : ''}Sparkle Suite ${product} order ${f.orderNumber}: ${f.quantity} ${postcard ? 'postcards' : 'cards'}`
+  const text = ['Hi Amelia,', '', `New ${product} order from Sparkle Suite. Details and the print-ready proof are below and attached.`, '', ...printerPacketLines(f), '', 'Thank you!', 'Louis Chapman, Sparkle Suite'].join('\n')
   return { subject, text }
 }
 
 /** Rep confirmation. */
 export function cardQrRepConfirmationEmail(f: CardQrOrderEmailFacts) {
   const first = f.repName.split(' ')[0] || 'there'
-  const subject = `Your business card order ${f.orderNumber} is in`
+  const postcard = isPostcardOrderNumber(f.orderNumber)
+  const subject = `Your ${postcard ? 'postcard' : 'business card'} order ${f.orderNumber} is in`
   const text = [
     `Hi ${first},`,
     '',
-    `Thanks! We received your order for ${f.quantity} business cards (${money(f.amountCents)}, all-in with print, tax and UPS Ground shipping).`,
+    `Thanks! We received your order for ${f.quantity} ${postcard ? 'postcards' : 'business cards'} (${money(f.amountCents)}, all-in with print, tax and UPS Ground shipping).`,
     '',
     `Order number: ${f.orderNumber}`,
     `Ship to: ${cardQrShipAddressSummary(f.address)}`,
     '',
-    'Your cards print exactly like the proof you approved. Expect them in about 14 business days.',
+    `Your ${postcard ? 'postcards' : 'cards'} print exactly like the proof you approved. Expect them in about 14 business days.`,
     '',
     'Sparkle Suite',
   ].join('\n')

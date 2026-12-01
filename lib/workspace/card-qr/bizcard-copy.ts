@@ -48,16 +48,17 @@ function socialPlatformLabel(platform: string) {
 export function bizcardSocialHint(
   handles: Record<string, string | null | undefined> | null | undefined,
   preferred: string,
+  product = 'card',
 ) {
   const chosen = socialPlatformLabel(preferred)
   const shown = bizcardSocial(handles, preferred)
   if (!shown.handle || shown.platform === preferred) {
     return shown.handle
       ? `Your ${chosen} handle shows on the back with the ${chosen} icon.`
-      : `Add your ${chosen} link in Site settings to show it on the card.`
+      : `Add your ${chosen} link in Site settings to show it on the ${product}.`
   }
   const used = socialPlatformLabel(shown.platform)
-  return `Add your ${chosen} link in Site settings to show it. Until then the card uses your ${used} handle, with that app's icon.`
+  return `Add your ${chosen} link in Site settings to show it. Until then the ${product} uses your ${used} handle, with that app's icon.`
 }
 
 /** Custom domain only (Louis, Oct 8): no custom domain means no website line. */

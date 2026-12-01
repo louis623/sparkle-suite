@@ -691,7 +691,8 @@
   line-height: 1;
 }
 
-.price[aria-checked="true"] {
+.price[aria-checked="true"],
+.postcardPacks .price[data-selected] {
   border: 2px solid var(--suite-pink);
   background: var(--suite-paper);
 }
@@ -1264,5 +1265,62 @@
 
   .shipSummary .button {
     width: 100%;
+  }
+}
+
+.printControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  min-inline-size: 0;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
+
+.printControls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 44px;
+}
+
+.printControls input {
+  flex: none;
+}
+
+.printControls p {
+  flex-basis: 100%;
+}
+
+.postcardPlaceholder {
+  width: 100%;
+  aspect-ratio: 1875 / 1275;
+  border-radius: 0.5rem;
+  background: #f4e9ee;
+}
+
+
+.postcardPacks {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.postcardPacks .price {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.postcardStatus {
+  min-block-size: 1.4em;
+  margin-block: 8px;
+  color: var(--suite-muted);
+}
+
+@media (max-width: 400px) {
+  .postcardPacks .prices {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -1,3 +1,4 @@
+import { isPostcardOrderNumber } from '@/lib/workspace/card-qr/postcard-options'
 import { approveCardQrOrderForPrinter, loadCardQrOrderFacts, verifyCardQrApproval } from '@/lib/workspace/card-qr/printer-approval'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
   // After the printer send the link is finished: no rep details, just the date.
   if (order.printer_email_sent_at) return sentPage(facts.orderNumber, order.printer_email_sent_at as string)
   const a = facts.address
-  const details = `<dl><dt>Order</dt><dd>${esc(facts.orderNumber)}</dd><dt>Rep</dt><dd>${esc(facts.repName)}</dd><dt>Cards</dt><dd>${facts.quantity}</dd><dt>Ship to</dt><dd>${esc([a.name, a.street1, a.street2, `${a.city}, ${a.state} ${a.zip}`].filter(Boolean).join(', '))}</dd></dl>`
+  const details = `<dl><dt>Order</dt><dd>${esc(facts.orderNumber)}</dd><dt>Rep</dt><dd>${esc(facts.repName)}</dd><dt>${isPostcardOrderNumber(facts.orderNumber) ? 'Postcards' : 'Cards'}</dt><dd>${facts.quantity}</dd><dt>Ship to</dt><dd>${esc([a.name, a.street1, a.street2, `${a.city}, ${a.state} ${a.zip}`].filter(Boolean).join(', '))}</dd></dl>`
   return page(
     `Approve ${facts.orderNumber} for the printer?`,
     `${details}<p>${order.printer_approved_at ? `Already approved by ${esc(String(order.printer_approved_by))}. Click to send now if the printer email is configured.` : 'Approving sends this packet and the proof PDF to the printer, once.'}</p>
