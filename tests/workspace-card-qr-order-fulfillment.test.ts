@@ -156,6 +156,43 @@ describe('business card fulfillment (once-only)', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  it('isolates postcard product and amounts and retains Louis-then-Amelia with one printer send', async () => {
+    const { db, tables } = fakeDb()
+    Object.assign(tables.rep_card_print_orders[0], { order_number: 'SS-POST-000123', product_type: 'postcards', amount_cents: 15000 })
+    const postcard = (amount_total: number) => paidSession({ amount_total }, {
+      sparkle_product: 'workspace_postcards', order_number: 'SS-POST-000123',
+    })
+    const deps = { db, send, approverTo: 'louis@example.test', approveUrl: 'https://example.test/approve' }
+    expect(await fulfillPaidCardQrSession(postcard(10000), 'webhook', deps)).toMatchObject({ status: 'refused', reason: 'amount_mismatch' })
+    expect(await fulfillPaidCardQrSession(paidSession({ amount_total: 15000 }), 'webhook', deps)).toMatchObject({ status: 'refused', reason: 'amount_mismatch' })
+    expect(await fulfillPaidCardQrSession(paidSession({ amount_total: 23000 }, { quantity: '1000' }), 'webhook', deps)).toMatchObject({ status: 'refused', reason: 'amount_mismatch' })
+    expect(await fulfillPaidCardQrSession(paidSession(), 'webhook', deps)).toMatchObject({ status: 'refused', reason: 'order_product_mismatch' })
+    expect(await fulfillPaidCardQrSession(postcard(15000), 'webhook', deps)).toMatchObject({ status: 'paid', orderNumber: 'SS-POST-000123' })
+    expect(await fulfillPaidCardQrSession(postcard(15000), 'success_page', deps)).toMatchObject({ status: 'already_paid' })
+    expect(tables.card_order_ledger).toEqual([expect.objectContaining({ product_type: 'postcards', amount_cents: 15000 })])
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(send.mock.calls.map(call => call[0].subject)).toEqual([
+      '[TEST] APPROVAL NEEDED: SS-POST-000123 for Amelia · Postcards',
+      'Your postcard order SS-POST-000123 is in',
+    ])
+    const input = { orderId: ORDER, approver: 'louis@example.test' }
+    await approveCardQrOrderForPrinter(input, { db, send, printerTo: 'amelia@example.test' })
+    await approveCardQrOrderForPrinter(input, { db, send, printerTo: 'amelia@example.test' })
+    expect(send).toHaveBeenCalledTimes(3)
+    expect(send.mock.calls[2][0]).toMatchObject({
+      to: 'amelia@example.test', subject: '[TEST] Sparkle Suite postcard order SS-POST-000123: 500 postcards',
+      text: expect.stringContaining('6 × 4 in landscape trim'), attachments: [expect.objectContaining({ filename: 'SS-POST-000123-proof.pdf' })],
+    })
+  })
+
+  it('still accepts the locked 1,000-card payment on the card product key', async () => {
+    const { db, tables } = fakeDb()
+    Object.assign(tables.rep_card_print_orders[0], { amount_cents: 12000, quantity: 1000 })
+    const session = paidSession({ amount_total: 12000 }, { quantity: '1000' })
+    const result = await fulfillPaidCardQrSession(session, 'webhook', { db, send })
+    expect(result).toMatchObject({ status: 'paid', orderNumber: 'SS-CARD-000123', amountCents: 12000 })
+  })
+
   it('never emails the printer on payment', async () => {
     const { db, tables } = fakeDb()
     await fulfillPaidCardQrSession(paidSession(), 'webhook', { db, send, approverTo: 'louis@neonrabbit.net', approveUrl: null })

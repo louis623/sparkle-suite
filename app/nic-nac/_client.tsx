@@ -182,12 +182,14 @@ export default function NicNacClient({
   liveLineupReadOnly = false,
   initialWorkspaceSettings = null,
   initialPaidAccess = false,
+  postcardOrderingEnabled = false,
   operatorSupport,
 }: {
   reviewerSmokeVisible?: boolean
   liveLineupReadOnly?: boolean
   initialWorkspaceSettings?: SiteSettingsDashboardResult | null
   initialPaidAccess?: boolean
+  postcardOrderingEnabled?: boolean
   operatorSupport?: {
     sessionId: string
     operatorDisplayName: string
@@ -933,6 +935,7 @@ export default function NicNacClient({
           showWorkspaceReviewState ? buildReviewSiteSettings(setupState) : initialWorkspaceSettings ?? undefined
         }
         serverPaidAccess={initialPaidAccess}
+        postcardOrderingEnabled={postcardOrderingEnabled}
         initialSearch={searchParams.toString()}
         reviewWorkspaceMode={showWorkspaceReviewState}
         operatorSupportMode={isOperatorSupport}

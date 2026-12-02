@@ -1,3 +1,7 @@
+## December 1, 2026 — Workspace postcards draft
+
+`codex/workspace-postcards-v5` starts at `5472142f2e4e` and may deploy only to Suite Smoke project `prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ`, environment `preview`. Remove this temporary registration and its three config entries before merge.
+
 ## November 27, 2026 — Christmas Jewelers Bench
 
 Louis approved the disposable community-build workbench on the existing production branch for this Community theme.

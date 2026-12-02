@@ -9,6 +9,7 @@ import './nic-nac-tokens.css'
 import { liveLineupOwnerMutationsAvailable } from '@/lib/live-lineup/runtime-mode'
 import { getPaidNicNacContext } from '@/lib/nic-nac/auth'
 import { getSiteSettingsDashboard } from '@/lib/services/site-settings'
+import { isPostcardOrderingEnabled } from '@/lib/workspace/card-qr/access'
 import type { SiteSettingsDashboardResult } from '@/lib/services/types'
 
 export const dynamic = 'force-dynamic'
@@ -41,6 +42,7 @@ export default async function NicNacPage({
             }
             initialWorkspaceSettings={initialWorkspaceSettings}
             initialPaidAccess={initialWorkspaceSettings !== null}
+            postcardOrderingEnabled={isPostcardOrderingEnabled()}
           />
         </Suspense>
       </div>

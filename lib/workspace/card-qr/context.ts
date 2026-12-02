@@ -22,7 +22,14 @@ export function cardQrErrorResponse(error: unknown) {
   if (error instanceof SyntaxError) {
     return NextResponse.json({ error: 'Invalid request payload.' }, { status: 400 })
   }
-  throw error
+  console.error('Card & QR unexpected error', {
+    name: error instanceof Error ? error.name : 'UnknownError',
+    message: error instanceof Error ? error.message : 'A non-Error value was thrown.',
+  })
+  return NextResponse.json(
+    { code: 'CARD_QR_UNEXPECTED', error: 'Something went wrong. Nothing was charged.' },
+    { status: 500 },
+  )
 }
 
 export async function loadCardQrContext(request: Request) {

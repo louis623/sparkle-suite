@@ -5,12 +5,15 @@ import type { CardQrDesign } from '@/lib/workspace/card-qr/design'
 import type { CardQrProofApproval, CardQrShipAddress } from '@/lib/workspace/card-qr/ship-address'
 import { getCardQrPack, type CardQrPackQuantity } from '@/lib/workspace/card-qr/pricing'
 
+import { POSTCARD_PACKS } from './postcard-pricing'
+import type { PostcardOptionsSnapshot } from './postcard-options'
+
 export const CARD_QR_PROOF_BUCKET = 'card-qr-proofs'
 
 /** Uploads the exact approved files (service role, private bucket). */
-export async function storeCardQrProofFiles(repId: string, files: { pdf: Buffer; front: Buffer; back: Buffer }) {
+export async function storeCardQrProofFiles(repId: string, files: { pdf: Buffer; front: Buffer; back: Buffer }, postcard = false) {
   const admin = createAdminClient()
-  const folder = `${repId}/${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}`
+  const folder = `${postcard ? 'postcards/' : ''}${repId}/${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}`
   const paths = { pdf: `${folder}/proof.pdf`, front: `${folder}/front.png`, back: `${folder}/back.png` }
   for (const [kind, body, type] of [
     ['pdf', files.pdf, 'application/pdf'],
@@ -40,11 +43,17 @@ export async function createPendingCardQrOrder(input: {
   approvedAt: string
   proof: { paths: { pdf: string; front: string; back: string }; sha256: string }
   livemode?: boolean
+  postcardOptions?: PostcardOptionsSnapshot
 }) {
-  const pack = getCardQrPack(input.quantity)
+  const pack = input.postcardOptions ? POSTCARD_PACKS[input.quantity] : getCardQrPack(input.quantity)
   const { data, error } = await createAdminClient()
     .from('rep_card_print_orders')
     .insert({
+      ...(input.postcardOptions ? {
+        product_type: 'postcards',
+        postcard_options: input.postcardOptions,
+        order_number: null,
+      } : {}),
       rep_id: input.repId,
       quantity: pack.quantity,
       amount_cents: pack.amountCents,
