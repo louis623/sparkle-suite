@@ -11,7 +11,7 @@ import {
   defaultAmethystJoinTemplateData,
   type AmethystJoinTeamMember,
 } from '@/lib/amethyst/join-template-data'
-import { parseTeamPhotoFraming, teamPhotoFramingStyle } from '@/lib/amethyst/team-photo-framing'
+import { parseTeamPhotoFraming, teamPhotoFramingStyle, teamPhotoHasBackdrop } from '@/lib/amethyst/team-photo-framing'
 import { applyBrittWithBlingJoin } from '@/lib/britt-with-bling/profile'
 
 const source = readFileSync(resolve(process.cwd(), 'public/amethyst/join.jsx'), 'utf8')
@@ -21,7 +21,7 @@ const cardSource = source.slice(source.indexOf('function TeamCard('), source.ind
 const TeamCard = runInNewContext(
   transformSync(`${imageHelper}\n${cardSource}\nTeamCard;`, { loader: 'jsx', target: 'es2020' }).code,
   {
-    React, useState: React.useState, parseTeamPhotoFraming, teamPhotoFramingStyle, window: {},
+    React, useState: React.useState, parseTeamPhotoFraming, teamPhotoFramingStyle, teamPhotoHasBackdrop, window: {},
     PinIcon: () => null, TeamConnect: () => null,
   },
 ) as React.ComponentType<{ member: AmethystJoinTeamMember; isLeader?: boolean }>
@@ -63,8 +63,15 @@ describe('public team photo identity', () => {
         expect(html).toContain(original.name)
         if (original.imageUrl) {
           expect(html).toContain(`src="${original.imageUrl}"`)
-          for (const [property, value] of Object.entries(teamPhotoFramingStyle(parseTeamPhotoFraming(original.imageClassName)))) {
+          const framing = parseTeamPhotoFraming(original.imageClassName)
+          for (const [property, value] of Object.entries(teamPhotoFramingStyle(framing))) {
             expect(html).toContain(`${property}:${value}`)
+          }
+          if (teamPhotoHasBackdrop(framing)) {
+            expect(html).toContain('class="jp-team-avatar-backdrop" aria-hidden="true"')
+            expect(html.match(/<img /g)).toHaveLength(2)
+          } else {
+            expect(html.match(/<img /g)).toHaveLength(1)
           }
         } else {
           expect(html).not.toContain('<img')

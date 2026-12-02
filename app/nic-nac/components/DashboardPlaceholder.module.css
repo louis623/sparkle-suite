@@ -5120,6 +5120,7 @@
 .teamPhotoPreview {
   width: 100%;
   aspect-ratio: 8 / 7;
+  position: relative;
   overflow: hidden;
   border-radius: 18px;
   border: 1px solid var(--nic-nac-border);
@@ -5134,13 +5135,27 @@
   text-align: center;
 }
 
-.teamPhotoPreview img {
+.teamPhotoImage {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: var(--jp-team-photo-fit, cover);
   object-position: var(--jp-team-photo-focus-x, 50%) var(--jp-team-photo-focus-y, 38%);
+  translate: var(--jp-team-photo-translate, none);
   transform: rotate(var(--jp-team-photo-rotation, 0deg)) scale(var(--jp-team-photo-zoom, 1));
   transform-origin: var(--jp-team-photo-focus-x, 50%) var(--jp-team-photo-focus-y, 38%);
+}
+
+.teamPhotoBackdrop {
+  position: absolute;
+  top: -18px;
+  left: -18px;
+  width: calc(100% + 36px);
+  height: calc(100% + 36px);
+  object-fit: cover;
+  filter: blur(6px);
+  pointer-events: none;
 }
 
 .teamPhotoPolish,
@@ -5225,6 +5240,38 @@
 
 .teamPhotoFrameControls input {
   width: 100%;
+  margin: 0;
+}
+
+.teamPhotoZoomLabel {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+.teamPhotoPresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.teamFrameDetails :is(summary, button, input):focus-visible,
+.teamPhotoActions :is(button, input):focus-visible,
+.teamPhotoUploadButton:has(input:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+  .teamFrameDetails :is(summary, button, input),
+  .teamPhotoActions :is(button, label) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+
+  .teamFrameDetails > summary {
+    align-content: center;
+  }
 }
 
 .teamPhotoActions {
@@ -5321,6 +5368,7 @@
 .teamRosterCard {
   display: grid;
   grid-template-columns: 54px minmax(0, 1fr);
+  align-items: start;
   gap: 12px;
   color: var(--nic-nac-text-secondary);
   font-family: var(--font-prelaunch-sans), 'DM Sans', system-ui, sans-serif;
@@ -5330,8 +5378,8 @@
 
 .teamRosterAvatar {
   width: 54px;
-  height: auto;
   aspect-ratio: 8 / 7;
+  position: relative;
   overflow: hidden;
   border-radius: 14px;
   background: var(--nic-nac-surface-primary);
@@ -5340,15 +5388,6 @@
   place-items: center;
   color: var(--nic-nac-text-primary);
   font-weight: 900;
-}
-
-.teamRosterAvatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: var(--jp-team-photo-fit, cover);
-  object-position: var(--jp-team-photo-focus-x, 50%) var(--jp-team-photo-focus-y, 38%);
-  transform: rotate(var(--jp-team-photo-rotation, 0deg)) scale(var(--jp-team-photo-zoom, 1));
-  transform-origin: var(--jp-team-photo-focus-x, 50%) var(--jp-team-photo-focus-y, 38%);
 }
 
 .teamRosterCardBody {

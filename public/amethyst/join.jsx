@@ -9,6 +9,7 @@ import { SocialMark } from '../../lib/amethyst/social-mark-icon'
 import {
   parseTeamPhotoFraming,
   teamPhotoFramingStyle,
+  teamPhotoHasBackdrop,
 } from '../../lib/amethyst/team-photo-framing'
 
 const { useState, useEffect, useMemo } = React;
@@ -1016,25 +1017,47 @@ function TeamConnect({ socialLinks }) {
 
 function TeamCard({ member, isLeader }) {
   const [failedImage, setFailedImage] = useState(null);
+  const [loadedPhoto, setLoadedPhoto] = useState(null);
   const avatarLabel = member.imageAlt || member.name || "Team member";
   const photoFraming = parseTeamPhotoFraming(
     member.imageClassName,
     member.photoFraming || (!member.imageClassName ? { fit: 'contain' } : undefined),
   );
+  const showBackdrop = teamPhotoHasBackdrop(photoFraming);
+  const photoSize = loadedPhoto?.url === member.imageUrl ? loadedPhoto : null;
+  const imageProps = member.imageUrl && failedImage !== member.imageUrl
+    ? responsiveRepImage(member.imageUrl, {
+      alt: avatarLabel,
+      sizes: "(max-width: 700px) 92vw, 320px",
+      widths: [256, 384, 640],
+    })
+    : null;
+  function recordPhotoSize(image) {
+    if (!image?.naturalWidth || !image.naturalHeight) return;
+    const { naturalWidth: width, naturalHeight: height } = image;
+    if (photoSize?.width !== width || photoSize?.height !== height) {
+      setLoadedPhoto({ url: member.imageUrl, width, height });
+    }
+  }
+  const measurePhoto = showBackdrop && photoFraming.fit !== 'contain';
   return (
     <article className={`jp-team-card ${isLeader ? "is-leader" : ""}`} data-team-member-id={member.id || undefined}>
       <div className="jp-team-avatar slot" data-slot={isLeader ? "rep headshot" : "team member headshot"}>
-        {member.imageUrl && failedImage !== member.imageUrl ? (
-          <img
-            {...responsiveRepImage(member.imageUrl, {
-              alt: avatarLabel,
-              sizes: "(max-width: 700px) 92vw, 320px",
-              widths: [256, 384, 640],
-            })}
-            className="jp-team-avatar-img"
-            style={teamPhotoFramingStyle(photoFraming)}
-            onError={() => setFailedImage(member.imageUrl)}
-          />
+        {imageProps ? (
+          <>
+            {showBackdrop && (
+              <img {...imageProps} className="jp-team-avatar-backdrop" alt="" aria-hidden="true" />
+            )}
+            <img
+              {...imageProps}
+              className="jp-team-avatar-img"
+              alt={avatarLabel}
+              style={teamPhotoFramingStyle(photoFraming, photoSize)}
+              ref={measurePhoto ? recordPhotoSize : undefined}
+              onLoad={measurePhoto ? (event) => recordPhotoSize(event.currentTarget) : undefined}
+              onError={() => setFailedImage(member.imageUrl)}
+            />
+          </>
         ) : <span className="jp-team-initials" aria-label={avatarLabel}>{member.initials || member.name?.slice(0, 1) || '✦'}</span>}
       </div>
       {isLeader && <span className="jp-team-leader-label">Team Leader</span>}
@@ -1233,12 +1256,12 @@ function WhyJoin({ teamName, repName, locationLabel, ctaUrl, hasRecruitingLink, 
               className="jp-why-btn jp-why-btn--secondary"
               unavailableText={`Ask ${recruitingProfile.name} for current starter-pack details`}
             >
-              See {recruitingProfile.name}'s starter packs <span aria-hidden="true">→</span>
+              See {recruitingProfile.name}&apos;s starter packs <span aria-hidden="true">→</span>
             </RecruitingAction>
             <div className="jp-why-text-links">
-              <a href="#faq">Read {recruitingProfile.name}'s FAQs <span aria-hidden="true">↓</span></a>
+              <a href="#faq">Read {recruitingProfile.name}&apos;s FAQs <span aria-hidden="true">↓</span></a>
               {facebookUrl ? (
-                <a {...linkProps(facebookUrl)}>Visit {recruitingProfile.name}'s Facebook community <span aria-hidden="true">→</span></a>
+                <a {...linkProps(facebookUrl)}>Visit {recruitingProfile.name}&apos;s Facebook community <span aria-hidden="true">→</span></a>
               ) : null}
             </div>
           </div>
@@ -1383,7 +1406,7 @@ function Faq({ teamName, repName, locationLabel }) {
           ))}
         </div>
         <div className="jp-faq-note">
-          If you're evaluating income potential, read the{" "}
+          If you&apos;re evaluating income potential, read the{" "}
           <a {...linkProps(BP_IDS_HREF)}>Bomb Party Income Disclosure Statement</a>{" "}
           before enrolling.
         </div>
@@ -1432,6 +1455,7 @@ function FinalCta({ teamName, ctaUrl, ctaText, pitch, repName, locationLabel, ha
 }
 
 function Footer({ businessName }) {
+  const SparkleSuiteFooterCredit = window.SparkleSuiteFooterCredit;
   const year = new Date().getFullYear();
 
   return (
@@ -1473,7 +1497,7 @@ function Footer({ businessName }) {
       </div>
       <div className="hp-footer-bottom">
         <div className="legal-row">
-          <span>© {year} {businessName} · <window.SparkleSuiteFooterCredit /></span>
+          <span>© {year} {businessName} · <SparkleSuiteFooterCredit /></span>
           <span><a {...linkProps(FOOTER_LINKS.privacy || "#faq")}>Privacy</a> · <a {...linkProps(FOOTER_LINKS.terms || "#faq")}>Terms</a> · <a {...linkProps(FOOTER_LINKS.accessibility || "#faq")}>Accessibility</a></span>
         </div>
         <p>
