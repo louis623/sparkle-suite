@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import sharp from 'sharp'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { frameTeamPhotoFace, normalizeTeamPhotoFraming, type TeamPhotoFraming } from '@/lib/amethyst/team-photo-framing'
+import { frameTeamPhotoFace, wholeTeamPhotoFraming, type TeamPhotoFraming } from '@/lib/amethyst/team-photo-framing'
 
 export interface TeamPhotoAnalysis {
   framing: TeamPhotoFraming
@@ -26,7 +26,7 @@ export function evaluateTeamPortrait(
 ): TeamPhotoAnalysis {
   const fallback: TeamPhotoAnalysis = {
     width, height,
-    framing: normalizeTeamPhotoFraming({ focusX: 50, focusY: 50, zoom: 1, rotation: 0, fit: 'contain' }),
+    framing: wholeTeamPhotoFraming({ width, height }),
     quality: { status: 'review', message: 'Please check the whole-photo preview. Automatic photo checking is unavailable; your original can still be used.' },
   }
   if (Math.min(width, height) < 400) return { ...fallback, quality: { status: 'needs_better_photo', message: 'This photo is too small for a polished portrait. Upload an original at least 400 pixels on each side; 1000 pixels or more is recommended.' } }
@@ -69,7 +69,10 @@ export async function analyzeTeamPhoto(
     p_rep_id: options.repId, p_hash: hash,
   })
   if (error || !claim) return fallback
-  if (claim.result) return claim.result as TeamPhotoAnalysis
+  if (claim.result) {
+    const cached = claim.result as TeamPhotoAnalysis
+    return cached.framing?.fit === 'contain' ? { ...cached, framing: fallback.framing } : cached
+  }
   if (!claim.claimed) return fallback
   try {
     const small = await sharp(normalized.data).resize({ width: 768, height: 768, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer()
