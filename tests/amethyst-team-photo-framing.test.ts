@@ -110,6 +110,17 @@ describe('Join Team portrait framing', () => {
     })
   })
 
+  it('preserves the saved zoom, focus, and rotation before dimensions are available', () => {
+    const framing = parseTeamPhotoFraming('ss-frame:50,35,0.80,-4')
+    expect(teamPhotoFramingStyle(framing)).toEqual({
+      '--jp-team-photo-fit': 'cover',
+      '--jp-team-photo-zoom': '0.8',
+      '--jp-team-photo-focus-x': '50%',
+      '--jp-team-photo-focus-y': '35%',
+      '--jp-team-photo-rotation': '-4deg',
+    })
+  })
+
   it('applies saved zoom and focus to a zoomed-out portrait', () => {
     const framing = parseTeamPhotoFraming('ss-frame:20,50,0.70,0')
     expect(framing).toEqual({ focusX: 20, focusY: 50, zoom: 0.7, rotation: 0 })

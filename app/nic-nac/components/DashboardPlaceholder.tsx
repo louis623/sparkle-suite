@@ -114,6 +114,7 @@ import {
   findMatchingLeadRosterMember,
   resolveLeadCardPhotoUrl,
 } from '@/lib/amethyst/join-lead-card'
+import { getTeamPhotoPanelColor } from '@/lib/amethyst/team-photo-panel'
 import {
   DEFAULT_TEAM_PHOTO_FRAMING,
   LEAD_PHOTO_PANEL_ASPECT_RATIO,
@@ -7337,8 +7338,12 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
     }
 
     if (canRenderWorkspaceSections && activeSection === 'team-management') {
+      const photoPanelColor = getTeamPhotoPanelColor(
+        siteSettingsState.settings?.appearancePreset,
+        publicSiteSlugOverride ?? repProfileState.publicSiteSlug,
+      )
       return (
-        <div className={styles.workspaceSectionStack}>
+        <div className={styles.workspaceSectionStack} style={{ '--team-photo-panel': photoPanelColor } as CSSProperties}>
           <TeamManagementCard
             initialMemberId={deepLinkTargets.teamMemberId}
             reviewMode={reviewWorkspaceMode}
@@ -12502,18 +12507,22 @@ function TeamPhotoImage({
   onSize: (size: TeamPhotoSize) => void
   loading?: 'lazy'
 }) {
+  const readSize = useCallback((image: HTMLImageElement | null) => {
+    if (!image?.complete) return
+    const { naturalWidth: width, naturalHeight: height } = image
+    if (width && height) onSize({ width, height })
+  }, [onSize])
+
   return (
     <img
       key={photoUrl}
+      ref={readSize}
       className={styles.teamPhotoImage}
       src={photoUrl}
       alt={photoAlt}
       loading={loading}
       style={teamPhotoFramingStyle(framing, photoSize, panelAspectRatio)}
-      onLoad={({ currentTarget }) => {
-        const { naturalWidth: width, naturalHeight: height } = currentTarget
-        if (width && height) onSize({ width, height })
-      }}
+      onLoad={({ currentTarget }) => readSize(currentTarget)}
     />
   )
 }
@@ -12589,6 +12598,9 @@ function TeamCardPhotoField({
   const submittedFrame = useRef<{ photoUrl: string; draft: TeamPhotoFraming; token: string } | null>(null)
   const { focusX, focusY, zoom, rotation, fit } = savedFraming
   const photoSize = loadedPhoto?.url === photoUrl ? loadedPhoto : null
+  const handlePhotoSize = useCallback((size: TeamPhotoSize) => {
+    setLoadedPhoto({ ...size, url: photoUrl })
+  }, [photoUrl])
   const isLeadCard = cardKey === 'lead'
   const panelAspectRatio = isLeadCard ? LEAD_PHOTO_PANEL_ASPECT_RATIO : undefined
   const editableFraming = photoFraming.fit === 'contain'
@@ -12683,7 +12695,7 @@ function TeamCardPhotoField({
               framing={photoFraming}
               photoSize={photoSize}
               panelAspectRatio={panelAspectRatio}
-              onSize={(size) => setLoadedPhoto({ ...size, url: photoUrl })}
+              onSize={handlePhotoSize}
             />
           ) : (
             <span>{emptyLabel}</span>
