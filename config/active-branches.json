@@ -28,6 +28,7 @@
   ],
   "policy": "deny-unlisted",
   "activeBranches": [
+    "codex/smoke-247-v6",
     "codex/workspace-postcards-v5",
     "codex/suite-dance-floor-phase2-editable-floor",
     "codex/suite-dance-floor-phase1-page-frame",
@@ -101,6 +102,7 @@
     "codex/live-lineup-208-reporting"
   ],
   "previewBranches": {
+    "codex/smoke-247-v6": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
     "codex/workspace-postcards-v5": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
     "codex/suite-dance-floor-phase2-editable-floor": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
     "codex/suite-dance-floor-phase1-page-frame": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
