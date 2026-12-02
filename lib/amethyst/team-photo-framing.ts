@@ -241,7 +241,7 @@ export function teamPhotoFramingStyle(
   panelAspectRatio = TEAM_PHOTO_PANEL_ASPECT_RATIO,
 ): Record<string, string> {
   const framing = normalizeTeamPhotoFraming(value)
-  const contain = framing.fit === 'contain' || framing.zoom < 1
+  const contain = framing.fit === 'contain'
   const style = {
     '--jp-team-photo-focus-x': `${framing.focusX}%`,
     '--jp-team-photo-focus-y': `${framing.focusY}%`,
@@ -249,10 +249,7 @@ export function teamPhotoFramingStyle(
     '--jp-team-photo-rotation': contain ? '0deg' : `${framing.rotation}deg`,
     '--jp-team-photo-fit': contain ? 'contain' : 'cover',
   }
-  if (!contain || framing.fit === 'contain') return style
-
-  const centered = { ...style, '--jp-team-photo-focus-x': '50%', '--jp-team-photo-focus-y': '50%' }
-  if (!size?.width || !size.height) return centered
+  if (contain || framing.zoom >= 1 || !size?.width || !size.height) return style
 
   // Measure in panel heights. Limit the rotated image to the panel, then
   // apply focus as a percentage of the space left on each axis.
@@ -271,9 +268,11 @@ export function teamPhotoFramingStyle(
   const offsetY = (1 - boundingHeight * scale) * (framing.focusY - 50)
 
   return {
-    ...centered,
+    ...style,
+    '--jp-team-photo-fit': 'contain',
+    '--jp-team-photo-focus-x': '50%',
+    '--jp-team-photo-focus-y': '50%',
     '--jp-team-photo-zoom': String(scale / containScale),
-    '--jp-team-photo-rotation': `${framing.rotation}deg`,
     '--jp-team-photo-translate': `${offsetX}% ${offsetY}%`,
   }
 }

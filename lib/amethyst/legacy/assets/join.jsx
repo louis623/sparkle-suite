@@ -1652,7 +1652,10 @@ function App() {
     <>
       <SparkleFx level={t.sparkleLevel} />
 
-      <div className={isMileHighFizzHybrid ? "mhf-join-page" : isBrittWithBlingHybrid ? "bwb-join-page" : isBlingKitchenHybrid ? "bk-join-page" : ""}>
+      <div
+        className={isMileHighFizzHybrid ? "mhf-join-page" : isBrittWithBlingHybrid ? "bwb-join-page" : isBlingKitchenHybrid ? "bk-join-page" : ""}
+        data-join-site={publicSiteSlug === "milehighfizz" || runtimeRepTarget === "milehighfizz.com" ? "milehighfizz" : undefined}
+      >
         <div className="hp-sticky-stack">
           <Header businessName={t.businessName} />
 

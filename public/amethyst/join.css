@@ -319,6 +319,27 @@ body.joinpage .hp-saturate {
   border: 0;
   flex-shrink: 0;
 }
+/* Use the deeper theme surface when the elevated surface is near-white. */
+body:where(
+  .bg-suite-paper, .surface-silver-pearl, .bg-emerald-garden, .bg-gilded-autumn,
+  .bg-rose-gold-paper, .bg-pie-please, .bg-pearl-rose, .bg-garnet-shell,
+  .bg-amber-paper, .bg-velvet-orchid, .bg-quartz-paper
+) .jp-team-card .jp-team-avatar:where(:has(> .jp-team-avatar-img)) {
+  background-color: var(--bg-deep);
+}
+
+body.bg-gilded-autumn [data-join-site="milehighfizz"] .jp-team-avatar:where(:has(> .jp-team-avatar-img)) {
+  background-color: #91451d;
+}
+
+body.bg-sunset-beach .jp-team-avatar:where(:has(> .jp-team-avatar-img)) {
+  background-color: #f8e6de;
+}
+
+html[data-customer-theme="macies_christmas_globe"] .jp-team-avatar:where(:has(> .jp-team-avatar-img)) {
+  background-color: var(--bg-deep);
+}
+
 .jp-team-card.is-leader .jp-team-avatar,
 .jp-team-avatar.jp-spot-art {
   aspect-ratio: 8 / 7;

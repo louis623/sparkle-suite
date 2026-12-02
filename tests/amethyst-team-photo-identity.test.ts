@@ -90,7 +90,9 @@ describe('public team photo identity', () => {
       isLeader: true,
     }))
     expect(leadHtml).toContain('jp-team-card is-leader')
-    expect(leadHtml).toContain('--jp-team-photo-fit:contain')
+    expect(leadHtml).toContain('--jp-team-photo-fit:cover')
+    expect(leadHtml).toContain('--jp-team-photo-zoom:0.7')
+    expect(leadHtml).toContain('--jp-team-photo-focus-x:30%')
     expect(leadHtml).not.toContain('jp-team-avatar-backdrop')
     expect(leadHtml.match(/<img /g)).toHaveLength(1)
   })

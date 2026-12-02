@@ -5124,7 +5124,6 @@
   overflow: hidden;
   border-radius: 18px;
   border: 1px solid var(--nic-nac-border);
-  background: var(--nic-nac-surface-primary);
   display: grid;
   place-items: center;
   color: var(--nic-nac-text-secondary);
@@ -5137,6 +5136,10 @@
 
 .leadPhotoPreview {
   aspect-ratio: 8 / 7;
+}
+
+:is(.teamPhotoPreview, .teamRosterAvatar):has(> .teamPhotoImage) {
+  background-color: var(--team-photo-panel, #f6ede8);
 }
 
 .teamPhotoImage {
@@ -5376,7 +5379,6 @@
   position: relative;
   overflow: hidden;
   border-radius: 14px;
-  background: var(--nic-nac-surface-primary);
   border: 1px solid var(--nic-nac-border);
   display: grid;
   place-items: center;
