@@ -22,12 +22,9 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: () =>
 vi.mock('@/lib/workspace/card-qr/ship-address-store', () => ({
   readCardQrShipAddress: readAddress,
 }))
-vi.mock('@/lib/workspace/card-qr/context', () => ({
+vi.mock('@/lib/workspace/card-qr/context', async (original) => ({
+  ...(await original<typeof import('@/lib/workspace/card-qr/context')>()),
   loadCardQrContext: loadContext,
-  cardQrErrorResponse(error: unknown) {
-    if (!(error instanceof ServiceError)) throw error
-    return Response.json({ code: error.code }, { status: error.statusCode })
-  },
 }))
 
 const REP = '00000000-0000-0000-0000-000000000001'
@@ -105,6 +102,24 @@ describe('postcard orders', () => {
     expect(await request()).toMatchObject({ status: 409, body: { code: 'CARD_QR_ADDRESS_REQUIRED' } })
     expect(await request()).toMatchObject({ status: 409, body: { code: 'POSTCARD_PROOF_CHANGED' } })
     expect(insert).not.toHaveBeenCalled()
+  })
+
+  it('returns a safe JSON 500 for an unexpected checkout error', async () => {
+    using log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    loadContext.mockRejectedValueOnce(new TypeError('Unexpected context failure'))
+    const res = await checkout(new Request(`${ORIGIN}/api/workspace/card-qr/checkout`, {
+      method: 'POST',
+      body: JSON.stringify({ productType: 'postcards', quantity: 500, approval }),
+    }))
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({
+      code: 'CARD_QR_UNEXPECTED',
+      error: 'Something went wrong. Nothing was charged.',
+    })
+    expect(log.mock.calls).toEqual([['Card & QR unexpected error', {
+      name: 'TypeError',
+      message: 'Unexpected context failure',
+    }]])
   })
 })
 

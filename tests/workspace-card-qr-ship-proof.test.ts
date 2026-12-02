@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import Stripe from 'stripe'
 import {
   cardQrOrderBlockers,
   cardQrShipAddressSummary,
@@ -68,7 +69,15 @@ vi.mock('@/lib/workspace/card-qr/ship-address-store', () => ({
 }))
 vi.mock('@/lib/workspace/card-qr/card-files', () => ({ renderCardQrCardFiles: mocks.render }))
 vi.mock('@/lib/workspace/card-qr/proof-snapshot', () => ({ storeCardQrProofFiles: mocks.store, createPendingCardQrOrder: mocks.record, attachCardQrCheckoutSession: mocks.attach, markCardQrCheckoutFailed: mocks.failed }))
-vi.mock('stripe', () => ({ default: class { checkout = { sessions: { create: mocks.sessionsCreate } } } }))
+vi.mock('stripe', async (original) => {
+  const { default: Stripe } = await original<typeof import('stripe')>()
+  return {
+    default: class {
+      static errors = Stripe.errors
+      checkout = { sessions: { create: mocks.sessionsCreate } }
+    },
+  }
+})
 
 async function post(body: unknown) {
   const { POST } = await import('@/app/api/workspace/card-qr/checkout/route')
@@ -120,10 +129,25 @@ describe('checkout gate (server)', () => {
     }))
   })
 
-  it('marks the pending order failed when Stripe errors', async () => {
-    mocks.sessionsCreate.mockRejectedValue(new Error('stripe down'))
-    await expect(post({ quantity: 500, approval: APPROVED })).rejects.toThrow('stripe down')
+  it('returns a safe 502 and marks the pending order failed when Stripe authentication fails', async () => {
+    using log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.sessionsCreate.mockRejectedValue(new Stripe.errors.StripeAuthenticationError({
+      code: 'api_key_expired',
+      message: 'Expired API Key provided',
+    }))
+    const res = await post({ quantity: 500, approval: APPROVED })
+    expect(res.status).toBe(502)
+    expect(await res.json()).toEqual({
+      code: 'CARD_QR_CHECKOUT_UNAVAILABLE',
+      error: 'Checkout is not available right now. Nothing was charged. Please try again in a few minutes or reach out to Louis directly.',
+    })
     expect(mocks.failed).toHaveBeenCalledWith('order-1')
+    expect(mocks.attach).not.toHaveBeenCalled()
+    expect(log.mock.calls).toEqual([['Card & QR Stripe checkout failed', {
+      orderId: 'order-1',
+      type: 'StripeAuthenticationError',
+      code: 'api_key_expired',
+    }]])
   })
 
   it('does not charge when the proof cannot be rendered', async () => {

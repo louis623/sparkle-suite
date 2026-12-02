@@ -139,7 +139,18 @@ export async function POST(request: Request) {
       )
     } catch (error) {
       await markCardQrCheckoutFailed(order.id)
-      throw error
+      if (!(error instanceof Stripe.errors.StripeError)) throw error
+      console.error('Card & QR Stripe checkout failed', {
+        orderId: order.id,
+        type: error.type,
+        code: error.code,
+      })
+      throw new ServiceError({
+        code: 'CARD_QR_CHECKOUT_UNAVAILABLE',
+        message: 'Stripe could not create the print Checkout session.',
+        userMessage: 'Checkout is not available right now. Nothing was charged. Please try again in a few minutes or reach out to Louis directly.',
+        statusCode: 502,
+      })
     }
     if (session.livemode !== liveKey || !session.url) {
       await markCardQrCheckoutFailed(order.id)

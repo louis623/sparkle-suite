@@ -5,3 +5,8 @@
 - Migrations 20261201150000 through 20261201150400 passed a local fake-row Postgres check. Apply them in order to Suite Smoke after a successful preview deployment.
 - Smoke alias recorded at `dpl_Hpo4SFpkFtVuzpM95Y8zKSLV2MSM` before the deployment attempt. The draft PR holds the deployment receipt and rollback.
 - Rocky owns the Smoke checklist. Codex made zero page loads.
+
+## December 2 checkout failure follow-up
+
+- PR #247 returns JSON for Stripe session creation failures and unexpected Cards & QR errors. Checkout shows the message below the button for both products.
+- Both targeted test files passed all 25 tests and TypeScript passed. Codex made zero application page loads. Suite owns the Smoke deployment and records the alias rollback ID.

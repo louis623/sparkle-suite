@@ -186,6 +186,7 @@ export function CardQrTool({
   const [origin, setOrigin] = useState<string | null>(null)
   const [quantity, setQuantity] = useState<CardQrPackQuantity>(500)
   const [status, setStatus] = useState<string | null>(null)
+  const [checkoutError, setCheckoutError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [orderMessage, setOrderMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -637,6 +638,7 @@ export function CardQrTool({
     if (isPostcard && !postcardPreview.proof) return
     setBusy('checkout')
     setStatus(null)
+    setCheckoutError(null)
     try {
       const response = await fetch('/api/workspace/card-qr/checkout', {
         method: 'POST',
@@ -661,7 +663,9 @@ export function CardQrTool({
       if (!body?.url) throw new Error('Checkout did not return a payment page.')
       window.location.assign(body.url)
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Checkout could not start.')
+      const message = error instanceof Error ? error.message : 'Checkout could not start.'
+      setStatus(message)
+      setCheckoutError(message)
       setBusy(null)
     }
   }
@@ -1285,6 +1289,7 @@ export function CardQrTool({
               >
                 {busy === 'checkout' ? 'Opening checkout…' : `Checkout ${packs[quantity].priceLabel}`}
               </button>
+              {checkoutError ? <p className={styles.error} role="alert">{checkoutError}</p> : null}
               {orderBlockers.length ? (
                 <p className={styles.lockHint} id="card-qr-order-hint" role="status">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="1.9"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="1.9"/></svg>
