@@ -28,7 +28,6 @@
   ],
   "policy": "deny-unlisted",
   "activeBranches": [
-    "codex/team-photo-zoom-both-ways",
     "codex/suite-dance-floor-phase2-editable-floor",
     "codex/suite-dance-floor-phase1-page-frame",
     "codex/suite-swap-request-redesign-rebased",
@@ -101,7 +100,6 @@
     "codex/live-lineup-208-reporting"
   ],
   "previewBranches": {
-    "codex/team-photo-zoom-both-ways": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
     "codex/suite-dance-floor-phase2-editable-floor": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
     "codex/suite-dance-floor-phase1-page-frame": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
     "codex/suite-swap-request-redesign-rebased": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
