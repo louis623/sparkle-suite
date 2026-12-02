@@ -114,8 +114,10 @@ import {
   findMatchingLeadRosterMember,
   resolveLeadCardPhotoUrl,
 } from '@/lib/amethyst/join-lead-card'
+import { getTeamPhotoPanelColor } from '@/lib/amethyst/team-photo-panel'
 import {
   DEFAULT_TEAM_PHOTO_FRAMING,
+  LEAD_PHOTO_PANEL_ASPECT_RATIO,
   TEAM_ZOOM_MAX,
   TEAM_ZOOM_MIN,
   normalizeTeamPhotoFraming,
@@ -123,7 +125,6 @@ import {
   serializeTeamPhotoFraming,
   suggestTeamPhotoFramingFromFace,
   teamPhotoFramingStyle,
-  teamPhotoHasBackdrop,
   wholeTeamPhotoFraming,
   type TeamPhotoFraming,
   type TeamPhotoSize,
@@ -2531,6 +2532,9 @@ async function detectPrimaryFace(source: File | string) {
           loaded.image.naturalHeight) *
         100,
       faceWidthRatio: face.boundingBox.width / loaded.image.naturalWidth,
+      faceHeightRatio: face.boundingBox.height / loaded.image.naturalHeight,
+      imageWidth: loaded.image.naturalWidth,
+      imageHeight: loaded.image.naturalHeight,
     }
   } finally {
     if (loaded.shouldRevoke) URL.revokeObjectURL(loaded.objectUrl)
@@ -2554,11 +2558,11 @@ async function getSmartPortraitFraming(file: File) {
   }
 }
 
-async function getSmartTeamPhotoFraming(source: File | string) {
+async function getSmartLeadPhotoFraming(source: string) {
   try {
     const face = await detectPrimaryFace(source)
     if (!face) return { ...DEFAULT_TEAM_PHOTO_FRAMING }
-    return suggestTeamPhotoFramingFromFace(face)
+    return suggestTeamPhotoFramingFromFace(face, LEAD_PHOTO_PANEL_ASPECT_RATIO)
   } catch {
     return { ...DEFAULT_TEAM_PHOTO_FRAMING }
   }
@@ -6478,7 +6482,7 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
     })
 
     try {
-      const framing = await getSmartTeamPhotoFraming(imageUrl)
+      const framing = await getSmartLeadPhotoFraming(imageUrl)
       await persistLeadCardFraming(framing)
       setTeamManagementActionState({
         pendingKey: null,
@@ -7334,8 +7338,12 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
     }
 
     if (canRenderWorkspaceSections && activeSection === 'team-management') {
+      const photoPanelColor = getTeamPhotoPanelColor(
+        siteSettingsState.settings?.appearancePreset,
+        publicSiteSlugOverride ?? repProfileState.publicSiteSlug,
+      )
       return (
-        <div className={styles.workspaceSectionStack}>
+        <div className={styles.workspaceSectionStack} style={{ '--team-photo-panel': photoPanelColor } as CSSProperties}>
           <TeamManagementCard
             initialMemberId={deepLinkTargets.teamMemberId}
             reviewMode={reviewWorkspaceMode}
@@ -12488,34 +12496,34 @@ function TeamPhotoPolishPanel({ cardKey, photoUrl, photoAlt, onSavePhoto, onOpen
   </div>
 }
 
-function TeamPhotoImages({
-  photoUrl, photoAlt, framing, photoSize, onSize, loading,
+function TeamPhotoImage({
+  photoUrl, photoAlt, framing, photoSize, panelAspectRatio, onSize, loading,
 }: {
   photoUrl: string
   photoAlt: string
   framing: TeamPhotoFraming
   photoSize: TeamPhotoSize | null
+  panelAspectRatio?: number
   onSize: (size: TeamPhotoSize) => void
   loading?: 'lazy'
 }) {
+  const readSize = useCallback((image: HTMLImageElement | null) => {
+    if (!image?.complete) return
+    const { naturalWidth: width, naturalHeight: height } = image
+    if (width && height) onSize({ width, height })
+  }, [onSize])
+
   return (
-    <>
-      {teamPhotoHasBackdrop(framing) && (
-        <img className={styles.teamPhotoBackdrop} src={photoUrl} alt="" aria-hidden="true" loading={loading} />
-      )}
-      <img
-        key={photoUrl}
-        className={styles.teamPhotoImage}
-        src={photoUrl}
-        alt={photoAlt}
-        loading={loading}
-        style={teamPhotoFramingStyle(framing, photoSize)}
-        onLoad={({ currentTarget }) => {
-          const { naturalWidth: width, naturalHeight: height } = currentTarget
-          if (width && height) onSize({ width, height })
-        }}
-      />
-    </>
+    <img
+      key={photoUrl}
+      ref={readSize}
+      className={styles.teamPhotoImage}
+      src={photoUrl}
+      alt={photoAlt}
+      loading={loading}
+      style={teamPhotoFramingStyle(framing, photoSize, panelAspectRatio)}
+      onLoad={({ currentTarget }) => readSize(currentTarget)}
+    />
   )
 }
 
@@ -12524,7 +12532,7 @@ function TeamRosterAvatar({ member }: { member: JoinTeamMember }) {
   return (
     <div className={styles.teamRosterAvatar}>
       {member.photoUrl ? (
-        <TeamPhotoImages
+        <TeamPhotoImage
           photoUrl={member.photoUrl}
           photoAlt={member.photoAlt || member.displayName}
           framing={parseTeamPhotoFraming(member.imageClassName)}
@@ -12587,10 +12595,16 @@ function TeamCardPhotoField({
   const [savingFrame, setSavingFrame] = useState(false)
   const [removingPhoto, setRemovingPhoto] = useState(false)
   const [polishBusy, setPolishBusy] = useState(false)
+  const submittedFrame = useRef<{ photoUrl: string; draft: TeamPhotoFraming; token: string } | null>(null)
   const { focusX, focusY, zoom, rotation, fit } = savedFraming
   const photoSize = loadedPhoto?.url === photoUrl ? loadedPhoto : null
+  const handlePhotoSize = useCallback((size: TeamPhotoSize) => {
+    setLoadedPhoto({ ...size, url: photoUrl })
+  }, [photoUrl])
+  const isLeadCard = cardKey === 'lead'
+  const panelAspectRatio = isLeadCard ? LEAD_PHOTO_PANEL_ASPECT_RATIO : undefined
   const editableFraming = photoFraming.fit === 'contain'
-    ? wholeTeamPhotoFraming(photoSize ?? undefined)
+    ? wholeTeamPhotoFraming(photoSize ?? undefined, panelAspectRatio)
     : photoFraming
   const zoomText = `${Math.round(editableFraming.zoom * 100)}%`
   const dirtyFrame = Boolean(cardKey && photoUrl && (
@@ -12602,7 +12616,12 @@ function TeamCardPhotoField({
   }, [photoBusy, dirtyFrame, onEditorStateChange])
   useEffect(() => () => { onEditorStateChange?.({ busy: false, dirty: false }) }, [onEditorStateChange])
   useEffect(() => {
-    setPhotoFraming({ focusX, focusY, zoom, rotation, ...(fit && { fit }) })
+    const next = { focusX, focusY, zoom, rotation, ...(fit && { fit }) }
+    const submitted = submittedFrame.current
+    submittedFrame.current = null
+    // Keep slider edits made while the submitted framing was saving.
+    const savedSubmission = submitted?.photoUrl === photoUrl && submitted.token === serializeTeamPhotoFraming(next)
+    setPhotoFraming((current) => savedSubmission && current !== submitted.draft ? current : next)
   }, [focusX, focusY, zoom, rotation, fit, photoUrl])
   function changeFraming(next: TeamPhotoFraming) {
     setPhotoFraming(next)
@@ -12611,13 +12630,17 @@ function TeamCardPhotoField({
   }
   async function saveFraming() {
     if (!cardKey || !onSavePhoto || savingFrame) return
+    if (dirtyFrame) submittedFrame.current = { photoUrl, draft: photoFraming, token: serializeTeamPhotoFraming(editableFraming) }
     setSavingFrame(true)
     setFrameError(null)
     try {
       await onSavePhoto(cardKey, photoUrl, editableFraming)
       setFrameNotice('Framing saved to your public card.')
     }
-    catch (cause) { setFrameError(cause instanceof Error ? cause.message : 'Unable to save the photo framing.') }
+    catch (cause) {
+      submittedFrame.current = null
+      setFrameError(cause instanceof Error ? cause.message : 'Unable to save the photo framing.')
+    }
     finally { setSavingFrame(false) }
   }
   async function removePhoto() {
@@ -12646,7 +12669,7 @@ function TeamCardPhotoField({
         <details className={styles.teamPhotoInstructions}>
           <summary>{instructionTitle} · Photo requirements</summary>
           <ol>
-            <li>Choose a clear, well-lit photo of one person with their full head and shoulders visible.</li>
+            <li>Choose a clear, well-lit photo showing the rep’s full head and shoulders.</li>
             <li>Confirm you have permission to publish it.</li>
             <li>Upload it, review the large portrait preview, then save the card.</li>
           </ol>
@@ -12662,16 +12685,17 @@ function TeamCardPhotoField({
 
       <fieldset className={`${styles.teamEditorFields} ${styles.teamPhotoControls}`} disabled={photoBusy}>
         <div
-          className={styles.teamPhotoPreview}
+          className={`${styles.teamPhotoPreview}${isLeadCard ? ` ${styles.leadPhotoPreview}` : ''}`}
           aria-label="Profile photo preview"
         >
           {photoUrl ? (
-            <TeamPhotoImages
+            <TeamPhotoImage
               photoUrl={photoUrl}
               photoAlt={photoAlt}
               framing={photoFraming}
               photoSize={photoSize}
-              onSize={(size) => setLoadedPhoto({ ...size, url: photoUrl })}
+              panelAspectRatio={panelAspectRatio}
+              onSize={handlePhotoSize}
             />
           ) : (
             <span>{emptyLabel}</span>
@@ -12722,11 +12746,11 @@ function TeamCardPhotoField({
       {showFramingControls && photoUrl ? (
         <details className={styles.teamFrameDetails}>
         <summary>Adjust photo framing{dirtyFrame ? ' · Unsaved changes' : ''}</summary>
-        <fieldset className={styles.teamPhotoFrameControls} disabled={photoBusy}>
+        <fieldset className={styles.teamPhotoFrameControls}>
           <legend>Smart Frame</legend>
           <span>
-            Zoom out to show the whole photo. Adjust the position and straighten
-            the portrait to leave room for hair and shoulders.
+            Zoom out to show the whole photo, or fill the {isLeadCard ? 'photo panel' : 'portrait panel'}.
+            Adjust the position and straighten the photo to leave room for hair and shoulders.
           </span>
           <label>
             <span className={styles.teamPhotoZoomLabel}>
@@ -12807,23 +12831,24 @@ function TeamCardPhotoField({
             <button
               type="button"
               className={styles.helperButton}
-              disabled={!photoSize}
+              disabled={photoBusy || !photoSize}
               onClick={() => {
-                if (photoSize) changeFraming(wholeTeamPhotoFraming(photoSize))
+                if (photoSize) changeFraming(wholeTeamPhotoFraming(photoSize, panelAspectRatio))
               }}
             >Show the full photo</button>
             <button
               type="button"
               className={styles.helperButton}
+              disabled={photoBusy}
               onClick={() => changeFraming({ ...editableFraming, zoom: 1 })}
-            >Fill the portrait panel</button>
+            >{isLeadCard ? 'Fill the photo panel' : 'Fill the portrait panel'}</button>
           </div>
-          {cardKey && onSavePhoto ? <button type="button" className={styles.helperButton} disabled={savingFrame || isUploading || removingPhoto} onClick={() => void saveFraming()}>{savingFrame ? 'Saving framing…' : 'Save framing'}</button> : null}
+          {cardKey && onSavePhoto ? <button type="button" className={styles.helperButton} disabled={photoBusy} onClick={() => void saveFraming()}>{savingFrame ? 'Saving framing…' : 'Save framing'}</button> : null}
           {onSuggestFraming ? (
             <button
               type="button"
               className={styles.helperButton}
-              disabled={isSuggestingFraming || isUploading}
+              disabled={photoBusy}
               onClick={onSuggestFraming}
             >
               {isSuggestingFraming ? 'Finding the face...' : 'Center the face'}

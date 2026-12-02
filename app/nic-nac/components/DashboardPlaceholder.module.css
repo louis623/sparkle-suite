@@ -5119,12 +5119,11 @@
 
 .teamPhotoPreview {
   width: 100%;
-  aspect-ratio: 8 / 7;
+  aspect-ratio: 4 / 5;
   position: relative;
   overflow: hidden;
   border-radius: 18px;
   border: 1px solid var(--nic-nac-border);
-  background: var(--nic-nac-surface-primary);
   display: grid;
   place-items: center;
   color: var(--nic-nac-text-secondary);
@@ -5133,6 +5132,14 @@
   font-weight: 800;
   line-height: 1.3;
   text-align: center;
+}
+
+.leadPhotoPreview {
+  aspect-ratio: 8 / 7;
+}
+
+:is(.teamPhotoPreview, .teamRosterAvatar):has(> .teamPhotoImage) {
+  background-color: var(--team-photo-panel, #f6ede8);
 }
 
 .teamPhotoImage {
@@ -5145,17 +5152,6 @@
   translate: var(--jp-team-photo-translate, none);
   transform: rotate(var(--jp-team-photo-rotation, 0deg)) scale(var(--jp-team-photo-zoom, 1));
   transform-origin: var(--jp-team-photo-focus-x, 50%) var(--jp-team-photo-focus-y, 38%);
-}
-
-.teamPhotoBackdrop {
-  position: absolute;
-  top: -18px;
-  left: -18px;
-  width: calc(100% + 36px);
-  height: calc(100% + 36px);
-  object-fit: cover;
-  filter: blur(6px);
-  pointer-events: none;
 }
 
 .teamPhotoPolish,
@@ -5193,7 +5189,7 @@
 
 .teamPhotoComparisons img {
   width: 100%;
-  aspect-ratio: 8 / 7;
+  aspect-ratio: 4 / 5;
   object-fit: contain;
   border-radius: 12px;
   background: var(--nic-nac-surface-primary);
@@ -5377,12 +5373,12 @@
 }
 
 .teamRosterAvatar {
-  width: 54px;
-  aspect-ratio: 8 / 7;
+  width: 46px;
+  aspect-ratio: 4 / 5;
+  justify-self: center;
   position: relative;
   overflow: hidden;
   border-radius: 14px;
-  background: var(--nic-nac-surface-primary);
   border: 1px solid var(--nic-nac-border);
   display: grid;
   place-items: center;

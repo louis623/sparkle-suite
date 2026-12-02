@@ -34,7 +34,7 @@ export function evaluateTeamPortrait(
   if (!parsed.success || parsed.data.confidence < 0.75) return fallback
   const v = parsed.data
   let problem: string | undefined
-  if (v.personCount !== 1 || !v.face) problem = 'Choose a photo of one person with their face clearly visible.'
+  if (v.personCount !== 1 || !v.face) problem = 'Choose a photo showing only the rep, with the face clearly visible.'
   else if (!v.clear) problem = 'Choose a sharper, well-lit photo. Polishing cannot reliably recover a blurry or obscured face.'
   else if (!v.headComplete) problem = 'Choose a photo with the full head and hair in view. Leave a little space above the head.'
   else if (!v.shouldersVisible) problem = 'Choose a photo that includes the shoulders so the portrait has room to fit.'
@@ -62,7 +62,8 @@ export async function analyzeTeamPhoto(
   if (fallback.quality.status === 'needs_better_photo') return fallback
   const key = process.env.OPENAI_API_KEY
   if (!key || !options.repId) return fallback
-  const hash = createHash('sha256').update(normalized.data).digest('hex')
+  // Cached suggestions from the old panel use different crop percentages.
+  const hash = createHash('sha256').update('team-portrait-4x5:').update(normalized.data).digest('hex')
   const admin = createAdminClient()
   // The claim prevents duplicate requests and enforces shared daily spending limits.
   const { data: claim, error } = await admin.rpc('claim_team_photo_analysis', {

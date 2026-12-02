@@ -302,11 +302,11 @@ body.joinpage .hp-saturate {
 }
 .jp-team-avatar {
   width: 100%;
-  aspect-ratio: 8 / 7;
+  aspect-ratio: 4 / 5;
   border-radius: 0;
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--hp-primary) 18%, var(--hp-bg-elevated)), color-mix(in srgb, var(--hp-accent) 22%, var(--hp-bg-elevated)));
+  background: var(--hp-bg-elevated, var(--bg-deep));
   margin: 0;
   display: flex;
   align-items: center;
@@ -318,6 +318,31 @@ body.joinpage .hp-saturate {
   letter-spacing: -0.02em;
   border: 0;
   flex-shrink: 0;
+}
+/* Use the deeper theme surface when the elevated surface is near-white. */
+body:where(
+  .bg-suite-paper, .surface-silver-pearl, .bg-emerald-garden, .bg-gilded-autumn,
+  .bg-rose-gold-paper, .bg-pie-please, .bg-pearl-rose, .bg-garnet-shell,
+  .bg-amber-paper, .bg-velvet-orchid, .bg-quartz-paper
+) .jp-team-card .jp-team-avatar:where(:has(> .jp-team-avatar-img)) {
+  background-color: var(--bg-deep);
+}
+
+body.bg-gilded-autumn [data-join-site="milehighfizz"] .jp-team-avatar:where(:has(> .jp-team-avatar-img)) {
+  background-color: #91451d;
+}
+
+body.bg-sunset-beach .jp-team-avatar:where(:has(> .jp-team-avatar-img)) {
+  background-color: #f8e6de;
+}
+
+html[data-customer-theme="macies_christmas_globe"] .jp-team-avatar:where(:has(> .jp-team-avatar-img)) {
+  background-color: var(--bg-deep);
+}
+
+.jp-team-card.is-leader .jp-team-avatar,
+.jp-team-avatar.jp-spot-art {
+  aspect-ratio: 8 / 7;
 }
 .jp-team-body {
   padding: 18px 20px 20px;
@@ -1104,11 +1129,15 @@ body.mile-high-fizz-join .jp-team-card.is-leader::before {
   border-color: rgba(236, 72, 153, 0.24);
 }
 
-body.mile-high-fizz-join .jp-team-avatar,
+body.mile-high-fizz-join .jp-spot-art,
 body.mile-high-fizz-join .jp-benefit-icon,
 body.mile-high-fizz-join .jp-final-icon,
 body.mile-high-fizz-join .jp-spot-btn {
   background: var(--mhf-gradient);
+  box-shadow: 0 14px 30px rgba(147, 51, 234, 0.24);
+}
+
+body.mile-high-fizz-join .jp-team-avatar.slot {
   box-shadow: 0 14px 30px rgba(147, 51, 234, 0.24);
 }
 
@@ -1244,17 +1273,6 @@ body.mile-high-fizz-join .hp-footer-col a:hover {
   translate: var(--jp-team-photo-translate, none);
   transform: rotate(var(--jp-team-photo-rotation, 0deg)) scale(var(--jp-team-photo-zoom, 1));
   transform-origin: var(--jp-team-photo-focus-x, 50%) var(--jp-team-photo-focus-y, 38%);
-}
-
-.jp-team-avatar-backdrop {
-  position: absolute;
-  top: -18px;
-  left: -18px;
-  width: calc(100% + 36px);
-  height: calc(100% + 36px);
-  object-fit: cover;
-  filter: blur(6px);
-  pointer-events: none;
 }
 
 .jp-team-bio {

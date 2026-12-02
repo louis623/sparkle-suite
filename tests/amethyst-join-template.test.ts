@@ -314,7 +314,7 @@ describe('Amethyst join page template data wiring', () => {
     expect(jsx).toContain('Proud member of the {CONTENT.memberTeamName} team')
   })
 
-  it('uses the shared rectangular portrait panel for lead and member cards', () => {
+  it('uses portrait panels for team members and keeps the lead card shape', () => {
     const css = readFileSync(
       resolve(process.cwd(), 'public/amethyst/join.css'),
       'utf8',
@@ -324,8 +324,10 @@ describe('Amethyst join page template data wiring', () => {
       'utf8',
     )
 
-    expect(css).toMatch(/\.jp-team-avatar\s*\{[^}]*aspect-ratio:\s*8\s*\/\s*7;/)
+    expect(css).toMatch(/\.jp-team-avatar\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*5;/)
+    expect(css).toMatch(/\.jp-team-card\.is-leader \.jp-team-avatar,[^{]+\{[^}]*aspect-ratio:\s*8\s*\/\s*7;/)
     expect(css).toMatch(/\.jp-team-avatar\s*\{[^}]*overflow:\s*hidden;/)
+    expect(css).toMatch(/\.jp-team-avatar\s*\{[^}]*background: var\(--hp-bg-elevated, var\(--bg-deep\)\);/)
     expect(css).toMatch(/\.jp-team-avatar-img\s*\{[^}]*object-fit:\s*var\(--jp-team-photo-fit, cover\);/)
     expect(css).toMatch(/\.jp-team-avatar-img\s*\{[^}]*border-radius:\s*0;/)
     expect(css).toContain('object-position: var(--jp-team-photo-focus-x, 50%) var(--jp-team-photo-focus-y, 38%)')
