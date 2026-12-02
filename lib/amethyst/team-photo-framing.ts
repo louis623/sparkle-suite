@@ -11,14 +11,14 @@ export interface TeamPhotoFraming {
    */
   focusY: number
   /**
-   * Cover-scale. 1 keeps the uploaded frame; values above 1 crop in around
-   * the focal point. Team cards stay near 1 so the portrait is generous.
+   * Scale relative to cover. Values below 1 show the whole source within
+   * the panel, and values above 1 crop in around the focal point.
    */
   zoom: number
   /** Clockwise degrees. Used to straighten a tilted selfie, not as decoration. */
   rotation: number
-  /** Show the whole source when a cover crop cannot preserve the portrait. */
-  fit?: 'cover' | 'contain'
+  /** Compatibility with saved whole-photo framing. */
+  readonly fit?: 'cover' | 'contain'
 }
 
 export const DEFAULT_TEAM_PHOTO_FRAMING: TeamPhotoFraming = {
@@ -30,8 +30,9 @@ export const DEFAULT_TEAM_PHOTO_FRAMING: TeamPhotoFraming = {
 
 const FOCUS_MIN = 0
 const FOCUS_MAX = 100
-const TEAM_ZOOM_MIN = 1
-const TEAM_ZOOM_MAX = 1.22
+export const TEAM_ZOOM_MIN = 0.4
+export const TEAM_ZOOM_MAX = 2
+const WHOLE_PHOTO_FALLBACK_ZOOM = 0.7
 const ROTATION_MIN = -20
 const ROTATION_MAX = 20
 
@@ -43,6 +44,34 @@ export function clampTeamPhotoFocus(value: number, fallback: number) {
 export function clampTeamPhotoZoom(value: number, fallback = DEFAULT_TEAM_PHOTO_FRAMING.zoom) {
   if (!Number.isFinite(value)) return fallback
   return Math.round(Math.min(TEAM_ZOOM_MAX, Math.max(TEAM_ZOOM_MIN, value)) * 100) / 100
+}
+
+export interface TeamPhotoSize {
+  width: number
+  height: number
+}
+
+export function fitWholeTeamPhotoZoom(
+  width: number,
+  height: number,
+  panelAspectRatio = TEAM_PHOTO_PANEL_ASPECT_RATIO,
+) {
+  const ratio = width / height / panelAspectRatio
+  if (!Number.isFinite(ratio) || ratio <= 0 || width <= 0 || height <= 0) {
+    return WHOLE_PHOTO_FALLBACK_ZOOM
+  }
+  const fitZoom = Math.min(ratio, 1 / ratio)
+  // Keep a nearly matching source in the whole-photo renderer after rounding.
+  return fitZoom < 1 ? Math.min(0.99, clampTeamPhotoZoom(fitZoom)) : 1
+}
+
+export function wholeTeamPhotoFraming(size?: TeamPhotoSize): TeamPhotoFraming {
+  return {
+    focusX: 50,
+    focusY: 50,
+    zoom: size ? fitWholeTeamPhotoZoom(size.width, size.height) : WHOLE_PHOTO_FALLBACK_ZOOM,
+    rotation: 0,
+  }
 }
 
 export function clampTeamPhotoRotation(
@@ -65,8 +94,8 @@ export function normalizeTeamPhotoFraming(
       value?.focusY ?? DEFAULT_TEAM_PHOTO_FRAMING.focusY,
       DEFAULT_TEAM_PHOTO_FRAMING.focusY,
     ),
-    zoom: value?.fit === 'contain' ? 1 : clampTeamPhotoZoom(value?.zoom ?? DEFAULT_TEAM_PHOTO_FRAMING.zoom),
-    rotation: value?.fit === 'contain' ? 0 : clampTeamPhotoRotation(
+    zoom: clampTeamPhotoZoom(value?.zoom ?? DEFAULT_TEAM_PHOTO_FRAMING.zoom),
+    rotation: clampTeamPhotoRotation(
       value?.rotation ?? DEFAULT_TEAM_PHOTO_FRAMING.rotation,
     ),
     ...(value?.fit === 'contain' ? { fit: 'contain' as const } : {}),
@@ -125,7 +154,7 @@ export function serializeTeamPhotoFraming(
   value?: Partial<TeamPhotoFraming> | null,
 ): string {
   const framing = normalizeTeamPhotoFraming(value)
-  return `${TEAM_PHOTO_FRAME_TOKEN_PREFIX}${framing.focusX},${framing.focusY},${framing.zoom.toFixed(2)},${framing.rotation}${framing.fit === 'contain' ? ' ss-fit:contain' : ''}`
+  return `${TEAM_PHOTO_FRAME_TOKEN_PREFIX}${framing.focusX},${framing.focusY},${framing.zoom.toFixed(2)},${framing.rotation}`
 }
 
 export function suggestTeamPhotoFramingFromFace(input: {
@@ -157,7 +186,7 @@ export function suggestTeamPhotoFramingFromFace(input: {
     })
   }
   // Preserve framing behavior for existing callers without image dimensions.
-  const zoom = clampTeamPhotoZoom(0.48 / faceWidth)
+  const zoom = clampTeamPhotoZoom(Math.min(1.22, Math.max(1, 0.48 / faceWidth)))
 
   return normalizeTeamPhotoFraming({
     focusX: clampTeamPhotoFocus(input.faceCenterX, DEFAULT_TEAM_PHOTO_FRAMING.focusX),
@@ -180,7 +209,7 @@ export function frameTeamPhotoFace(input: {
   if (!face || ![input.imageWidth, input.imageHeight, face.x, face.y, face.width, face.height].every(Number.isFinite) ||
       input.imageWidth <= 0 || input.imageHeight <= 0 || face.width <= 0 || face.height <= 0 ||
       face.x < 0 || face.y < 0 || face.x + face.width > 1 || face.y + face.height > 1) {
-    return normalizeTeamPhotoFraming({ fit: 'contain' })
+    return wholeTeamPhotoFraming({ width: input.imageWidth, height: input.imageHeight })
   }
   const framing = suggestTeamPhotoFramingFromFace({
     imageWidth: input.imageWidth,
@@ -200,27 +229,53 @@ export function frameTeamPhotoFace(input: {
       (face.x + face.width * 1.12) * width + left > TEAM_PHOTO_PANEL_ASPECT_RATIO ||
       (face.y - face.height * 0.25) * height + top < 0 ||
       (face.y + face.height * 1.15) * height + top > 1) {
-    return normalizeTeamPhotoFraming({ fit: 'contain' })
+    return wholeTeamPhotoFraming({ width: input.imageWidth, height: input.imageHeight })
   }
   return framing
 }
 
+export function teamPhotoHasBackdrop(framing: TeamPhotoFraming) {
+  return framing.fit === 'contain' || framing.zoom < 1
+}
+
 export function teamPhotoFramingStyle(
   value?: Partial<TeamPhotoFraming> | null,
-): Record<
-  | '--jp-team-photo-focus-x'
-  | '--jp-team-photo-focus-y'
-  | '--jp-team-photo-zoom'
-  | '--jp-team-photo-rotation'
-  | '--jp-team-photo-fit',
-  string
-> {
+  size?: TeamPhotoSize | null,
+): Record<string, string> {
   const framing = normalizeTeamPhotoFraming(value)
-  return {
+  const contain = teamPhotoHasBackdrop(framing)
+  const style = {
     '--jp-team-photo-focus-x': `${framing.focusX}%`,
     '--jp-team-photo-focus-y': `${framing.focusY}%`,
-    '--jp-team-photo-zoom': String(framing.zoom),
+    '--jp-team-photo-zoom': contain ? '1' : String(framing.zoom),
+    '--jp-team-photo-rotation': contain ? '0deg' : `${framing.rotation}deg`,
+    '--jp-team-photo-fit': contain ? 'contain' : 'cover',
+  }
+  if (!contain || framing.fit === 'contain') return style
+
+  const centered = { ...style, '--jp-team-photo-focus-x': '50%', '--jp-team-photo-focus-y': '50%' }
+  if (!size?.width || !size.height) return centered
+
+  // Measure in panel heights. Limit the rotated image to the panel, then
+  // apply focus as a percentage of the space left on each axis.
+  const panelWidth = TEAM_PHOTO_PANEL_ASPECT_RATIO
+  const aspect = size.width / size.height
+  const coverWidth = Math.max(panelWidth, aspect)
+  const coverHeight = coverWidth / aspect
+  const angle = Math.abs(framing.rotation) * Math.PI / 180
+  const cos = Math.cos(angle)
+  const sin = Math.sin(angle)
+  const boundingWidth = coverWidth * cos + coverHeight * sin
+  const boundingHeight = coverWidth * sin + coverHeight * cos
+  const containScale = Math.min(panelWidth / coverWidth, 1 / coverHeight)
+  const scale = Math.min(framing.zoom, panelWidth / boundingWidth, 1 / boundingHeight)
+  const offsetX = (1 - boundingWidth * scale / panelWidth) * (framing.focusX - 50)
+  const offsetY = (1 - boundingHeight * scale) * (framing.focusY - 50)
+
+  return {
+    ...centered,
+    '--jp-team-photo-zoom': String(scale / containScale),
     '--jp-team-photo-rotation': `${framing.rotation}deg`,
-    '--jp-team-photo-fit': framing.fit ?? 'cover',
+    '--jp-team-photo-translate': `${offsetX}% ${offsetY}%`,
   }
 }

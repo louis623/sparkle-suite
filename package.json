@@ -12,7 +12,7 @@
     "prebuild": "npm run branch:check -- --operation build && npm run skin:layout-check && npm run build:amethyst:join && npm run build:amethyst:ssr",
     "skin:layout-check": "node scripts/check-customer-site-layout-lock.mjs",
     "build": "next build",
-    "build:amethyst:join": "esbuild scripts/amethyst-join-entry.jsx --bundle --minify --format=iife --platform=browser --target=es2020 --outfile=public/amethyst/join-runtime.js",
+    "build:amethyst:join": "node scripts/build-amethyst-join.mjs",
     "prestart": "npm run branch:check -- --operation start",
     "start": "next start",
     "lint": "eslint",

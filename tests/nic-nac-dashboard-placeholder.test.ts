@@ -251,7 +251,7 @@ describe('Team photo selection', () => {
   })
 
   it('restores the full original unless the server supplies saved framing', () => {
-    expect(resolveTeamPhotoSelectionFraming('restore')).toMatchObject({ fit: 'contain', zoom: 1, rotation: 0 })
+    expect(resolveTeamPhotoSelectionFraming('restore')).toEqual({ focusX: 50, focusY: 50, zoom: 0.7, rotation: 0 })
     expect(resolveTeamPhotoSelectionFraming('restore', { focusX: 64, focusY: 20 })).toMatchObject({ focusX: 64, focusY: 20 })
     expect(resolveTeamPhotoSelectionFraming('use').fit).not.toBe('contain')
   })
@@ -1780,6 +1780,9 @@ describe('DashboardPlaceholder', () => {
       expect(html).toContain('--jp-team-photo-focus-x:62%')
       expect(html).toContain('--jp-team-photo-focus-y:27%')
       expect(html).toContain('--jp-team-photo-fit:contain')
+      expect(html).toContain('alt="" aria-hidden="true"')
+      expect(html).toContain('aria-valuetext="70%"')
+      expect(html).toContain('min="0.4" max="2" step="0.01"')
     }
   })
 
