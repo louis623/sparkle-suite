@@ -74,9 +74,7 @@ export function draftHoldingInvalidFields(
   if (emailFieldError(draft.email)) next.email = saved.email
   if (discountCodeFieldError(draft.signupDiscountCode, draft.signupDiscountEnabled)) {
     next.signupDiscountCode = saved.signupDiscountCode
-    next.signupDiscountEnabled = draft.signupDiscountEnabled === true
-      && saved.signupDiscountEnabled === true
-      && Boolean(normalizeSignupDiscountCode(saved.signupDiscountCode))
+    next.signupDiscountEnabled = draft.signupDiscountEnabled === false ? false : saved.signupDiscountEnabled
   }
   if (discountMessageFieldError(draft.signupDiscountMessage)) {
     next.signupDiscountMessage = saved.signupDiscountMessage
@@ -123,6 +121,20 @@ export function changedSiteSettingsPayload(
     if (JSON.stringify(before) !== JSON.stringify(after)) patch[key] = after
   }
   return patch
+}
+
+/** Save responses may omit discount fields that were already stored. */
+export function completeSiteSettingsSaveSnapshot(
+  previousSaved: SiteSettingsDraft,
+  response: SiteSettingsDraft,
+): SiteSettingsDraft {
+  return {
+    signupDiscountEnabled: previousSaved.signupDiscountEnabled,
+    signupDiscountCode: previousSaved.signupDiscountCode,
+    signupDiscountOffer: previousSaved.signupDiscountOffer,
+    signupDiscountMessage: previousSaved.signupDiscountMessage,
+    ...response,
+  }
 }
 
 const HTML_EMAIL =
@@ -393,7 +405,12 @@ export function mergePreparedSiteSettingsDraft(
   previousSaved: SiteSettingsDraft,
   nextSaved: SiteSettingsDraft,
 ): SiteSettingsDraft {
-  return mergeDirty(draft, previousSaved, nextSaved) as SiteSettingsDraft
+  const merged = mergeDirty(draft, previousSaved, nextSaved) as SiteSettingsDraft
+  if (discountCodeFieldError(draft.signupDiscountCode, draft.signupDiscountEnabled)) {
+    merged.signupDiscountCode = draft.signupDiscountCode
+    merged.signupDiscountEnabled = draft.signupDiscountEnabled
+  }
+  return merged
 }
 
 function mergeDirty(draft: unknown, previous: unknown, next: unknown): unknown {

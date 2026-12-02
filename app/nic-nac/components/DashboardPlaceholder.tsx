@@ -34,6 +34,7 @@ import {
   discountMessageFieldError,
   changedSiteSettingsPayload,
   collectSiteSettingsFieldErrors,
+  completeSiteSettingsSaveSnapshot,
   draftHoldingInvalidFields,
   emailFieldError,
   formatSiteSaveFailure,
@@ -4739,7 +4740,8 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
         throw new Error(payload?.error || 'Unable to save site settings.')
       }
 
-      acceptSiteSettingsSnapshot(payload.settings)
+      const savedSettings = completeSiteSettingsSaveSnapshot(savedDraft, payload.settings)
+      acceptSiteSettingsSnapshot(savedSettings)
       const latestDraft = siteSettingsDraftRef.current
       if (!latestDraft || latestDraft.heroAnimationType === payload.settings.heroAnimationType) {
         heroAnimationTouchedRef.current = false
@@ -4748,11 +4750,10 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
         !latestDraft ||
         JSON.stringify(latestDraft) === JSON.stringify(normalizedDraft)
       ) {
-        const nextDraft = getSiteSettingsDraft(payload.settings, {
+        const nextDraft = getSiteSettingsDraft(savedSettings, {
           isBrittWithBling: isBrittWithBlingWorkspace,
         })
-        siteSettingsDraftRef.current = nextDraft
-        setSiteSettingsDraft(nextDraft)
+        rememberSiteDraft(mergePreparedSiteSettingsDraft(latestDraft ?? normalizedDraft, normalizedDraft, nextDraft))
       }
       if (siteSettingsSaveRequestRef.current === requestId) {
         const blocked = siteSettingsDraftRef.current
