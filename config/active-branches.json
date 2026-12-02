@@ -95,6 +95,7 @@
     "codex/release-1106-integration",
     "codex/workspace-identity-isolation",
     "codex/signup-discount-workspace-toggle",
+    "codex/signup-discount-simplify",
     "codex/starlight-slow-phone-load",
     "codex/public-about-display-fixes",
     "codex/one-video-queue",
@@ -313,6 +314,10 @@
       "environment": "preview"
     },
     "codex/signup-discount-workspace-toggle": {
+      "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ",
+      "environment": "preview"
+    },
+    "codex/signup-discount-simplify": {
       "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ",
       "environment": "preview"
     },

@@ -4804,7 +4804,9 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
 
   function acceptSiteSettingsSnapshot(settings: SiteSettingsDashboardResult) {
     siteSettingsVersionRef.current += 1
-    setSiteSettingsState({ status: 'ready', settings })
+    const snapshot = { status: 'ready' as const, settings }
+    siteSettingsStateRef.current = snapshot
+    setSiteSettingsState(snapshot)
   }
 
   function handleDiscardSiteSettings() {
@@ -4824,6 +4826,11 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
     const draft = siteSettingsDraftRef.current
     const state = siteSettingsStateRef.current
     if (!draft || state.status !== 'ready' || !state.settings) return
+    if (siteSettingsSavePendingRef.current) {
+      // Recheck against the next saved snapshot, even if this draft matches the old one.
+      autosaveAgainRef.current = true
+      return
+    }
     const saved = getSiteSettingsDraft(state.settings, {
       isBrittWithBling: isBrittWithBlingWorkspace,
     })
@@ -4845,10 +4852,6 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
         })
         window.requestAnimationFrame(() => document.getElementById(held.id)?.focus())
       }
-      return
-    }
-    if (siteSettingsSavePendingRef.current) {
-      autosaveAgainRef.current = true
       return
     }
     undoSnapshotRef.current = saved
@@ -10179,7 +10182,8 @@ export function SiteSettingsCard({
   const tickerTextareaRef = useRef<HTMLTextAreaElement>(null)
   const lookRef = useRef<HTMLDialogElement>(null)
   const aboutRef = useRef<HTMLDialogElement>(null)
-  const showsRef = useRef<HTMLDialogElement>(null)
+  const signupRef = useRef<HTMLDialogElement>(null)
+  const [signupEditorVersion, setSignupEditorVersion] = useState(0)
   const linksRef = useRef<HTMLDialogElement>(null)
   const themeRef = useRef<HTMLDialogElement>(null)
   const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({})
@@ -10201,7 +10205,7 @@ export function SiteSettingsCard({
   }, [fieldEpoch])
 
   useEffect(() => {
-    const dialog = initialDialog === 'signup' ? showsRef.current : initialDialog === 'links' ? linksRef.current : initialDialog === 'about' ? aboutRef.current : initialDialog === 'look' ? lookRef.current : initialDialog === 'theme' ? themeRef.current : null
+    const dialog = initialDialog === 'signup' ? signupRef.current : initialDialog === 'links' ? linksRef.current : initialDialog === 'about' ? aboutRef.current : initialDialog === 'look' ? lookRef.current : initialDialog === 'theme' ? themeRef.current : null
     if (dialog && !dialog.open) dialog.showModal()
   }, [initialDialog])
 
@@ -10352,6 +10356,7 @@ export function SiteSettingsCard({
     '--mag-accent': aboutCover.accent,
     '--mag-deep': aboutCover.deep,
   } as CSSProperties
+  const siteGroupDialogs = { look: lookRef, about: aboutRef, signup: signupRef, links: linksRef }
   const siteGroups = [
     {
       id: 'look',
@@ -10359,7 +10364,6 @@ export function SiteSettingsCard({
       art: themeCard.thumb,
       summary: `${themeCard.label}. ${draft.businessName.trim() || 'Add your name.'}`,
       sections: ['top-bar', 'hero'] as SiteSectionId[],
-      dialog: lookRef,
     },
     {
       id: 'about',
@@ -10367,15 +10371,13 @@ export function SiteSettingsCard({
       art: draft.homepageMediaSlots?.find((slot) => slot.key === 'about_1')?.imageUrl || null,
       summary: draft.aboutNarrative?.trim() || 'Your story, photo, and the Bomb Party video.',
       sections: ['about', 'bomb-party'] as SiteSectionId[],
-      dialog: aboutRef,
     },
     {
-      id: 'shows',
+      id: 'signup',
       title: 'Sign-up discount',
       art: null,
       summary: SIGNUP_TILE_SUMMARY,
       sections: ['signup'] as SiteSectionId[],
-      dialog: showsRef,
     },
     {
       id: 'links',
@@ -10383,10 +10385,10 @@ export function SiteSettingsCard({
       art: null,
       summary: 'Your email, tagline, and social links.',
       sections: ['footer'] as SiteSectionId[],
-      dialog: linksRef,
     },
-  ]
+  ] as const
   const signupTile = signupDiscountTile(draft)
+  const signupNeedsCode = signupTile.chip === 'Needs a code'
   const coverName = draft.displayName.trim() ? hostFirstName(draft.displayName) : ''
   const coverEmail = draft.email.trim()
   const coverSocials = SOCIAL_PLATFORMS.filter((platform) => draft.socialHandles?.[platform.key]?.trim())
@@ -10403,7 +10405,7 @@ export function SiteSettingsCard({
     '--ticket-deep': aboutCover.deep,
   } as CSSProperties
   const readyGroups = siteGroups.filter((group) => {
-    if (group.id === 'shows') return signupTile.chip === 'Done'
+    if (group.id === 'signup') return !signupNeedsCode
     return checklist.filter((item) => group.sections.includes(item.section) && !item.done).length === 0
   }).length
   const settingsBody = (sections: SiteSectionId[], options?: { magazine?: boolean }) => (
@@ -10419,6 +10421,7 @@ export function SiteSettingsCard({
       shopLinkError={shopLinkError}
       discountCodeError={discountCodeError}
       discountMessageError={discountMessageError}
+      savedDiscountMessage={settings.signupDiscountMessage}
       socialErrors={socialErrors}
       mediaUploadKey={mediaUploadKey}
       mediaUploadFeedback={mediaUploadFeedback}
@@ -10534,18 +10537,18 @@ export function SiteSettingsCard({
       />
       <div className={styles.siteHomeGrid}>
         {siteGroups.map((group) => {
-          const needs = group.id === 'shows'
-            ? (signupTile.chip === 'Done' ? 0 : 1)
+          const needs = group.id === 'signup'
+            ? (signupNeedsCode ? 1 : 0)
             : checklist.filter((item) => group.sections.includes(item.section) && !item.done).length
-          const chipLabel = group.id === 'shows'
+          const chipLabel = group.id === 'signup'
             ? signupTile.chip
             : needs > 0 ? `Needs ${needs} ${needs === 1 ? 'thing' : 'things'}` : 'Done'
-          const chipClass = group.id === 'shows'
+          const chipClass = group.id === 'signup'
             ? signupTile.tone === 'ok' ? styles.siteChipDone : signupTile.tone === 'off' ? styles.siteChipOff : styles.siteChipNeeds
             : needs > 0 ? styles.siteChipNeeds : styles.siteChipDone
           return (
             <article key={group.id} className={styles.siteTile}>
-              <button type="button" className={styles.siteTileEditor} onClick={() => group.dialog.current?.showModal()}>
+              <button type="button" className={styles.siteTileEditor} onClick={() => siteGroupDialogs[group.id].current?.showModal()}>
                 {group.id === 'look' ? (
                   <LookCoverImage
                     key={coverKey}
@@ -10559,7 +10562,7 @@ export function SiteSettingsCard({
                 ) : <span
                   className={styles.siteTileArt}
                   data-tile-art={group.id}
-                  style={group.id === 'shows' ? ticketStyle : undefined}
+                  style={group.id === 'signup' ? ticketStyle : undefined}
                   aria-hidden="true"
                 >
                   {group.id === 'about' ? (
@@ -10589,7 +10592,7 @@ export function SiteSettingsCard({
                       </span>
                     </span>
                   ) : null}
-                  {group.id === 'shows' ? (
+                  {group.id === 'signup' ? (
                     <span className={styles.siteTicket} data-coupon={signupTile.code ? 'on' : signupTile.tone}>
                       <span className={styles.siteTicketBand}>One-time offer</span>
                       <span className={styles.siteTicketBody}>
@@ -10706,17 +10709,22 @@ export function SiteSettingsCard({
           <form method="dialog"><button className={styles.siteFinished} value="close">Finished</button></form>
         </footer>
       </dialog>
-      <dialog ref={showsRef} className={styles.siteDialog} aria-labelledby="site-shows-title">
+      <dialog
+        ref={signupRef}
+        className={`${styles.siteDialog} ${styles.siteDialogSignup}`}
+        aria-labelledby="site-signup-title"
+        onClose={() => setSignupEditorVersion((version) => version + 1)}
+      >
         <div className={styles.visuallyHidden} aria-live="polite">{fieldAnnouncement}</div>
-        <div className={`${styles.siteDialogBand} ${styles.siteDialogBandWithPreview}`}>
+        <div className={`${styles.siteDialogBand} ${styles.signupDialogBand}`}>
           <div className={styles.siteDialogHeading}>
-            <p className={styles.siteDialogKicker}>Sign-up discount</p>
-            <h1 id="site-shows-title" className={styles.siteDialogTitle}>Sign-up discount</h1>
-            <p className={styles.siteDialogSubtitle}>{SIGNUP_TILE_SUMMARY}</p>
+            <p className={styles.siteDialogKicker}>My Website</p>
+            <h1 id="site-signup-title" className={styles.siteDialogTitle}>Sign-up discount</h1>
+            <p className={styles.siteDialogSubtitle}>Give new sign-ups a thank-you code.</p>
           </div>
-          <SitePreviewActions href={previewHrefs?.homepage} onClose={() => showsRef.current?.close()} />
+          <SitePreviewActions href={previewHrefs?.homepage} onClose={() => signupRef.current?.close()} />
         </div>
-        <div className={styles.siteDialogBody}>{settingsBody(['signup'])}</div>
+        <div key={signupEditorVersion} className={styles.siteDialogBody}>{settingsBody(['signup'])}</div>
         <footer className={styles.siteDialogFoot}>
           <p role="status">{savePhase === 'saved' ? <span className={styles.siteSavedMark} aria-hidden="true">✓</span> : null}{statusFor('signup')}{undoReady && savePhase === 'saved' ? <button type="button" className={styles.siteUndo} onClick={() => onUndo?.()}>Undo</button> : null}</p>
           <form method="dialog"><button className={styles.siteFinished} value="close">Finished</button></form>

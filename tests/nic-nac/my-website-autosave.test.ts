@@ -4,7 +4,11 @@ import { groupThemeCards } from '@/lib/amethyst/theme-groups'
 import {
   AUTOSAVE_WAIT_MS,
   autosaveTiming,
+  changedSiteSettingsPayload,
+  collectSiteSettingsFieldErrors,
+  discountCodeFieldError,
   draftHoldingInvalidFields,
+  SITE_FIELD_IDS,
   videoLinkFieldError,
 } from '@/app/nic-nac/components/site-settings-save'
 import type { SiteSettingsDraft } from '@/app/nic-nac/components/DashboardPlaceholder'
@@ -34,6 +38,40 @@ describe('My Website autosave', () => {
     }, saved)
     expect(ready.shopLink).toBe(saved.shopLink)
     expect(ready.tagline).toBe('A new tagline')
+  })
+
+  it('saves Off while holding an invalid replacement code', () => {
+    const previous = { ...saved, signupDiscountCode: 'WELCOME10' }
+    const draft = { ...previous, signupDiscountCode: 'WELCOME 10', signupDiscountEnabled: false }
+    const next = draftHoldingInvalidFields(draft, previous)
+
+    expect(next.signupDiscountCode).toBe('WELCOME10')
+    expect(changedSiteSettingsPayload(previous, next)).toHaveProperty('signupDiscountEnabled', false)
+    expect(changedSiteSettingsPayload(previous, next)).not.toHaveProperty('signupDiscountCode')
+    expect(collectSiteSettingsFieldErrors(draft)[0]?.id).toBe(SITE_FIELD_IDS.discountCode)
+  })
+
+  it.each(['', 'WELCOME_10', 'WELCOME 10'])('holds activation for code %j', (code) => {
+    const previous = { ...saved, signupDiscountCode: '', signupDiscountEnabled: false }
+    const draft = { ...previous, signupDiscountCode: code, signupDiscountEnabled: true }
+    const next = draftHoldingInvalidFields(draft, previous)
+
+    expect(next.signupDiscountEnabled).toBe(false)
+    expect(changedSiteSettingsPayload(previous, next)).not.toHaveProperty('signupDiscountEnabled')
+    expect(changedSiteSettingsPayload(previous, next)).not.toHaveProperty('signupDiscountCode')
+    expect(collectSiteSettingsFieldErrors(draft)[0]).toMatchObject({
+      id: SITE_FIELD_IDS.discountCode,
+      message: 'Use 1 to 40 letters, numbers, or hyphens. No spaces or underscores.',
+    })
+  })
+
+  it('accepts hyphens and keeps the saved code in use until a valid edit replaces it', () => {
+    expect(discountCodeFieldError('Welcome-10', true)).toBeNull()
+    const draft = { ...saved, signupDiscountCode: 'SASHA_10' }
+    const next = draftHoldingInvalidFields(draft, saved)
+
+    expect(next.signupDiscountCode).toBe(saved.signupDiscountCode)
+    expect(next.signupDiscountEnabled).toBe(true)
   })
 
   it('keeps the video links the server can save', () => {
