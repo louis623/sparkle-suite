@@ -73,6 +73,7 @@ export function SignupDiscountEditor({
   const codeValid = Boolean(normalizeSignupDiscountCode(code))
   const preview = enabled ? presentSignupDiscount(draft) : null
   const previewOffer = (normalizeSignupDiscountOffer(offer) ?? 'thank-you discount').replace(/\.$/, '')
+  const offHintId = `${id}-off-hint`
   const codeHintId = `${id}-code-hint`
   const codeErrorId = `${SITE_FIELD_IDS.discountCode}-error`
   const offerErrorId = `${SITE_FIELD_IDS.discountOffer}-error`
@@ -94,7 +95,7 @@ export function SignupDiscountEditor({
             className={styles.signupSwitch}
             data-site-control="signup-switch"
             checked={enabled}
-            aria-describedby={`${id}-switch-hint`}
+            aria-describedby={enabled ? `${id}-switch-hint` : `${id}-switch-hint ${offHintId}`}
             onChange={(event) => onDraftChange?.({ signupDiscountEnabled: event.target.checked })}
             {...{ switch: '' }}
           />
@@ -102,6 +103,7 @@ export function SignupDiscountEditor({
       </div>
       <div className={styles.signupContent} data-discount-off={!enabled}>
         <div className={styles.signupPanel}>
+          {!enabled ? <p id={offHintId} className={styles.helperNote}>Turn on to use the code, offer, and thank-you note.</p> : null}
           <div className={styles.signupField} data-site-field="discount-code">
             <label htmlFor={SITE_FIELD_IDS.discountCode} className={styles.searchLabel}>Your code</label>
             <div className={styles.signupCodeInput} data-valid={codeValid}>
