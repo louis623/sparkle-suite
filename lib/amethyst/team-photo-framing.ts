@@ -1,5 +1,6 @@
 export const TEAM_PHOTO_FRAME_TOKEN_PREFIX = 'ss-frame:'
-export const TEAM_PHOTO_PANEL_ASPECT_RATIO = 8 / 7
+export const TEAM_PHOTO_PANEL_ASPECT_RATIO = 4 / 5
+export const LEAD_PHOTO_PANEL_ASPECT_RATIO = 8 / 7
 
 export interface TeamPhotoFraming {
   /** Horizontal focal point, 0–100. 50 is centered. */
@@ -65,11 +66,14 @@ export function fitWholeTeamPhotoZoom(
   return fitZoom < 1 ? Math.min(0.99, clampTeamPhotoZoom(fitZoom)) : 1
 }
 
-export function wholeTeamPhotoFraming(size?: TeamPhotoSize): TeamPhotoFraming {
+export function wholeTeamPhotoFraming(
+  size?: TeamPhotoSize,
+  panelAspectRatio = TEAM_PHOTO_PANEL_ASPECT_RATIO,
+): TeamPhotoFraming {
   return {
     focusX: 50,
     focusY: 50,
-    zoom: size ? fitWholeTeamPhotoZoom(size.width, size.height) : WHOLE_PHOTO_FALLBACK_ZOOM,
+    zoom: size ? fitWholeTeamPhotoZoom(size.width, size.height, panelAspectRatio) : WHOLE_PHOTO_FALLBACK_ZOOM,
     rotation: 0,
   }
 }
@@ -157,46 +161,56 @@ export function serializeTeamPhotoFraming(
   return `${TEAM_PHOTO_FRAME_TOKEN_PREFIX}${framing.focusX},${framing.focusY},${framing.zoom.toFixed(2)},${framing.rotation}`
 }
 
+function faceCoverPosition(
+  center: number,
+  start: number,
+  end: number,
+  imageExtent: number,
+  panelExtent: number,
+) {
+  const minOffset = Math.max(0, end * imageExtent - panelExtent)
+  const maxOffset = Math.min(imageExtent - panelExtent, start * imageExtent)
+  if (minOffset > maxOffset + 0.000001) return null
+  const overflow = imageExtent - panelExtent
+  if (overflow < 0.000001) return 50
+
+  // Object-position is a percentage of the overflow. Keep the padded face
+  // in view when centering would push it against an edge.
+  const centeredOffset = center * imageExtent - panelExtent / 2
+  const offset = Math.min(maxOffset, Math.max(minOffset, centeredOffset))
+  return offset / overflow * 100
+}
+
 export function suggestTeamPhotoFramingFromFace(input: {
   faceCenterX: number
   faceCenterY: number
   faceWidthRatio: number
+  faceHeightRatio?: number
   imageWidth?: number
   imageHeight?: number
-}): TeamPhotoFraming {
-  const faceWidth = Number.isFinite(input.faceWidthRatio)
-    ? Math.min(1, Math.max(0.08, input.faceWidthRatio))
-    : 0.35
-  // Optional dimensions let a face coordinate become an actual CSS crop
-  // position. Percent object-position is not a source-image focal coordinate.
-  if (input.imageWidth && input.imageHeight &&
-      Number.isFinite(input.imageWidth) && Number.isFinite(input.imageHeight) &&
-      input.imageWidth > 0 && input.imageHeight > 0) {
-    const frameWidth = TEAM_PHOTO_PANEL_ASPECT_RATIO
-    const scale = Math.max(frameWidth / input.imageWidth, 1 / input.imageHeight)
-    const width = input.imageWidth * scale
-    const height = input.imageHeight * scale
-    const position = (source: number, extent: number, frame: number, target: number) =>
-      extent - frame > 0.0001 ? ((source / 100 * extent - frame * target) / (extent - frame)) * 100 : 50
-    return normalizeTeamPhotoFraming({
-      focusX: position(clampTeamPhotoFocus(input.faceCenterX, 50), width, frameWidth, 0.5),
-      focusY: position(clampTeamPhotoFocus(input.faceCenterY, 38), height, 1, 0.43),
-      zoom: 1,
-      rotation: 0,
-    })
+}, panelAspectRatio = TEAM_PHOTO_PANEL_ASPECT_RATIO): TeamPhotoFraming {
+  const { imageWidth, imageHeight, faceWidthRatio, faceHeightRatio = 0 } = input
+  const focus = normalizeTeamPhotoFraming({ focusX: input.faceCenterX, focusY: input.faceCenterY })
+  if (!imageWidth || !imageHeight || !Number.isFinite(imageWidth) || !Number.isFinite(imageHeight) ||
+      imageWidth <= 0 || imageHeight <= 0) {
+    return focus
   }
-  // Preserve framing behavior for existing callers without image dimensions.
-  const zoom = clampTeamPhotoZoom(Math.min(1.22, Math.max(1, 0.48 / faceWidth)))
 
-  return normalizeTeamPhotoFraming({
-    focusX: clampTeamPhotoFocus(input.faceCenterX, DEFAULT_TEAM_PHOTO_FRAMING.focusX),
-    focusY: clampTeamPhotoFocus(
-      input.faceCenterY - 6,
-      DEFAULT_TEAM_PHOTO_FRAMING.focusY,
-    ),
-    zoom,
-    rotation: 0,
-  })
+  const centerX = Math.min(1, Math.max(0, Number.isFinite(input.faceCenterX) ? input.faceCenterX / 100 : focus.focusX / 100))
+  const centerY = Math.min(1, Math.max(0, Number.isFinite(input.faceCenterY) ? input.faceCenterY / 100 : focus.focusY / 100))
+  const scale = Math.max(panelAspectRatio / imageWidth, 1 / imageHeight)
+  const focusX = faceCoverPosition(
+    centerX, Math.max(0, centerX - faceWidthRatio * 0.62), Math.min(1, centerX + faceWidthRatio * 0.62),
+    imageWidth * scale, panelAspectRatio,
+  )
+  // Allow extra room above the detected face for hair, within the source.
+  const focusY = faceCoverPosition(
+    centerY, Math.max(0, centerY - faceHeightRatio * 0.75), Math.min(1, centerY + faceHeightRatio * 0.65),
+    imageHeight * scale, 1,
+  )
+  if (focusX === null || focusY === null) return wholeTeamPhotoFraming({ width: imageWidth, height: imageHeight }, panelAspectRatio)
+
+  return normalizeTeamPhotoFraming({ focusX, focusY })
 }
 
 /** Face bounds are source-image fractions (0–1), before any cropping. */
@@ -211,39 +225,23 @@ export function frameTeamPhotoFace(input: {
       face.x < 0 || face.y < 0 || face.x + face.width > 1 || face.y + face.height > 1) {
     return wholeTeamPhotoFraming({ width: input.imageWidth, height: input.imageHeight })
   }
-  const framing = suggestTeamPhotoFramingFromFace({
+  return suggestTeamPhotoFramingFromFace({
     imageWidth: input.imageWidth,
     imageHeight: input.imageHeight,
     faceCenterX: (face.x + face.width / 2) * 100,
     faceCenterY: (face.y + face.height / 2) * 100,
     faceWidthRatio: face.width,
+    faceHeightRatio: face.height,
   })
-  const scale = Math.max(TEAM_PHOTO_PANEL_ASPECT_RATIO / input.imageWidth, 1 / input.imageHeight)
-  const width = input.imageWidth * scale
-  const height = input.imageHeight * scale
-  const left = (TEAM_PHOTO_PANEL_ASPECT_RATIO - width) * framing.focusX / 100
-  const top = (1 - height) * framing.focusY / 100
-  // Include breathing room for hair. If the source cannot cover the card
-  // without cutting into that area, preserve the whole source instead.
-  if ((face.x - face.width * 0.12) * width + left < 0 ||
-      (face.x + face.width * 1.12) * width + left > TEAM_PHOTO_PANEL_ASPECT_RATIO ||
-      (face.y - face.height * 0.25) * height + top < 0 ||
-      (face.y + face.height * 1.15) * height + top > 1) {
-    return wholeTeamPhotoFraming({ width: input.imageWidth, height: input.imageHeight })
-  }
-  return framing
-}
-
-export function teamPhotoHasBackdrop(framing: TeamPhotoFraming) {
-  return framing.fit === 'contain' || framing.zoom < 1
 }
 
 export function teamPhotoFramingStyle(
   value?: Partial<TeamPhotoFraming> | null,
   size?: TeamPhotoSize | null,
+  panelAspectRatio = TEAM_PHOTO_PANEL_ASPECT_RATIO,
 ): Record<string, string> {
   const framing = normalizeTeamPhotoFraming(value)
-  const contain = teamPhotoHasBackdrop(framing)
+  const contain = framing.fit === 'contain' || framing.zoom < 1
   const style = {
     '--jp-team-photo-focus-x': `${framing.focusX}%`,
     '--jp-team-photo-focus-y': `${framing.focusY}%`,
@@ -258,7 +256,7 @@ export function teamPhotoFramingStyle(
 
   // Measure in panel heights. Limit the rotated image to the panel, then
   // apply focus as a percentage of the space left on each axis.
-  const panelWidth = TEAM_PHOTO_PANEL_ASPECT_RATIO
+  const panelWidth = panelAspectRatio
   const aspect = size.width / size.height
   const coverWidth = Math.max(panelWidth, aspect)
   const coverHeight = coverWidth / aspect
