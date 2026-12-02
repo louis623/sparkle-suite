@@ -2,10 +2,13 @@
 /// <reference path="./opentype-js.d.ts" />
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { deflateSync } from 'node:zlib'
 import { Resvg } from '@resvg/resvg-js'
 import { parse as parseFont } from 'opentype.js'
 import sharp from 'sharp'
+import { buildPressPdf } from './press-pdf'
+import { layoutPath, type OtFont } from './print-type'
+import { printContactIcon as icon, socialIconName } from './print-contact-icons'
+export { BRAND_ICONS, socialIconName } from './print-contact-icons'
 import type { CardQrIcon } from '@/lib/workspace/card-qr/design'
 import { qrModuleColor } from '@/lib/workspace/card-qr/flyer-contrast'
 import { BIZCARD_FONT_FILES } from '@/lib/workspace/card-qr/bizcard-font-map'
@@ -36,64 +39,6 @@ const FONT_DIR = path.join(ROOT, 'fonts', 'card')
 const PLATE_DIR = path.join(ROOT, 'card-plates')
 
 // ---------- fonts ----------
-interface OtCommand { type: string; x?: number; y?: number; x1?: number; y1?: number; x2?: number; y2?: number }
-interface OtPath {
-  commands: OtCommand[]
-  getBoundingBox(): { x1: number; y1: number; x2: number; y2: number }
-}
-interface OtGlyph {
-  index: number
-  advanceWidth?: number
-  getPath(x: number, y: number, size: number): OtPath
-}
-interface OtFont {
-  unitsPerEm: number
-  charToGlyph(char: string): OtGlyph
-  getKerningValue(left: OtGlyph, right: OtGlyph): number
-}
-const n2 = (v: number | undefined) => (Number.isFinite(v) ? (v as number).toFixed(2) : '0')
-/** Own serializer: opentype.js toPathData can emit NaN when it optimizes. */
-function pathData(commands: OtCommand[]) {
-  let d = ''
-  for (const c of commands) {
-    if (c.type === 'M' || c.type === 'L') d += `${c.type}${n2(c.x)} ${n2(c.y)}`
-    else if (c.type === 'Q') d += `Q${n2(c.x1)} ${n2(c.y1)} ${n2(c.x)} ${n2(c.y)}`
-    else if (c.type === 'C') d += `C${n2(c.x1)} ${n2(c.y1)} ${n2(c.x2)} ${n2(c.y2)} ${n2(c.x)} ${n2(c.y)}`
-    else if (c.type === 'Z') d += 'Z'
-  }
-  return d
-}
-/** Simple left-to-right layout with pair kerning (no GSUB, which opentype.js can't run on every font). */
-function layoutPath(f: OtFont, text: string, x: number, y: number, size: number) {
-  const scale = size / f.unitsPerEm
-  let pen = x
-  let d = ''
-  const box = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity }
-  let prev: OtGlyph | null = null
-  for (const ch of text) {
-    const g = f.charToGlyph(ch)
-    if (prev) {
-      try {
-        const kern = Number(f.getKerningValue(prev, g))
-        if (Number.isFinite(kern)) pen += kern * scale
-      } catch { /* no kerning data */ }
-    }
-    const p = g.getPath(pen, y, size)
-    const pd = pathData(p.commands)
-    if (pd) {
-      d += pd
-      const b = p.getBoundingBox()
-      if (Number.isFinite(b.x1)) {
-        box.x1 = Math.min(box.x1, b.x1); box.y1 = Math.min(box.y1, b.y1)
-        box.x2 = Math.max(box.x2, b.x2); box.y2 = Math.max(box.y2, b.y2)
-      }
-    }
-    const adv = Number(g.advanceWidth)
-    pen += (Number.isFinite(adv) ? adv : 0) * scale
-    prev = g
-  }
-  return { d, box }
-}
 const fonts = new Map<string, OtFont>()
 function font(file: string): OtFont {
   let f = fonts.get(file)
@@ -407,33 +352,6 @@ export interface BizcardBackInput {
   socialPlatform?: string
 }
 
-const ICONS: Record<string, string> = {
-  mail: '<path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/>',
-  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
-  msg: '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/>',
-  tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
-  at: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
-}
-/**
- * Monochrome brand marks from Simple Icons (CC0-1.0), filled, inset a little so their
- * visual weight matches the stroked contact icons. See lib/workspace/card-qr/glyphs/LICENSE-simple-icons.md.
- */
-export const BRAND_ICONS: Record<string, string> = {
-  tiktok: "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z",
-  instagram: "M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077",
-  facebook: "M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z",
-  youtube: "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z",
-}
-export function socialIconName(platform: string | undefined) {
-  return platform && platform in BRAND_ICONS ? platform : 'at'
-}
-function icon(name: string, color: string, x: number, y: number, size: number) {
-  if (name in BRAND_ICONS) {
-    return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="-0.6 -0.6 25.2 25.2"><path d="${BRAND_ICONS[name]}" fill="${color}"/></svg>`
-  }
-  return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" color="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name].replace('currentColor', color)}</svg>`
-}
-
 export type BizcardFieldId = 'name' | 'role' | 'email' | 'website' | 'text' | 'social' | 'discount'
 
 /** One contact or info block. x is the shared left edge; y increases down the card. */
@@ -695,119 +613,9 @@ async function renderBackAttempt(input: BizcardBackInput, dropSocial: boolean) {
   return { png, layout, overflow, warnings, info: { total, avail: SY1 - SY0, gap, nameSize: ns, body, tile } }
 }
 
-// ---------- print PDF ----------
-/** 0.25 in slug around the bleed for crop marks. */
-const SLUG = 75
-
-function pdfPage(imgName: string) {
-  const pw = ((W + 2 * SLUG) * 72) / BIZCARD_DPI
-  const ph = ((H + 2 * SLUG) * 72) / BIZCARD_DPI
-  const pt = (px: number) => (px * 72) / BIZCARD_DPI
-  const iw = pt(W)
-  const ih = pt(H)
-  const s = pt(SLUG)
-  const t0 = pt(SLUG + BIZCARD_BLEED)
-  const tx1 = pt(SLUG + W - BIZCARD_BLEED)
-  const ty1 = pt(SLUG + H - BIZCARD_BLEED)
-  const gapPt = pt(12)
-  const marks: string[] = []
-  // PDF y runs up from the bottom.
-  const Y = (v: number) => ph - v
-  for (const x of [t0, tx1]) {
-    marks.push(`${x.toFixed(2)} ${Y(0).toFixed(2)} m ${x.toFixed(2)} ${Y(s - gapPt).toFixed(2)} l S`)
-    marks.push(`${x.toFixed(2)} ${Y(ph - s + gapPt).toFixed(2)} m ${x.toFixed(2)} ${Y(ph).toFixed(2)} l S`)
-  }
-  for (const y of [t0, ty1]) {
-    marks.push(`0 ${Y(y).toFixed(2)} m ${(s - gapPt).toFixed(2)} ${Y(y).toFixed(2)} l S`)
-    marks.push(`${(pw - s + gapPt).toFixed(2)} ${Y(y).toFixed(2)} m ${pw.toFixed(2)} ${Y(y).toFixed(2)} l S`)
-  }
-  const content = [
-    'q',
-    `${iw.toFixed(3)} 0 0 ${ih.toFixed(3)} ${s.toFixed(3)} ${s.toFixed(3)} cm`,
-    `/${imgName} Do`,
-    'Q',
-    '0 0 0 1 K 0.25 w',
-    ...marks,
-  ].join('\n')
-  return {
-    pw, ph, content,
-    bleed: [s, s, s + iw, s + ih],
-    trim: [t0, Y(ty1), tx1, Y(t0)],
-  }
+export function buildBizcardPrintPdf(input: { front: Buffer; back: Buffer }) {
+  return buildPressPdf(input, { width: W, height: H, dpi: BIZCARD_DPI, bleed: BIZCARD_BLEED })
 }
 
-/** Source pixels this dark print as rich black (Minuteman: 100/100/100/100). */
-export const BIZCARD_RICH_BLACK_MAX_RGB = 24
-/** Total ink cap for everything else, in percent. */
-export const BIZCARD_TAC_LIMIT = 300
-
-/**
- * sRGB -> CMYK for press. Near-black becomes 100/100/100/100; every other pixel is
- * held to 300% total ink by pulling C, M and Y down evenly (K is kept for detail).
- */
-export async function toPressCmyk(png: Buffer) {
-  const rgb = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true })
-  const cmyk = await sharp(png).removeAlpha().toColourspace('cmyk').raw().toBuffer({ resolveWithObject: true })
-  const src = rgb.data
-  const d = Buffer.from(cmyk.data)
-  const cap = (BIZCARD_TAC_LIMIT / 100) * 255
-  for (let i = 0, j = 0; i < src.length; i += 3, j += 4) {
-    if (src[i] <= BIZCARD_RICH_BLACK_MAX_RGB && src[i + 1] <= BIZCARD_RICH_BLACK_MAX_RGB && src[i + 2] <= BIZCARD_RICH_BLACK_MAX_RGB) {
-      d[j] = 255; d[j + 1] = 255; d[j + 2] = 255; d[j + 3] = 255
-      continue
-    }
-    const total = d[j] + d[j + 1] + d[j + 2] + d[j + 3]
-    if (total > cap) {
-      const cmy = d[j] + d[j + 1] + d[j + 2]
-      const f = Math.max(0, (cap - d[j + 3]) / cmy)
-      d[j] = Math.floor(d[j] * f); d[j + 1] = Math.floor(d[j + 1] * f); d[j + 2] = Math.floor(d[j + 2] * f)
-    }
-  }
-  return { data: d, width: cmyk.info.width, height: cmyk.info.height }
-}
-
-/** Lossless DeviceCMYK plate (Flate), so rich black and the ink cap land exactly as computed. */
-async function pressPlate(png: Buffer) {
-  const c = await toPressCmyk(png)
-  return deflateSync(c.data, { level: 9 })
-}
-
-/** Two-page CMYK print PDF: front, back. Trim/Bleed boxes plus crop marks; no text in the file. */
-export async function buildBizcardPrintPdf(input: { front: Buffer; back: Buffer }) {
-  const jpegs = [await pressPlate(input.front), await pressPlate(input.back)]
-  const pages = [pdfPage('Im0'), pdfPage('Im1')]
-  const objects: Buffer[] = []
-  const add = (b: Buffer | string) => { objects.push(typeof b === 'string' ? Buffer.from(b, 'latin1') : b); return objects.length }
-  // 1 catalog, 2 pages, 3 font, then per page: image, content, page
-  add('<< /Type /Catalog /Pages 2 0 R >>')
-  add('') // placeholder for pages
-  add('<< /Producer (Sparkle Suite) >>') // object 3 kept so numbering stays stable
-  const kids: number[] = []
-  pages.forEach((p, i) => {
-    const jpg = jpegs[i]
-    // Raw ink values (0 = none, 255 = 100%), deflated.
-    const img = add(Buffer.concat([
-      Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceCMYK /BitsPerComponent 8 /Filter /FlateDecode /Length ${jpg.length} >>\nstream\n`, 'latin1'),
-      jpg,
-      Buffer.from('\nendstream', 'latin1'),
-    ]))
-    const content = add(`<< /Length ${Buffer.byteLength(p.content, 'latin1')} >>\nstream\n${p.content}\nendstream`)
-    const box = (a: number[]) => `[${a.map((v) => v.toFixed(3)).join(' ')}]`
-    kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${p.pw.toFixed(3)} ${p.ph.toFixed(3)}] /BleedBox ${box(p.bleed)} /TrimBox ${box(p.trim)} /Resources << /XObject << /Im${i} ${img} 0 R >> >> /Contents ${content} 0 R >>`))
-  })
-  objects[1] = Buffer.from(`<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] /Count ${kids.length} >>`, 'latin1')
-  const chunks: Buffer[] = [Buffer.from('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n', 'latin1')]
-  const offsets: number[] = []
-  let pos = chunks[0].length
-  objects.forEach((o, i) => {
-    offsets.push(pos)
-    const b = Buffer.concat([Buffer.from(`${i + 1} 0 obj\n`, 'latin1'), o, Buffer.from('\nendobj\n', 'latin1')])
-    chunks.push(b)
-    pos += b.length
-  })
-  const xref = [`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`, ...offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`)].join('')
-  chunks.push(Buffer.from(`${xref}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${pos}\n%%EOF\n`, 'latin1'))
-  return Buffer.concat(chunks)
-}
-
+export { BIZCARD_RICH_BLACK_MAX_RGB, BIZCARD_TAC_LIMIT, toPressCmyk } from './press-pdf'
 export { esc as escapeBizcardXml }

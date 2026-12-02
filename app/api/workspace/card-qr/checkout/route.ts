@@ -16,17 +16,25 @@ import {
 } from '@/lib/workspace/card-qr/context'
 import { isCardQrPackQuantity } from '@/lib/workspace/card-qr/pricing'
 import { ServiceError } from '@/lib/services/errors'
+import { assertPostcardsEnabled, buildPostcardCheckoutParams } from '@/lib/workspace/card-qr/postcard-checkout'
+import { postcardProofDigest, postcardRenderInputs } from '@/lib/workspace/card-qr/postcard-files'
+import { readPostcardOptions } from '@/lib/workspace/card-qr/postcard-profile'
+import { buildPostcardPrintPdf } from '@/lib/workspace/card-qr/postcard-render'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 export async function POST(request: Request) {
   try {
     const context = await loadCardQrContext(request)
-    const liveKey = assertCardQrStripeTestKey(process.env.STRIPE_SECRET_KEY)
     const body = await request.json().catch(() => {
       throw new SyntaxError('Invalid request payload.')
     })
+    const postcard = body?.productType === 'postcards'
+    if (postcard) assertPostcardsEnabled()
+    if (body?.productType !== undefined && !postcard && body.productType !== 'business_cards') throw new SyntaxError()
+    const liveKey = assertCardQrStripeTestKey(process.env.STRIPE_SECRET_KEY, process.env, postcard)
     const quantity =
       body && typeof body === 'object'
         ? (body as { quantity?: unknown }).quantity
@@ -34,16 +42,16 @@ export async function POST(request: Request) {
     if (!isCardQrPackQuantity(quantity)) {
       throw new ServiceError({
         code: 'CARD_QR_QUANTITY_INVALID',
-        message: 'Business card quantity must be 500 or 1000.',
-        userMessage: 'Choose 500 or 1,000 cards.',
+        message: 'Print quantity must be 500 or 1000.',
+        userMessage: `Choose 500 or 1,000 ${postcard ? 'postcards' : 'cards'}.`,
         statusCode: 400,
       })
     }
     const record = body && typeof body === 'object'
-      ? (body as { design?: unknown; appearancePreset?: unknown; theme?: unknown; approval?: unknown })
+      ? (body as { design?: unknown; appearancePreset?: unknown; theme?: unknown; approval?: unknown; postcardOptions?: unknown; postcardProof?: { front?: unknown; back?: unknown } })
       : {}
     const design = parseCardQrDesign(record.design)
-    const override = readCardQrDesignTheme(record.theme, context.settings.appearancePreset)
+    const override = postcard ? null : readCardQrDesignTheme(record.theme, context.settings.appearancePreset)
     const appearancePreset = override ?? (
       typeof record.appearancePreset === 'string'
         ? record.appearancePreset
@@ -67,25 +75,44 @@ export async function POST(request: Request) {
         statusCode: 409,
       })
     }
-    // Snapshot exactly what was approved, with the same renderer as the preview and PDF.
-    const files = await renderCardQrCardFiles(context, design, record.theme, 'pdf')
-    if (files.status !== 'ok' || !files.pdf || !files.front || !files.back) {
-      throw new ServiceError({
-        code: 'CARD_QR_PROOF_RENDER_FAILED',
-        message: `Proof render returned ${files.status}.`,
-        userMessage:
-          files.status === 'too_full' ? files.warnings[files.warnings.length - 1] ?? 'Your card is too full to print.' : 'We could not make your print proof. Nothing was charged.',
-        statusCode: 422,
-      })
-    }
     const approvedAt = new Date().toISOString()
-    const proof = await storeCardQrProofFiles(context.repId, { pdf: files.pdf, front: files.front, back: files.back })
+    let designTheme = override ?? 'site'
+    let postcardOptions
+    let proof
+    if (postcard) {
+      const proofDigest = record.postcardProof
+      if (!proofDigest || typeof proofDigest.front !== 'string' || typeof proofDigest.back !== 'string') {
+        throw postcardProofChanged()
+      }
+      const files = postcardRenderInputs(context, design, record.theme, readPostcardOptions(record.postcardOptions))
+      const [front, back] = await Promise.all([files.front(), files.back()])
+      if (postcardProofDigest(front) !== proofDigest.front || postcardProofDigest(back) !== proofDigest.back) {
+        throw postcardProofChanged()
+      }
+      const pdf = await buildPostcardPrintPdf(front, back)
+      proof = await storeCardQrProofFiles(context.repId, { front, back, pdf }, true)
+      postcardOptions = files.snapshot
+      designTheme = files.theme.id
+    } else {
+      const files = await renderCardQrCardFiles(context, design, record.theme, 'pdf')
+      if (files.status !== 'ok' || !files.pdf || !files.front || !files.back) {
+        throw new ServiceError({
+          code: 'CARD_QR_PROOF_RENDER_FAILED',
+          message: `Proof render returned ${files.status}.`,
+          userMessage:
+            files.status === 'too_full' ? files.warnings[files.warnings.length - 1] ?? 'Your card is too full to print.' : 'We could not make your print proof. Nothing was charged.',
+          statusCode: 422,
+        })
+      }
+      proof = await storeCardQrProofFiles(context.repId, { pdf: files.pdf, front: files.front, back: files.back })
+    }
     const order = await createPendingCardQrOrder({
       repId: context.repId,
       quantity,
       destinationUrl: context.destinationUrl,
       design,
-      designTheme: override ?? 'site',
+      designTheme,
+      postcardOptions,
       address: saved.address,
       approval,
       approvedAt,
@@ -98,18 +125,17 @@ export async function POST(request: Request) {
     })
     let session: Stripe.Checkout.Session
     try {
-      session = await stripe.checkout.sessions.create(
-        buildCardQrCheckoutParams({
-          repId: context.repId,
-          email: context.rep.email,
-          quantity,
-          destinationUrl: context.destinationUrl,
-          origin: context.origin,
-          design,
-          appearancePreset,
-          orderId: order.id,
-          orderNumber: order.orderNumber,
-        }),
+      const checkoutInput = {
+        repId: context.repId,
+        email: context.rep.email,
+        quantity,
+        origin: context.origin,
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+      }
+      session = await stripe.checkout.sessions.create(postcard
+        ? buildPostcardCheckoutParams(checkoutInput)
+        : buildCardQrCheckoutParams({ ...checkoutInput, destinationUrl: context.destinationUrl, design, appearancePreset }),
       )
     } catch (error) {
       await markCardQrCheckoutFailed(order.id)
@@ -119,8 +145,8 @@ export async function POST(request: Request) {
       await markCardQrCheckoutFailed(order.id)
       throw new ServiceError({
         code: 'CARD_QR_LIVE_STRIPE_BLOCKED',
-        message: 'Refused a live or incomplete business-card Checkout session.',
-        userMessage: 'Business card checkout is not available right now.',
+        message: 'Refused a live or incomplete print Checkout session.',
+        userMessage: postcard ? 'Postcard checkout is not available right now.' : 'Business card checkout is not available right now.',
         statusCode: 403,
       })
     }
@@ -129,4 +155,13 @@ export async function POST(request: Request) {
   } catch (error) {
     return cardQrErrorResponse(error)
   }
+}
+
+function postcardProofChanged() {
+  return new ServiceError({
+    code: 'POSTCARD_PROOF_CHANGED',
+    message: 'The submitted postcard proof no longer matches the current render.',
+    userMessage: 'Your postcard proof changed. Check the refreshed preview and approve it again.',
+    statusCode: 409,
+  })
 }

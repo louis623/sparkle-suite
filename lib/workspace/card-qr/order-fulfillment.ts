@@ -2,6 +2,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { cardQrStripeRuntime } from '@/lib/workspace/card-qr/access'
 import { CARD_QR_STRIPE_PRODUCT, type CardQrCheckoutSessionShape } from '@/lib/workspace/card-qr/checkout'
+import { POSTCARD_STRIPE_PRODUCT } from './postcard-checkout'
+import { isPostcardOrderNumber } from './postcard-options'
+import { POSTCARD_PACKS } from './postcard-pricing'
 import { getCardQrPack, isCardQrPackQuantity } from '@/lib/workspace/card-qr/pricing'
 import {
   cardQrRepConfirmationEmail,
@@ -38,7 +41,7 @@ const ORDER_COLUMNS =
 
 
 /**
- * The one place a business-card order becomes paid. Used by the Stripe webhook and the
+ * The one place a print order becomes paid. Used by the Stripe webhook and the
  * success-page fallback. The pending -> paid update is conditional, so only the first caller
  * wins; only that caller writes the ledger row and sends the emails.
  */
@@ -48,7 +51,8 @@ export async function fulfillPaidCardQrSession(
   deps: Deps = {},
 ): Promise<CardQrFulfillmentResult> {
   const md = session.metadata ?? {}
-  if (md.sparkle_product !== CARD_QR_STRIPE_PRODUCT) return { status: 'not_card_order' }
+  const postcard = md.sparkle_product === POSTCARD_STRIPE_PRODUCT
+  if (!postcard && md.sparkle_product !== CARD_QR_STRIPE_PRODUCT) return { status: 'not_card_order' }
   const runtime = cardQrStripeRuntime()
   if (md.environment !== runtime.environment) return { status: 'refused', reason: 'wrong_environment' }
   if (session.livemode !== false && !(session.livemode === true && runtime.allowLive)) return { status: 'refused', reason: 'livemode_not_allowed' }
@@ -60,13 +64,22 @@ export async function fulfillPaidCardQrSession(
   if (!repId || session.client_reference_id !== repId) return { status: 'refused', reason: 'rep_mismatch' }
   if (!orderId) return { status: 'ignored', reason: 'no_order_id' }
   if (!isCardQrPackQuantity(quantity)) return { status: 'refused', reason: 'bad_quantity' }
-  const pack = getCardQrPack(quantity)
+  const pack = postcard ? POSTCARD_PACKS[quantity] : getCardQrPack(quantity)
   if (session.amount_total !== pack.amountCents || session.currency !== 'usd') return { status: 'refused', reason: 'amount_mismatch' }
 
   const db = deps.db ?? createAdminClient()
-  const { data: order, error } = await db.from('rep_card_print_orders').select(ORDER_COLUMNS).eq('id', orderId).maybeSingle()
+  const query = db.from('rep_card_print_orders')
+  const { data: order, error } = await (postcard
+    ? query.select(`${ORDER_COLUMNS}, product_type, paid_at`)
+    : query.select(ORDER_COLUMNS)
+  ).eq('id', orderId).maybeSingle()
   if (error) throw new Error(`CARD_QR_ORDER_LOAD_FAILED: ${error.message}`)
   if (!order) return { status: 'refused', reason: 'order_not_found' }
+  // Card-only deployments can run before these additive migrations are applied.
+  if (postcard !== isPostcardOrderNumber(order.order_number) ||
+      (postcard && !('product_type' in order && order.product_type === 'postcards'))) {
+    return { status: 'refused', reason: 'order_product_mismatch' }
+  }
   if (order.rep_id !== repId) return { status: 'refused', reason: 'order_rep_mismatch' }
   if (md.order_number && order.order_number !== md.order_number) return { status: 'refused', reason: 'order_number_mismatch' }
   if (order.stripe_checkout_session_id && order.stripe_checkout_session_id !== session.id) return { status: 'refused', reason: 'session_mismatch' }
@@ -83,7 +96,12 @@ export async function fulfillPaidCardQrSession(
     .select('id')
   if (claimError) throw new Error(`CARD_QR_ORDER_PAY_FAILED: ${claimError.message}`)
   const base = { orderNumber: order.order_number as string, quantity, amountCents: pack.amountCents }
-  if (!claimed || claimed.length === 0) return { status: 'already_paid', ...base }
+  const wonClaim = Boolean(claimed?.length)
+  const priorPaidAt = 'paid_at' in order && order.status === 'paid' && typeof order.paid_at === 'string' ? order.paid_at : null
+  if (!wonClaim && !priorPaidAt) {
+    if (postcard && order.status !== 'paid' && order.status !== 'pending') return { status: 'refused', reason: 'order_not_pending' }
+    return { status: 'already_paid', ...base }
+  }
 
   // Cheese's ledger: money facts only.
   const { error: ledgerError } = await db.from('card_order_ledger').upsert(
@@ -91,7 +109,8 @@ export async function fulfillPaidCardQrSession(
       order_id: orderId,
       order_number: order.order_number,
       rep_id: repId,
-      paid_at: paidAt,
+      paid_at: wonClaim ? paidAt : priorPaidAt,
+      ...(postcard ? { product_type: 'postcards' } : {}),
       amount_cents: pack.amountCents,
       currency: 'usd',
       quantity,
@@ -102,6 +121,8 @@ export async function fulfillPaidCardQrSession(
     { onConflict: 'order_id', ignoreDuplicates: true },
   )
   if (ledgerError) console.error('CARD_QR_LEDGER_FAILED', { orderNumber: order.order_number, error: ledgerError.message })
+
+  if (!wonClaim) return { status: 'already_paid', ...base }
 
   const loaded = await loadCardQrOrderFacts(db, orderId)
   if (!loaded) throw new Error('CARD_QR_ORDER_VANISHED')

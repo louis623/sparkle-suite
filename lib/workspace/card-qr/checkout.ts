@@ -10,14 +10,14 @@ import { cardQrStripeRuntime } from '@/lib/workspace/card-qr/access'
 export const CARD_QR_STRIPE_PRODUCT = 'workspace_business_cards'
 
 /** Test keys always; live keys only on Live with CARD_QR_STRIPE_LIVE=true. Returns whether the key is live. */
-export function assertCardQrStripeTestKey(secretKey: string | undefined, env: NodeJS.ProcessEnv = process.env): boolean {
+export function assertCardQrStripeTestKey(secretKey: string | undefined, env: NodeJS.ProcessEnv = process.env, postcard = false): boolean {
   const key = secretKey?.trim() ?? ''
   if (key.startsWith('sk_live_') && cardQrStripeRuntime(env).allowLive) return true
   if (key.startsWith('sk_live_')) {
     throw new ServiceError({
       code: 'CARD_QR_LIVE_STRIPE_BLOCKED',
       message: 'Business card checkout refused a live Stripe secret.',
-      userMessage: 'Business card checkout is not available right now.',
+      userMessage: postcard ? 'Postcard checkout is not available right now.' : 'Business card checkout is not available right now.',
       statusCode: 403,
     })
   }
@@ -26,7 +26,7 @@ export function assertCardQrStripeTestKey(secretKey: string | undefined, env: No
       code: 'CARD_QR_STRIPE_TEST_REQUIRED',
       message: 'Business-card checkout requires a Stripe test secret unless CARD_QR_STRIPE_LIVE=true on Live.',
       userMessage:
-        'Card checkout is not set up yet. Your QR and the free flyer still work.',
+        postcard ? 'Postcard checkout is not available right now.' : 'Card checkout is not set up yet. Your QR and the free flyer still work.',
       statusCode: 503,
     })
   }

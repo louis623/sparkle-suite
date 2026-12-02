@@ -1,0 +1,4445 @@
+{
+  "created": "2026-11-30T20:51:00-05:00",
+  "layout": "direction-b-v5",
+  "trim_in": [
+    6,
+    4
+  ],
+  "bleed_in": 0.125,
+  "safe_in": 0.125,
+  "dpi": 300,
+  "canvas_px": [
+    1875,
+    1275
+  ],
+  "safe_box_px": [
+    75,
+    75,
+    1800,
+    1200
+  ],
+  "demo_front_copy": {
+    "BUSINESS": "Dude's Fizz Fest",
+    "HOST": "Louis Chapman",
+    "HOST_FIRST": "Louis",
+    "TITLE_PREFER_TWO": true
+  },
+  "notes": {
+    "community_copy": "Dude's Fizz Fest / Louis on the front; demo back.",
+    "custom_copy": "Business name + first name on the front only; demo back with no private contact.",
+    "heather_blingkitchen": "Custom card still being built; no custom postcard art. Live site is currently on Silver Bells, which is proofed as a community theme.",
+    "gilded_autumn": "Present as an official appearance preset and has official hero art, but it is not in AMETHYST_SKIN_CARDS. Included because Louis asked for every community/shared theme.",
+    "color_block_themes": "No official landscape poster. Field is built from official palette only. Marketing demo-themes were not used because they include site chrome.",
+    "contrast_and_edge_pass": "2026-11-30 9:45 PM America/New_York. Suite full-res review: dark script on dark scrim on Pearl Rose, Rose Champagne, and Pie Please was nearly invisible; those scripts are now light blush/champagne (#ffd9df / #f6dcc0) on the dark type-panel scrim. Contrast of title, script, hook, and show-times was measured against the actual pixels behind each line (after scrim, before paint). Floor is 4.5:1 for script and small lines, 3:1 for the title. Color-field official mid-tone scripts failed on the mid-field glow, so those themes got a soft dark type-panel scrim and a light family script tint. Feathered fill_height pads on photo themes were replaced with cover-crop to the bleed (or full-height flush-right / width-cover with a black sky pad for the witch) so edges are real photo, not a blurred extension. Rose Quartz, Pumpkin & Witch, and Jewelry Workshop art decisions (fonts, witch-over-moon composite, flush-right workbench) were not changed beyond contrast and edge treatment.",
+    "louis_theme_calls_2026_12_01": "8:26 AM America/New_York, Tuesday, December 1, 2026. Rose Quartz: use the real official fonts (Sharpie heading, Ranade body) in the postcard kit; do not ship the Playfair/DM Sans proof fallback. Fontshare files must not be committed to the public repo; load from a private SPARKLE_PRINT_FONTS_DIR. Pumpkin & Witch: slight witch-over-moon overlap is fine; keep the current composite. Christmas Jewelry Workshop: keep the busy scene (flush-right still, type in the dark left)."
+  },
+  "themes": [
+    {
+      "id": "amethyst",
+      "label": "Chasing Unicorns (Amethyst)",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official am01-unicorn hero-motion.mp4 frame at 3.2s",
+      "art_path": "/var/tmp/postcard-mockups/refs/am-full-3.2.png",
+      "fit_mode": "contain_subject",
+      "fit": {
+        "subject": [
+          545,
+          7,
+          1309,
+          681
+        ],
+        "target": [
+          660,
+          155,
+          1650,
+          1120
+        ],
+        "feather": 0,
+        "mode": "contain_subject",
+        "source_size": [
+          1310,
+          704
+        ],
+        "type_sizes": {
+          "hook_px": 46,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#ffffff",
+            "bg": [
+              21,
+              4,
+              81
+            ],
+            "ratio": 17.98,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#ff9bd6",
+            "bg": [
+              38,
+              3,
+              98
+            ],
+            "ratio": 8.58,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#ffffff",
+            "bg": [
+              41,
+              3,
+              96
+            ],
+            "ratio": 16.45,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#ffffff",
+            "bg": [
+              39,
+              3,
+              93
+            ],
+            "ratio": 16.7,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.33,
+      "type_side": "left",
+      "type_align": "left",
+      "extension_method": "Amethyst v5 starfield pad + wide fade (no_feather)",
+      "text_colors": {
+        "title": "#ffffff",
+        "script": "#ff9bd6",
+        "ink": "#ffffff",
+        "back": "#26105c",
+        "hook": "#ffffff"
+      },
+      "panel_scrim": null,
+      "type_sizes": {
+        "hook_px": 46,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#ffffff",
+          "bg": [
+            21,
+            4,
+            81
+          ],
+          "ratio": 17.98,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#ff9bd6",
+          "bg": [
+            38,
+            3,
+            98
+          ],
+          "ratio": 8.58,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#ffffff",
+          "bg": [
+            41,
+            3,
+            96
+          ],
+          "ratio": 16.45,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#ffffff",
+          "bg": [
+            39,
+            3,
+            93
+          ],
+          "ratio": 16.7,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/amethyst-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/amethyst-back.png"
+      },
+      "seam_max_column_jump": 8.24,
+      "seam_x": 983,
+      "status": "pass",
+      "edge_fix": null,
+      "typography_changes": "No script or edge change. Contrast measured and already met the floors."
+    },
+    {
+      "id": "macies_christmas_globe",
+      "label": "Macie's Christmas Globe",
+      "group": "private_product",
+      "visibility": "private",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official macies-christmas-globe hero-poster / extracted frame",
+      "art_path": "/var/tmp/postcard-mockups/refs/macies-frame.png",
+      "fit_mode": "contain_subject",
+      "fit": {
+        "subject": [
+          555,
+          0,
+          1279,
+          719
+        ],
+        "target": [
+          781,
+          99,
+          1760,
+          1176
+        ],
+        "feather": 150,
+        "mode": "contain_subject",
+        "source_size": [
+          1280,
+          720
+        ],
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 1
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff6e8",
+            "bg": [
+              20,
+              27,
+              20
+            ],
+            "ratio": 16.38,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#e9cad2",
+            "bg": [
+              20,
+              27,
+              20
+            ],
+            "ratio": 11.57,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff6e8",
+            "bg": [
+              19,
+              27,
+              19
+            ],
+            "ratio": 16.42,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff6e8",
+            "bg": [
+              20,
+              26,
+              18
+            ],
+            "ratio": 16.52,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.4,
+      "type_side": "left",
+      "type_align": "left",
+      "extension_method": "feathered color-matched pad",
+      "text_colors": {
+        "title": "#fff6e8",
+        "script": "#e9cad2",
+        "ink": "#fff6e8",
+        "back": "#17372f",
+        "hook": "#fff6e8"
+      },
+      "panel_scrim": null,
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 1
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff6e8",
+          "bg": [
+            20,
+            27,
+            20
+          ],
+          "ratio": 16.38,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#e9cad2",
+          "bg": [
+            20,
+            27,
+            20
+          ],
+          "ratio": 11.57,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff6e8",
+          "bg": [
+            19,
+            27,
+            19
+          ],
+          "ratio": 16.42,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff6e8",
+          "bg": [
+            20,
+            26,
+            18
+          ],
+          "ratio": 16.52,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/macies_christmas_globe-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/macies_christmas_globe-back.png"
+      },
+      "seam_max_column_jump": 7.77,
+      "seam_x": 1604,
+      "status": "pass",
+      "edge_fix": null,
+      "typography_changes": "No script or edge change. Contrast measured and already met the floors."
+    },
+    {
+      "id": "midnight_rose",
+      "label": "Midnight Rose",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official midnight-rose hero-poster.webp",
+      "art_path": "/var/tmp/hero-autoplay/repo/public/amethyst/skins/midnight-rose/hero-poster.webp",
+      "fit_mode": "cover_wave",
+      "fit": {
+        "mode": "cover_wave",
+        "fx": 0.5,
+        "fy": 0.48,
+        "source_size": [
+          1280,
+          720
+        ],
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff1ea",
+            "bg": [
+              17,
+              5,
+              10
+            ],
+            "ratio": 18.12,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#efb5a3",
+            "bg": [
+              16,
+              4,
+              9
+            ],
+            "ratio": 11.32,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff1ea",
+            "bg": [
+              24,
+              6,
+              13
+            ],
+            "ratio": 17.77,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff1ea",
+            "bg": [
+              42,
+              9,
+              20
+            ],
+            "ratio": 16.58,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.38,
+      "type_side": "left",
+      "type_align": "left",
+      "extension_method": "cover-crop (locked v5 midnight treatment) + left scrim",
+      "text_colors": {
+        "title": "#fff1ea",
+        "script": "#efb5a3",
+        "ink": "#fff1ea",
+        "back": "#2a1218",
+        "hook": "#fff1ea"
+      },
+      "panel_scrim": null,
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff1ea",
+          "bg": [
+            17,
+            5,
+            10
+          ],
+          "ratio": 18.12,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#efb5a3",
+          "bg": [
+            16,
+            4,
+            9
+          ],
+          "ratio": 11.32,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff1ea",
+          "bg": [
+            24,
+            6,
+            13
+          ],
+          "ratio": 17.77,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff1ea",
+          "bg": [
+            42,
+            9,
+            20
+          ],
+          "ratio": 16.58,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/midnight_rose-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/midnight_rose-back.png"
+      },
+      "seam_max_column_jump": 6.53,
+      "seam_x": 1706,
+      "status": "pass",
+      "edge_fix": null,
+      "typography_changes": "No script or edge change. Contrast measured and already met the floors."
+    },
+    {
+      "id": "gilded_autumn",
+      "label": "Gilded Autumn",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official gilded-autumn hero-poster.webp",
+      "art_path": "/var/tmp/hero-autoplay/repo/public/amethyst/skins/gilded-autumn/hero-poster.webp",
+      "fit_mode": "cover_full_bleed",
+      "fit": {
+        "mode": "cover_full_bleed",
+        "fx": 0.88,
+        "fy": 0.5,
+        "source_size": [
+          1204,
+          764
+        ],
+        "edge_treatment": "cover-crop, no feathered extension",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff6ea",
+            "bg": [
+              84,
+              42,
+              19
+            ],
+            "ratio": 11.42,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#f2b766",
+            "bg": [
+              64,
+              33,
+              11
+            ],
+            "ratio": 8.15,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff6ea",
+            "bg": [
+              70,
+              35,
+              11
+            ],
+            "ratio": 13.03,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff6ea",
+            "bg": [
+              82,
+              43,
+              12
+            ],
+            "ratio": 11.48,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.36,
+      "type_side": "left",
+      "type_align": "left",
+      "extension_method": "feathered color-matched pad",
+      "text_colors": {
+        "title": "#fff6ea",
+        "script": "#f2b766",
+        "ink": "#fff6ea",
+        "back": "#3a2410",
+        "hook": "#fff6ea"
+      },
+      "panel_scrim": {
+        "color": [
+          36,
+          16,
+          6
+        ],
+        "strength": 205,
+        "feather": 96,
+        "extra": 48
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff6ea",
+          "bg": [
+            84,
+            42,
+            19
+          ],
+          "ratio": 11.42,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#f2b766",
+          "bg": [
+            64,
+            33,
+            11
+          ],
+          "ratio": 8.15,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff6ea",
+          "bg": [
+            70,
+            35,
+            11
+          ],
+          "ratio": 13.03,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff6ea",
+          "bg": [
+            82,
+            43,
+            12
+          ],
+          "ratio": 11.48,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/gilded_autumn-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/gilded_autumn-back.png"
+      },
+      "seam_max_column_jump": 4.92,
+      "seam_x": 1249,
+      "status": "pass",
+      "edge_fix": "cover_full_bleed (was fill_height feathered pad)",
+      "typography_changes": "Edge: cover_full_bleed (was fill_height feathered pad)"
+    },
+    {
+      "id": "gobble_and_fizz",
+      "label": "Gobble & Fizz",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official gobble-and-fizz hero-poster.webp",
+      "art_path": "/var/tmp/hero-autoplay/repo/public/amethyst/skins/gobble-and-fizz/hero-poster.webp",
+      "fit_mode": "cover_full_bleed",
+      "fit": {
+        "mode": "cover_full_bleed",
+        "fx": 0.8,
+        "fy": 0.5,
+        "source_size": [
+          1280,
+          720
+        ],
+        "edge_treatment": "cover-crop, no feathered extension",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff2df",
+            "bg": [
+              83,
+              36,
+              41
+            ],
+            "ratio": 11.51,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#efb66b",
+            "bg": [
+              75,
+              30,
+              37
+            ],
+            "ratio": 7.66,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff2df",
+            "bg": [
+              67,
+              26,
+              32
+            ],
+            "ratio": 13.51,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff2df",
+            "bg": [
+              64,
+              25,
+              32
+            ],
+            "ratio": 13.8,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.34,
+      "type_side": "left",
+      "type_align": "left",
+      "extension_method": "feathered color-matched pad",
+      "text_colors": {
+        "title": "#fff2df",
+        "script": "#efb66b",
+        "ink": "#fff2df",
+        "back": "#291522",
+        "hook": "#fff2df"
+      },
+      "panel_scrim": null,
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff2df",
+          "bg": [
+            83,
+            36,
+            41
+          ],
+          "ratio": 11.51,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#efb66b",
+          "bg": [
+            75,
+            30,
+            37
+          ],
+          "ratio": 7.66,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff2df",
+          "bg": [
+            67,
+            26,
+            32
+          ],
+          "ratio": 13.51,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff2df",
+          "bg": [
+            64,
+            25,
+            32
+          ],
+          "ratio": 13.8,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/gobble_and_fizz-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/gobble_and_fizz-back.png"
+      },
+      "seam_max_column_jump": 6.17,
+      "seam_x": 1274,
+      "status": "pass",
+      "edge_fix": "cover_full_bleed (was fill_height feathered pad)",
+      "typography_changes": "Edge: cover_full_bleed (was fill_height feathered pad)"
+    },
+    {
+      "id": "pie_please",
+      "label": "Pumpkin Pie",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official pie-please hero-poster-v4.webp",
+      "art_path": "/var/tmp/hero-autoplay/repo/public/amethyst/skins/pie-please/hero-poster-v4.webp",
+      "fit_mode": "cover_full_bleed",
+      "fit": {
+        "mode": "cover_full_bleed",
+        "fx": 0.95,
+        "fy": 0.5,
+        "source_size": [
+          1280,
+          720
+        ],
+        "edge_treatment": "cover-crop, no feathered extension",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#fffaf2",
+            "bg": [
+              115,
+              91,
+              75
+            ],
+            "ratio": 6.07,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#f6dcc0",
+            "bg": [
+              100,
+              71,
+              54
+            ],
+            "ratio": 6.38,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fffaf2",
+            "bg": [
+              99,
+              70,
+              54
+            ],
+            "ratio": 8.22,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fffaf2",
+            "bg": [
+              105,
+              75,
+              56
+            ],
+            "ratio": 7.59,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.34,
+      "type_side": "left",
+      "type_align": "left",
+      "extension_method": "feathered color-matched pad",
+      "text_colors": {
+        "title": "#fffaf2",
+        "script": "#f6dcc0",
+        "ink": "#fffaf2",
+        "back": "#502d24",
+        "hook": "#fffaf2"
+      },
+      "panel_scrim": {
+        "color": [
+          48,
+          26,
+          18
+        ],
+        "strength": 165,
+        "feather": 88,
+        "extra": 40
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fffaf2",
+          "bg": [
+            115,
+            91,
+            75
+          ],
+          "ratio": 6.07,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#f6dcc0",
+          "bg": [
+            100,
+            71,
+            54
+          ],
+          "ratio": 6.38,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fffaf2",
+          "bg": [
+            99,
+            70,
+            54
+          ],
+          "ratio": 8.22,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fffaf2",
+          "bg": [
+            105,
+            75,
+            56
+          ],
+          "ratio": 7.59,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/pie_please-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/pie_please-back.png"
+      },
+      "seam_max_column_jump": 4.59,
+      "seam_x": 1449,
+      "status": "pass",
+      "edge_fix": "cover_full_bleed (was fill_height feathered pad); named smear on right ~8% and bottom ~6%",
+      "typography_changes": "script #813c32 -> #f6dcc0 (light gold) on the dark type-panel scrim Edge: cover_full_bleed (was fill_height feathered pad); named smear on right ~8% and bottom ~6%"
+    },
+    {
+      "id": "halloween_pumpkin_cat",
+      "label": "Halloween Pumpkin and Cat",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official halloween-pumpkin-cat hero-desktop.webp",
+      "art_path": "/var/tmp/hero-autoplay/repo/public/amethyst/skins/halloween-pumpkin-cat/hero-desktop.webp",
+      "fit_mode": "cover_full_bleed",
+      "fit": {
+        "mode": "cover_full_bleed",
+        "fx": 0.9,
+        "fy": 0.5,
+        "source_size": [
+          1672,
+          941
+        ],
+        "edge_treatment": "cover-crop, no feathered extension",
+        "type_sizes": {
+          "hook_px": 41,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff4e8",
+            "bg": [
+              6,
+              4,
+              3
+            ],
+            "ratio": 18.86,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#ffa04d",
+            "bg": [
+              5,
+              4,
+              3
+            ],
+            "ratio": 10.13,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff4e8",
+            "bg": [
+              5,
+              4,
+              3
+            ],
+            "ratio": 18.88,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff4e8",
+            "bg": [
+              6,
+              4,
+              3
+            ],
+            "ratio": 18.86,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.3,
+      "type_side": "left",
+      "type_align": "left",
+      "extension_method": "feathered color-matched pad",
+      "text_colors": {
+        "title": "#fff4e8",
+        "script": "#ffa04d",
+        "ink": "#fff4e8",
+        "back": "#1c0e08",
+        "hook": "#fff4e8"
+      },
+      "panel_scrim": null,
+      "type_sizes": {
+        "hook_px": 41,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff4e8",
+          "bg": [
+            6,
+            4,
+            3
+          ],
+          "ratio": 18.86,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#ffa04d",
+          "bg": [
+            5,
+            4,
+            3
+          ],
+          "ratio": 10.13,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff4e8",
+          "bg": [
+            5,
+            4,
+            3
+          ],
+          "ratio": 18.88,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff4e8",
+          "bg": [
+            6,
+            4,
+            3
+          ],
+          "ratio": 18.86,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/halloween_pumpkin_cat-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/halloween_pumpkin_cat-back.png"
+      },
+      "seam_max_column_jump": 14.68,
+      "seam_x": 1299,
+      "status": "pass",
+      "edge_fix": "cover_full_bleed (was fill_height feathered pad)",
+      "typography_changes": "Edge: cover_full_bleed (was fill_height feathered pad)"
+    },
+    {
+      "id": "halloween_pumpkin_witch",
+      "label": "Halloween Pumpkin and Witch",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official hero-desktop.webp plus official witch.webp sprite, scaled 44% width at (0.30, 0.02) of the hero",
+      "art_path": "__witch_composite__",
+      "fit_mode": "cover_width_edge_fill",
+      "fit": {
+        "mode": "cover_width_edge_fill",
+        "scale": 1.1214,
+        "offset": [
+          0,
+          220
+        ],
+        "placed_size": [
+          1875,
+          1055
+        ],
+        "edge_treatment": "width-cover, black pad, 16px seam ease",
+        "source_size": [
+          1672,
+          941
+        ],
+        "type_sizes": {
+          "hook_px": 44,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff4e8",
+            "bg": [
+              5,
+              4,
+              3
+            ],
+            "ratio": 18.88,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#ff8a3d",
+            "bg": [
+              3,
+              3,
+              2
+            ],
+            "ratio": 8.8,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff4e8",
+            "bg": [
+              3,
+              3,
+              2
+            ],
+            "ratio": 19.02,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff4e8",
+            "bg": [
+              4,
+              3,
+              1
+            ],
+            "ratio": 19.0,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.3,
+      "type_side": "left",
+      "type_align": "left",
+      "extension_method": "feathered color-matched pad",
+      "text_colors": {
+        "title": "#fff4e8",
+        "script": "#ff8a3d",
+        "ink": "#fff4e8",
+        "back": "#1c0e08",
+        "hook": "#fff4e8"
+      },
+      "panel_scrim": null,
+      "type_sizes": {
+        "hook_px": 44,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff4e8",
+          "bg": [
+            5,
+            4,
+            3
+          ],
+          "ratio": 18.88,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#ff8a3d",
+          "bg": [
+            3,
+            3,
+            2
+          ],
+          "ratio": 8.8,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff4e8",
+          "bg": [
+            3,
+            3,
+            2
+          ],
+          "ratio": 19.02,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff4e8",
+          "bg": [
+            4,
+            3,
+            1
+          ],
+          "ratio": 19.0,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/halloween_pumpkin_witch-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/halloween_pumpkin_witch-back.png"
+      },
+      "seam_max_column_jump": 15.61,
+      "seam_x": 1115,
+      "status": "pass",
+      "edge_fix": "width-cover, bottom-aligned, black sky pad on top so the floor is real photo to the bottom bleed; witch-over-moon composite unchanged; small pumpkins kept",
+      "typography_changes": "Edge: width-cover, bottom-aligned, black sky pad on top so the floor is real photo to the bottom bleed; witch-over-moon composite unchanged; small pumpkins kept",
+      "approved_decision": "Louis, 8:26 AM Dec 1 America/New_York: slight witch-over-moon overlap is fine; keep the current composite and placement.",
+      "closed_needs_eye_reason": "Official witch.webp composite over the moon is unchanged. Confirm placement. Edge treatment is now width-cover, bottom-aligned, with a black sky pad on top so the floor reaches the bleed."
+    },
+    {
+      "id": "fall_owl_harvest_moon",
+      "label": "Fall Owl and Harvest Moon",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official fall-owl hero-poster.webp",
+      "art_path": "/var/tmp/hero-autoplay/repo/public/amethyst/skins/fall-owl/hero-poster.webp",
+      "fit_mode": "cover_full_bleed",
+      "fit": {
+        "mode": "cover_full_bleed",
+        "fx": 0.9,
+        "fy": 0.5,
+        "source_size": [
+          1280,
+          720
+        ],
+        "edge_treatment": "cover-crop, no feathered extension",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff3e4",
+            "bg": [
+              46,
+              25,
+              41
+            ],
+            "ratio": 14.91,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#efba73",
+            "bg": [
+              63,
+              33,
+              41
+            ],
+            "ratio": 8.17,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff3e4",
+            "bg": [
+              70,
+              33,
+              37
+            ],
+            "ratio": 12.76,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff3e4",
+            "bg": [
+              82,
+              40,
+              40
+            ],
+            "ratio": 11.34,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.34,
+      "type_side": "left",
+      "type_align": "left",
+      "extension_method": "feathered color-matched pad",
+      "text_colors": {
+        "title": "#fff3e4",
+        "script": "#efba73",
+        "ink": "#fff3e4",
+        "back": "#201321",
+        "hook": "#fff3e4"
+      },
+      "panel_scrim": null,
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff3e4",
+          "bg": [
+            46,
+            25,
+            41
+          ],
+          "ratio": 14.91,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#efba73",
+          "bg": [
+            63,
+            33,
+            41
+          ],
+          "ratio": 8.17,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff3e4",
+          "bg": [
+            70,
+            33,
+            37
+          ],
+          "ratio": 12.76,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff3e4",
+          "bg": [
+            82,
+            40,
+            40
+          ],
+          "ratio": 11.34,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/fall_owl_harvest_moon-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/fall_owl_harvest_moon-back.png"
+      },
+      "seam_max_column_jump": 4.93,
+      "seam_x": 1520,
+      "status": "pass",
+      "edge_fix": "cover_full_bleed (was fill_height feathered pad)",
+      "typography_changes": "Edge: cover_full_bleed (was fill_height feathered pad)"
+    },
+    {
+      "id": "silver_bells",
+      "label": "Silver Bells",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official silver-bells hero-poster.webp; type on the right so the bells stay clear",
+      "art_path": "/var/tmp/hero-autoplay/repo/public/amethyst/skins/silver-bells/hero-poster.webp",
+      "fit_mode": "cover_full_bleed",
+      "fit": {
+        "mode": "cover_full_bleed",
+        "fx": 0.12,
+        "fy": 0.5,
+        "source_size": [
+          1670,
+          941
+        ],
+        "edge_treatment": "cover-crop, no feathered extension",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#f8fbff",
+            "bg": [
+              15,
+              37,
+              73
+            ],
+            "ratio": 14.65,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#f8fbff",
+            "bg": [
+              29,
+              40,
+              67
+            ],
+            "ratio": 14.08,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#f8fbff",
+            "bg": [
+              47,
+              55,
+              74
+            ],
+            "ratio": 11.46,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#f8fbff",
+            "bg": [
+              96,
+              106,
+              127
+            ],
+            "ratio": 5.23,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.34,
+      "type_side": "right",
+      "type_align": "left",
+      "extension_method": "feathered color-matched pad",
+      "text_colors": {
+        "title": "#f8fbff",
+        "script": "#f8fbff",
+        "ink": "#102443",
+        "back": "#dce8f5",
+        "hook": "#f8fbff"
+      },
+      "panel_scrim": {
+        "color": [
+          8,
+          18,
+          40
+        ],
+        "strength": 195,
+        "feather": 80,
+        "extra": 36
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#f8fbff",
+          "bg": [
+            15,
+            37,
+            73
+          ],
+          "ratio": 14.65,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#f8fbff",
+          "bg": [
+            29,
+            40,
+            67
+          ],
+          "ratio": 14.08,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#f8fbff",
+          "bg": [
+            47,
+            55,
+            74
+          ],
+          "ratio": 11.46,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#f8fbff",
+          "bg": [
+            96,
+            106,
+            127
+          ],
+          "ratio": 5.23,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/silver_bells-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/silver_bells-back.png"
+      },
+      "seam_max_column_jump": 20.55,
+      "seam_x": 1341,
+      "status": "pass",
+      "edge_fix": "cover_full_bleed (was fill_height feathered pad); bottom tinsel and left ornaments were smeared",
+      "typography_changes": "Edge: cover_full_bleed (was fill_height feathered pad); bottom tinsel and left ornaments were smeared"
+    },
+    {
+      "id": "christmas_jewelry_workshop",
+      "label": "Christmas Jewelry Workshop",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official christmas-jewelry-workshop hero-poster.webp",
+      "art_path": "/var/tmp/hero-autoplay/repo/public/amethyst/skins/christmas-jewelry-workshop/hero-poster.webp",
+      "fit_mode": "fill_height_flush_right",
+      "fit": {
+        "scale": 1.3564,
+        "offset": [
+          -393,
+          0
+        ],
+        "placed_size": [
+          2268,
+          1275
+        ],
+        "edge_treatment": "full-height flush-right, no feather",
+        "mode": "fill_height_flush_right",
+        "source_size": [
+          1672,
+          940
+        ],
+        "type_sizes": {
+          "hook_px": 47,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff4e6",
+            "bg": [
+              44,
+              18,
+              8
+            ],
+            "ratio": 16.15,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#f0cf9b",
+            "bg": [
+              45,
+              16,
+              8
+            ],
+            "ratio": 11.86,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff4e6",
+            "bg": [
+              47,
+              17,
+              8
+            ],
+            "ratio": 16.05,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff4e6",
+            "bg": [
+              40,
+              21,
+              7
+            ],
+            "ratio": 16.1,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.32,
+      "type_side": "left",
+      "type_align": "left",
+      "extension_method": "feathered color-matched pad",
+      "text_colors": {
+        "title": "#fff4e6",
+        "script": "#f0cf9b",
+        "ink": "#382518",
+        "back": "#f5e9d6",
+        "hook": "#fff4e6"
+      },
+      "panel_scrim": null,
+      "type_sizes": {
+        "hook_px": 47,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff4e6",
+          "bg": [
+            44,
+            18,
+            8
+          ],
+          "ratio": 16.15,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#f0cf9b",
+          "bg": [
+            45,
+            16,
+            8
+          ],
+          "ratio": 11.86,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff4e6",
+          "bg": [
+            47,
+            17,
+            8
+          ],
+          "ratio": 16.05,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff4e6",
+          "bg": [
+            40,
+            21,
+            7
+          ],
+          "ratio": 16.1,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/christmas_jewelry_workshop-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/christmas_jewelry_workshop-back.png"
+      },
+      "seam_max_column_jump": 11.88,
+      "seam_x": 1036,
+      "status": "pass",
+      "edge_fix": "full-height flush-right, no feather (top/bottom pads removed; workbench still flush to the right bleed)",
+      "typography_changes": "Edge: full-height flush-right, no feather (top/bottom pads removed; workbench still flush to the right bleed)",
+      "approved_decision": "Louis, 8:26 AM Dec 1 America/New_York: keep the busy scene. Flush-right official still, type in the dark left.",
+      "closed_needs_eye_reason": "Flush-right workbench is unchanged in intent; the still now fills the full canvas height (no feathered top/bottom pad) so edges are sharp to the bleed. Type still sits in the dark left."
+    },
+    {
+      "id": "starlight_christmas_hollow",
+      "label": "Starlight Christmas Hollow",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official starlight-christmas-hollow hero-poster.webp",
+      "art_path": "/var/tmp/hero-autoplay/repo/public/amethyst/skins/starlight-christmas-hollow/hero-poster.webp",
+      "fit_mode": "cover_full_bleed",
+      "fit": {
+        "mode": "cover_full_bleed",
+        "fx": 0.95,
+        "fy": 0.5,
+        "source_size": [
+          1280,
+          720
+        ],
+        "edge_treatment": "cover-crop, no feathered extension",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff7e9",
+            "bg": [
+              9,
+              22,
+              42
+            ],
+            "ratio": 17.01,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#ffe7b0",
+            "bg": [
+              10,
+              22,
+              42
+            ],
+            "ratio": 14.91,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff7e9",
+            "bg": [
+              13,
+              26,
+              48
+            ],
+            "ratio": 16.34,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff7e9",
+            "bg": [
+              20,
+              31,
+              49
+            ],
+            "ratio": 15.54,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.34,
+      "type_side": "left",
+      "type_align": "left",
+      "extension_method": "feathered color-matched pad",
+      "text_colors": {
+        "title": "#fff7e9",
+        "script": "#ffe7b0",
+        "ink": "#fff7e9",
+        "back": "#0b2039",
+        "hook": "#fff7e9"
+      },
+      "panel_scrim": {
+        "color": [
+          6,
+          14,
+          32
+        ],
+        "strength": 205,
+        "feather": 88,
+        "extra": 44
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff7e9",
+          "bg": [
+            9,
+            22,
+            42
+          ],
+          "ratio": 17.01,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#ffe7b0",
+          "bg": [
+            10,
+            22,
+            42
+          ],
+          "ratio": 14.91,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff7e9",
+          "bg": [
+            13,
+            26,
+            48
+          ],
+          "ratio": 16.34,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff7e9",
+          "bg": [
+            20,
+            31,
+            49
+          ],
+          "ratio": 15.54,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/starlight_christmas_hollow-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/starlight_christmas_hollow-back.png"
+      },
+      "seam_max_column_jump": 9.99,
+      "seam_x": 1222,
+      "status": "pass",
+      "edge_fix": "cover_full_bleed (was fill_height feathered pad)",
+      "typography_changes": "Edge: cover_full_bleed (was fill_height feathered pad)"
+    },
+    {
+      "id": "pearl_rose",
+      "label": "Pearl Rose",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official pearl-rose hero-poster.webp",
+      "art_path": "/var/tmp/hero-autoplay/repo/public/amethyst/skins/pearl-rose/hero-poster.webp",
+      "fit_mode": "cover_full_bleed",
+      "fit": {
+        "mode": "cover_full_bleed",
+        "fx": 0.9,
+        "fy": 0.5,
+        "source_size": [
+          1280,
+          720
+        ],
+        "edge_treatment": "cover-crop, no feathered extension",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff8f6",
+            "bg": [
+              76,
+              57,
+              62
+            ],
+            "ratio": 10.2,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#ffd9df",
+            "bg": [
+              63,
+              43,
+              49
+            ],
+            "ratio": 10.14,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff8f6",
+            "bg": [
+              70,
+              51,
+              56
+            ],
+            "ratio": 11.17,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff8f6",
+            "bg": [
+              107,
+              89,
+              91
+            ],
+            "ratio": 6.24,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.36,
+      "type_side": "left",
+      "type_align": "left",
+      "extension_method": "feathered color-matched pad",
+      "text_colors": {
+        "title": "#fff8f6",
+        "script": "#ffd9df",
+        "ink": "#fff8f6",
+        "back": "#3a2430",
+        "hook": "#fff8f6"
+      },
+      "panel_scrim": {
+        "color": [
+          36,
+          16,
+          24
+        ],
+        "strength": 215,
+        "feather": 90,
+        "extra": 60
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff8f6",
+          "bg": [
+            76,
+            57,
+            62
+          ],
+          "ratio": 10.2,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#ffd9df",
+          "bg": [
+            63,
+            43,
+            49
+          ],
+          "ratio": 10.14,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff8f6",
+          "bg": [
+            70,
+            51,
+            56
+          ],
+          "ratio": 11.17,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff8f6",
+          "bg": [
+            107,
+            89,
+            91
+          ],
+          "ratio": 6.24,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/pearl_rose-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/pearl_rose-back.png"
+      },
+      "seam_max_column_jump": 3.68,
+      "seam_x": 1472,
+      "status": "pass",
+      "edge_fix": "cover_full_bleed (was fill_height feathered pad); named smear on right ~8% and bottom ~6%",
+      "typography_changes": "script #7a3040 -> #ffd9df (light blush) on the dark type-panel scrim; panel strengthened so show-times stays on the dark patch Edge: cover_full_bleed (was fill_height feathered pad); named smear on right ~8% and bottom ~6%"
+    },
+    {
+      "id": "sunset_beach",
+      "label": "Sunset Beach",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official sunset-beach hero-approved.png",
+      "art_path": "/var/tmp/hero-autoplay/repo/public/amethyst/skins/sunset-beach/hero-approved.png",
+      "fit_mode": "cover_full_bleed",
+      "fit": {
+        "mode": "cover_full_bleed",
+        "fx": 0.85,
+        "fy": 0.5,
+        "source_size": [
+          1672,
+          941
+        ],
+        "edge_treatment": "cover-crop, no feathered extension",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff4ed",
+            "bg": [
+              116,
+              57,
+              65
+            ],
+            "ratio": 8.08,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#ffe0b8",
+            "bg": [
+              116,
+              52,
+              61
+            ],
+            "ratio": 7.22,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff4ed",
+            "bg": [
+              114,
+              52,
+              63
+            ],
+            "ratio": 8.52,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff4ed",
+            "bg": [
+              94,
+              59,
+              72
+            ],
+            "ratio": 8.84,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.34,
+      "type_side": "left",
+      "type_align": "left",
+      "extension_method": "feathered color-matched pad",
+      "text_colors": {
+        "title": "#fff4ed",
+        "script": "#ffe0b8",
+        "ink": "#572333",
+        "back": "#ff7192",
+        "hook": "#fff4ed"
+      },
+      "panel_scrim": {
+        "color": [
+          70,
+          22,
+          36
+        ],
+        "strength": 155,
+        "feather": 90,
+        "extra": 40
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff4ed",
+          "bg": [
+            116,
+            57,
+            65
+          ],
+          "ratio": 8.08,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#ffe0b8",
+          "bg": [
+            116,
+            52,
+            61
+          ],
+          "ratio": 7.22,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff4ed",
+          "bg": [
+            114,
+            52,
+            63
+          ],
+          "ratio": 8.52,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff4ed",
+          "bg": [
+            94,
+            59,
+            72
+          ],
+          "ratio": 8.84,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/sunset_beach-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/sunset_beach-back.png"
+      },
+      "seam_max_column_jump": 11.75,
+      "seam_x": 1617,
+      "status": "pass",
+      "edge_fix": "cover_full_bleed (was fill_height feathered pad); right palm was cut by a blur band",
+      "typography_changes": "Edge: cover_full_bleed (was fill_height feathered pad); right palm was cut by a blur band"
+    },
+    {
+      "id": "rose_champagne",
+      "label": "Rose Champagne",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official rose-champagne hero-poster.webp",
+      "art_path": "/var/tmp/hero-autoplay/repo/public/amethyst/skins/rose-champagne/hero-poster.webp",
+      "fit_mode": "cover_full_bleed",
+      "fit": {
+        "mode": "cover_full_bleed",
+        "fx": 0.9,
+        "fy": 0.5,
+        "source_size": [
+          1280,
+          720
+        ],
+        "edge_treatment": "cover-crop, no feathered extension",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff7f4",
+            "bg": [
+              94,
+              57,
+              58
+            ],
+            "ratio": 9.36,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#f6dcc0",
+            "bg": [
+              85,
+              51,
+              53
+            ],
+            "ratio": 8.33,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff7f4",
+            "bg": [
+              89,
+              54,
+              56
+            ],
+            "ratio": 9.88,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff7f4",
+            "bg": [
+              103,
+              63,
+              63
+            ],
+            "ratio": 8.42,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.36,
+      "type_side": "left",
+      "type_align": "left",
+      "extension_method": "feathered color-matched pad",
+      "text_colors": {
+        "title": "#fff7f4",
+        "script": "#f6dcc0",
+        "ink": "#fff7f4",
+        "back": "#45232d",
+        "hook": "#fff7f4"
+      },
+      "panel_scrim": {
+        "color": [
+          48,
+          22,
+          28
+        ],
+        "strength": 175,
+        "feather": 90,
+        "extra": 40
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff7f4",
+          "bg": [
+            94,
+            57,
+            58
+          ],
+          "ratio": 9.36,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#f6dcc0",
+          "bg": [
+            85,
+            51,
+            53
+          ],
+          "ratio": 8.33,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff7f4",
+          "bg": [
+            89,
+            54,
+            56
+          ],
+          "ratio": 9.88,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff7f4",
+          "bg": [
+            103,
+            63,
+            63
+          ],
+          "ratio": 8.42,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/rose_champagne-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/rose_champagne-back.png"
+      },
+      "seam_max_column_jump": 4.39,
+      "seam_x": 1812,
+      "status": "pass",
+      "edge_fix": "cover_full_bleed (was fill_height feathered pad)",
+      "typography_changes": "script #6e2c38 -> #f6dcc0 (light champagne) on the dark type-panel scrim Edge: cover_full_bleed (was fill_height feathered pad)"
+    },
+    {
+      "id": "sparkle_suite_morganite",
+      "label": "Sparkle Suite/Morganite",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "color_field",
+      "source_asset": "official morganite palette (COLOR_BLOCK_THEME; no landscape hero)",
+      "art_path": null,
+      "fit_mode": "color_field",
+      "fit": {
+        "mode": "color_field",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 42,
+          "hook_lines": 1,
+          "sub_lines": 1
+        },
+        "contrast": {
+          "title": {
+            "color": "#ffffff",
+            "bg": [
+              82,
+              44,
+              66
+            ],
+            "ratio": 11.68,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#ffe0f0",
+            "bg": [
+              83,
+              43,
+              67
+            ],
+            "ratio": 9.57,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#ffffff",
+            "bg": [
+              86,
+              44,
+              69
+            ],
+            "ratio": 11.4,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#ffffff",
+            "bg": [
+              91,
+              46,
+              73
+            ],
+            "ratio": 10.87,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.86,
+      "type_side": "left",
+      "type_align": "center",
+      "extension_method": "official palette field + soft sparkle, no invented scene art",
+      "text_colors": {
+        "title": "#ffffff",
+        "script": "#ffe0f0",
+        "ink": "#ffffff",
+        "back": "#4a1838",
+        "hook": "#ffffff"
+      },
+      "panel_scrim": {
+        "color": [
+          40,
+          10,
+          28
+        ],
+        "strength": 160,
+        "feather": 120,
+        "extra": 72
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 42,
+        "hook_lines": 1,
+        "sub_lines": 1
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#ffffff",
+          "bg": [
+            82,
+            44,
+            66
+          ],
+          "ratio": 11.68,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#ffe0f0",
+          "bg": [
+            83,
+            43,
+            67
+          ],
+          "ratio": 9.57,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#ffffff",
+          "bg": [
+            86,
+            44,
+            69
+          ],
+          "ratio": 11.4,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#ffffff",
+          "bg": [
+            91,
+            46,
+            73
+          ],
+          "ratio": 10.87,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/sparkle_suite_morganite-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/sparkle_suite_morganite-back.png"
+      },
+      "seam_max_column_jump": 66.94,
+      "seam_x": 997,
+      "status": "pass",
+      "edge_fix": null,
+      "typography_changes": "script #d81b8a -> #ffe0f0; soft dark type-panel scrim (official mid-magenta was 1.15:1 on the mid-field glow)"
+    },
+    {
+      "id": "moonstone",
+      "label": "Moonstone",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "color_field",
+      "source_asset": "official moonstone palette (COLOR_BLOCK_THEME; no landscape hero)",
+      "art_path": null,
+      "fit_mode": "color_field",
+      "fit": {
+        "mode": "color_field",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 42,
+          "hook_lines": 1,
+          "sub_lines": 1
+        },
+        "contrast": {
+          "title": {
+            "color": "#f4f0ff",
+            "bg": [
+              53,
+              47,
+              76
+            ],
+            "ratio": 11.28,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#e8e0ff",
+            "bg": [
+              53,
+              46,
+              77
+            ],
+            "ratio": 10.03,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#f4f0ff",
+            "bg": [
+              53,
+              45,
+              78
+            ],
+            "ratio": 11.46,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#f4f0ff",
+            "bg": [
+              55,
+              47,
+              80
+            ],
+            "ratio": 11.13,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.86,
+      "type_side": "left",
+      "type_align": "center",
+      "extension_method": "official palette field + soft sparkle, no invented scene art",
+      "text_colors": {
+        "title": "#f4f0ff",
+        "script": "#e8e0ff",
+        "ink": "#f4f0ff",
+        "back": "#1c1630",
+        "hook": "#f4f0ff"
+      },
+      "panel_scrim": {
+        "color": [
+          16,
+          12,
+          32
+        ],
+        "strength": 150,
+        "feather": 120,
+        "extra": 72
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 42,
+        "hook_lines": 1,
+        "sub_lines": 1
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#f4f0ff",
+          "bg": [
+            53,
+            47,
+            76
+          ],
+          "ratio": 11.28,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#e8e0ff",
+          "bg": [
+            53,
+            46,
+            77
+          ],
+          "ratio": 10.03,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#f4f0ff",
+          "bg": [
+            53,
+            45,
+            78
+          ],
+          "ratio": 11.46,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#f4f0ff",
+          "bg": [
+            55,
+            47,
+            80
+          ],
+          "ratio": 11.13,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/moonstone-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/moonstone-back.png"
+      },
+      "seam_max_column_jump": 70.31,
+      "seam_x": 1000,
+      "status": "pass",
+      "edge_fix": null,
+      "typography_changes": "script #c4b0ff -> #e8e0ff; soft dark type-panel scrim"
+    },
+    {
+      "id": "emerald_garden",
+      "label": "Emerald Garden",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "color_field",
+      "source_asset": "official emerald-garden palette (COLOR_BLOCK_THEME; no landscape hero)",
+      "art_path": null,
+      "fit_mode": "color_field",
+      "fit": {
+        "mode": "color_field",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 42,
+          "hook_lines": 1,
+          "sub_lines": 1
+        },
+        "contrast": {
+          "title": {
+            "color": "#f3fbf6",
+            "bg": [
+              31,
+              63,
+              53
+            ],
+            "ratio": 10.95,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#e8fff4",
+            "bg": [
+              30,
+              62,
+              52
+            ],
+            "ratio": 11.17,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#f3fbf6",
+            "bg": [
+              29,
+              65,
+              54
+            ],
+            "ratio": 10.71,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#f3fbf6",
+            "bg": [
+              31,
+              70,
+              57
+            ],
+            "ratio": 10.0,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.86,
+      "type_side": "left",
+      "type_align": "center",
+      "extension_method": "official palette field + soft sparkle, no invented scene art",
+      "text_colors": {
+        "title": "#f3fbf6",
+        "script": "#e8fff4",
+        "ink": "#f3fbf6",
+        "back": "#0f3a2e",
+        "hook": "#f3fbf6"
+      },
+      "panel_scrim": {
+        "color": [
+          6,
+          24,
+          20
+        ],
+        "strength": 170,
+        "feather": 120,
+        "extra": 72
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 42,
+        "hook_lines": 1,
+        "sub_lines": 1
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#f3fbf6",
+          "bg": [
+            31,
+            63,
+            53
+          ],
+          "ratio": 10.95,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#e8fff4",
+          "bg": [
+            30,
+            62,
+            52
+          ],
+          "ratio": 11.17,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#f3fbf6",
+          "bg": [
+            29,
+            65,
+            54
+          ],
+          "ratio": 10.71,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#f3fbf6",
+          "bg": [
+            31,
+            70,
+            57
+          ],
+          "ratio": 10.0,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/emerald_garden-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/emerald_garden-back.png"
+      },
+      "seam_max_column_jump": 17.05,
+      "seam_x": 1217,
+      "status": "pass",
+      "edge_fix": null,
+      "typography_changes": "script #86e3bb -> #e8fff4; soft dark type-panel scrim (even white was only 4.48:1 on the mid-green glow without a scrim)"
+    },
+    {
+      "id": "rose_gold",
+      "label": "Rose Gold",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "color_field",
+      "source_asset": "official rose-gold palette (COLOR_BLOCK_THEME; no landscape hero)",
+      "art_path": null,
+      "fit_mode": "color_field",
+      "fit": {
+        "mode": "color_field",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 42,
+          "hook_lines": 1,
+          "sub_lines": 1
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff5f6",
+            "bg": [
+              81,
+              45,
+              55
+            ],
+            "ratio": 11.03,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#ffe4ea",
+            "bg": [
+              82,
+              44,
+              54
+            ],
+            "ratio": 9.9,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff5f6",
+            "bg": [
+              85,
+              44,
+              55
+            ],
+            "ratio": 10.9,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff5f6",
+            "bg": [
+              89,
+              46,
+              58
+            ],
+            "ratio": 10.47,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.86,
+      "type_side": "left",
+      "type_align": "center",
+      "extension_method": "official palette field + soft sparkle, no invented scene art",
+      "text_colors": {
+        "title": "#fff5f6",
+        "script": "#ffe4ea",
+        "ink": "#fff5f6",
+        "back": "#4a1e2b",
+        "hook": "#fff5f6"
+      },
+      "panel_scrim": {
+        "color": [
+          40,
+          12,
+          20
+        ],
+        "strength": 160,
+        "feather": 120,
+        "extra": 72
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 42,
+        "hook_lines": 1,
+        "sub_lines": 1
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff5f6",
+          "bg": [
+            81,
+            45,
+            55
+          ],
+          "ratio": 11.03,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#ffe4ea",
+          "bg": [
+            82,
+            44,
+            54
+          ],
+          "ratio": 9.9,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff5f6",
+          "bg": [
+            85,
+            44,
+            55
+          ],
+          "ratio": 10.9,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff5f6",
+          "bg": [
+            89,
+            46,
+            58
+          ],
+          "ratio": 10.47,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/rose_gold-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/rose_gold-back.png"
+      },
+      "seam_max_column_jump": 70.29,
+      "seam_x": 1000,
+      "status": "pass",
+      "edge_fix": null,
+      "typography_changes": "script #f7a8bb -> #ffe4ea; soft dark type-panel scrim"
+    },
+    {
+      "id": "garnet",
+      "label": "Garnet",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "color_field",
+      "source_asset": "official garnet palette (COLOR_BLOCK_THEME; no landscape hero)",
+      "art_path": null,
+      "fit_mode": "color_field",
+      "fit": {
+        "mode": "color_field",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 42,
+          "hook_lines": 1,
+          "sub_lines": 1
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff5f5",
+            "bg": [
+              82,
+              37,
+              41
+            ],
+            "ratio": 11.86,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#ffd8d8",
+            "bg": [
+              83,
+              36,
+              40
+            ],
+            "ratio": 9.73,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff5f5",
+            "bg": [
+              86,
+              36,
+              40
+            ],
+            "ratio": 11.69,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff5f5",
+            "bg": [
+              91,
+              37,
+              42
+            ],
+            "ratio": 11.26,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.86,
+      "type_side": "left",
+      "type_align": "center",
+      "extension_method": "official palette field + soft sparkle, no invented scene art",
+      "text_colors": {
+        "title": "#fff5f5",
+        "script": "#ffd8d8",
+        "ink": "#fff5f5",
+        "back": "#4a0f16",
+        "hook": "#fff5f5"
+      },
+      "panel_scrim": {
+        "color": [
+          40,
+          8,
+          12
+        ],
+        "strength": 160,
+        "feather": 120,
+        "extra": 72
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 42,
+        "hook_lines": 1,
+        "sub_lines": 1
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff5f5",
+          "bg": [
+            82,
+            37,
+            41
+          ],
+          "ratio": 11.86,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#ffd8d8",
+          "bg": [
+            83,
+            36,
+            40
+          ],
+          "ratio": 9.73,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff5f5",
+          "bg": [
+            86,
+            36,
+            40
+          ],
+          "ratio": 11.69,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff5f5",
+          "bg": [
+            91,
+            37,
+            42
+          ],
+          "ratio": 11.26,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/garnet-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/garnet-back.png"
+      },
+      "seam_max_column_jump": 71.68,
+      "seam_x": 1000,
+      "status": "pass",
+      "edge_fix": null,
+      "typography_changes": "script #ff9e9e -> #ffd8d8; soft dark type-panel scrim"
+    },
+    {
+      "id": "amber",
+      "label": "Amber",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "color_field",
+      "source_asset": "official amber palette (COLOR_BLOCK_THEME; no landscape hero)",
+      "art_path": null,
+      "fit_mode": "color_field",
+      "fit": {
+        "mode": "color_field",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 42,
+          "hook_lines": 1,
+          "sub_lines": 1
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff8f1",
+            "bg": [
+              81,
+              50,
+              25
+            ],
+            "ratio": 10.96,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#ffe8d0",
+            "bg": [
+              81,
+              49,
+              24
+            ],
+            "ratio": 9.82,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff8f1",
+            "bg": [
+              85,
+              50,
+              23
+            ],
+            "ratio": 10.75,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff8f1",
+            "bg": [
+              89,
+              53,
+              23
+            ],
+            "ratio": 10.25,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.86,
+      "type_side": "left",
+      "type_align": "center",
+      "extension_method": "official palette field + soft sparkle, no invented scene art",
+      "text_colors": {
+        "title": "#fff8f1",
+        "script": "#ffe8d0",
+        "ink": "#fff8f1",
+        "back": "#4a2608",
+        "hook": "#fff8f1"
+      },
+      "panel_scrim": {
+        "color": [
+          40,
+          18,
+          4
+        ],
+        "strength": 165,
+        "feather": 120,
+        "extra": 72
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 42,
+        "hook_lines": 1,
+        "sub_lines": 1
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff8f1",
+          "bg": [
+            81,
+            50,
+            25
+          ],
+          "ratio": 10.96,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#ffe8d0",
+          "bg": [
+            81,
+            49,
+            24
+          ],
+          "ratio": 9.82,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff8f1",
+          "bg": [
+            85,
+            50,
+            23
+          ],
+          "ratio": 10.75,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff8f1",
+          "bg": [
+            89,
+            53,
+            23
+          ],
+          "ratio": 10.25,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/amber-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/amber-back.png"
+      },
+      "seam_max_column_jump": 71.73,
+      "seam_x": 1000,
+      "status": "pass",
+      "edge_fix": null,
+      "typography_changes": "script #ffb46b -> #ffe8d0; soft dark type-panel scrim"
+    },
+    {
+      "id": "velvet",
+      "label": "Velvet",
+      "group": "community",
+      "visibility": "community",
+      "selectable": true,
+      "kind": "color_field",
+      "source_asset": "official velvet palette (COLOR_BLOCK_THEME; no landscape hero)",
+      "art_path": null,
+      "fit_mode": "color_field",
+      "fit": {
+        "mode": "color_field",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 42,
+          "hook_lines": 1,
+          "sub_lines": 1
+        },
+        "contrast": {
+          "title": {
+            "color": "#f7efff",
+            "bg": [
+              53,
+              41,
+              69
+            ],
+            "ratio": 12.06,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#e8d4ff",
+            "bg": [
+              53,
+              40,
+              70
+            ],
+            "ratio": 9.91,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#f7efff",
+            "bg": [
+              54,
+              40,
+              71
+            ],
+            "ratio": 12.08,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#f7efff",
+            "bg": [
+              56,
+              41,
+              73
+            ],
+            "ratio": 11.85,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.86,
+      "type_side": "left",
+      "type_align": "center",
+      "extension_method": "official palette field + soft sparkle, no invented scene art",
+      "text_colors": {
+        "title": "#f7efff",
+        "script": "#e8d4ff",
+        "ink": "#f7efff",
+        "back": "#1a1024",
+        "hook": "#f7efff"
+      },
+      "panel_scrim": {
+        "color": [
+          14,
+          8,
+          26
+        ],
+        "strength": 150,
+        "feather": 120,
+        "extra": 72
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 42,
+        "hook_lines": 1,
+        "sub_lines": 1
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#f7efff",
+          "bg": [
+            53,
+            41,
+            69
+          ],
+          "ratio": 12.06,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#e8d4ff",
+          "bg": [
+            53,
+            40,
+            70
+          ],
+          "ratio": 9.91,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#f7efff",
+          "bg": [
+            54,
+            40,
+            71
+          ],
+          "ratio": 12.08,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#f7efff",
+          "bg": [
+            56,
+            41,
+            73
+          ],
+          "ratio": 11.85,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/velvet-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/velvet-back.png"
+      },
+      "seam_max_column_jump": 68.54,
+      "seam_x": 990,
+      "status": "pass",
+      "edge_fix": null,
+      "typography_changes": "script #d3a6ff -> #e8d4ff; soft dark type-panel scrim"
+    },
+    {
+      "id": "rose_quartz",
+      "label": "Rose Quartz",
+      "group": "community",
+      "visibility": "community",
+      "selectable": false,
+      "kind": "color_field",
+      "source_asset": "official rose_quartz swatches (community, selectable:false; no landscape hero)",
+      "art_path": null,
+      "fit_mode": "color_field",
+      "fit": {
+        "mode": "color_field",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 42,
+          "hook_lines": 1,
+          "sub_lines": 1
+        },
+        "contrast": {
+          "title": {
+            "color": "#FAFAFA",
+            "bg": [
+              80,
+              37,
+              87
+            ],
+            "ratio": 11.54,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#fce8fe",
+            "bg": [
+              81,
+              36,
+              88
+            ],
+            "ratio": 10.39,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#FAFAFA",
+            "bg": [
+              85,
+              36,
+              92
+            ],
+            "ratio": 11.22,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#FAFAFA",
+            "bg": [
+              89,
+              38,
+              97
+            ],
+            "ratio": 10.73,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.86,
+      "type_side": "left",
+      "type_align": "center",
+      "extension_method": "official palette field + soft sparkle, no invented scene art",
+      "text_colors": {
+        "title": "#FAFAFA",
+        "script": "#fce8fe",
+        "ink": "#FAFAFA",
+        "back": "#4a0d54",
+        "hook": "#FAFAFA"
+      },
+      "panel_scrim": {
+        "color": [
+          40,
+          6,
+          48
+        ],
+        "strength": 165,
+        "feather": 120,
+        "extra": 72
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 42,
+        "hook_lines": 1,
+        "sub_lines": 1
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#FAFAFA",
+          "bg": [
+            80,
+            37,
+            87
+          ],
+          "ratio": 11.54,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#fce8fe",
+          "bg": [
+            81,
+            36,
+            88
+          ],
+          "ratio": 10.39,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#FAFAFA",
+          "bg": [
+            85,
+            36,
+            92
+          ],
+          "ratio": 11.22,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#FAFAFA",
+          "bg": [
+            89,
+            38,
+            97
+          ],
+          "ratio": 10.73,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": "Official heading/body are Sharpie and Ranade. Proofs used Playfair + DM Sans only because the Fontshare files are not in the public card kit. Build must render official Sharpie + Ranade from SPARKLE_PRINT_FONTS_DIR; never commit those files to the public repo.",
+      "front_copy": {
+        "business": "Dude's Fizz Fest",
+        "first_name": "Louis"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/rose_quartz-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/rose_quartz-back.png"
+      },
+      "seam_max_column_jump": 68.87,
+      "seam_x": 1000,
+      "status": "pass",
+      "edge_fix": null,
+      "typography_changes": "script #E879F9 -> #fce8fe; soft dark type-panel scrim (contrast only; font fallback unchanged)",
+      "approved_decision": "Louis, 8:26 AM Dec 1 America/New_York: use official Sharpie + Ranade in the postcard kit (private font dir; do not commit Fontshare files). Playfair/DM Sans was proof-only.",
+      "closed_needs_eye_reason": "Color-block theme; official Sharpie/Ranade fonts are not in the card kit, so this proof still uses Playfair + DM Sans. Contrast pass only changed the script color and added a soft dark type panel."
+    },
+    {
+      "id": "gnome_garden",
+      "label": "Gnome Forest",
+      "group": "custom",
+      "visibility": "private",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official gnome-garden forest.webp + gnome.webp sprite, composited",
+      "art_path": "__gnome_composite__",
+      "fit_mode": "cover_full_bleed",
+      "fit": {
+        "mode": "cover_full_bleed",
+        "fx": 0.92,
+        "fy": 0.5,
+        "source_size": [
+          1536,
+          1024
+        ],
+        "edge_treatment": "cover-crop, no feathered extension",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#fff3d6",
+            "bg": [
+              37,
+              41,
+              12
+            ],
+            "ratio": 13.59,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#f4c45e",
+            "bg": [
+              30,
+              37,
+              14
+            ],
+            "ratio": 9.73,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#fff3d6",
+            "bg": [
+              30,
+              37,
+              14
+            ],
+            "ratio": 14.36,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#fff3d6",
+            "bg": [
+              27,
+              34,
+              14
+            ],
+            "ratio": 14.86,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.34,
+      "type_side": "left",
+      "type_align": "left",
+      "extension_method": "feathered color-matched pad",
+      "text_colors": {
+        "title": "#fff3d6",
+        "script": "#f4c45e",
+        "ink": "#fff3d6",
+        "back": "#173126",
+        "hook": "#fff3d6"
+      },
+      "panel_scrim": null,
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#fff3d6",
+          "bg": [
+            37,
+            41,
+            12
+          ],
+          "ratio": 13.59,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#f4c45e",
+          "bg": [
+            30,
+            37,
+            14
+          ],
+          "ratio": 9.73,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#fff3d6",
+          "bg": [
+            30,
+            37,
+            14
+          ],
+          "ratio": 14.36,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#fff3d6",
+          "bg": [
+            27,
+            34,
+            14
+          ],
+          "ratio": 14.86,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "GofortheBling",
+        "first_name": "Kim"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/gnome_garden-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/gnome_garden-back.png"
+      },
+      "seam_max_column_jump": 7.37,
+      "seam_x": 1770,
+      "status": "pass",
+      "edge_fix": "cover_full_bleed (was fill_height feathered pad)",
+      "typography_changes": "Edge: cover_full_bleed (was fill_height feathered pad)"
+    },
+    {
+      "id": "neon_butterfly",
+      "label": "Neon Butterfly",
+      "group": "custom",
+      "visibility": "private",
+      "selectable": true,
+      "kind": "photo",
+      "source_asset": "official neon-butterfly kelly-studio-desktop.webp; type sits in the curtain gap so it does not cover either shelf",
+      "art_path": "/var/tmp/hero-autoplay/repo/public/amethyst/skins/neon-butterfly/kelly-studio-desktop.webp",
+      "fit_mode": "cover_full_bleed",
+      "fit": {
+        "mode": "cover_full_bleed",
+        "fx": 0.5,
+        "fy": 0.38,
+        "source_size": [
+          1920,
+          1080
+        ],
+        "edge_treatment": "cover-crop, no feathered extension",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 36,
+          "hook_lines": 1,
+          "sub_lines": 2
+        },
+        "contrast": {
+          "title": {
+            "color": "#ffffff",
+            "bg": [
+              111,
+              17,
+              82
+            ],
+            "ratio": 11.18,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#ffc24a",
+            "bg": [
+              104,
+              18,
+              81
+            ],
+            "ratio": 7.28,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#ffffff",
+            "bg": [
+              103,
+              18,
+              82
+            ],
+            "ratio": 11.76,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#ffffff",
+            "bg": [
+              102,
+              17,
+              82
+            ],
+            "ratio": 11.88,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.36,
+      "type_side": "left",
+      "type_align": "center",
+      "extension_method": "feathered color-matched pad",
+      "text_colors": {
+        "title": "#ffffff",
+        "script": "#ffc24a",
+        "ink": "#ffe6f7",
+        "back": "#2a0a2e",
+        "hook": "#ffffff"
+      },
+      "panel_scrim": null,
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 36,
+        "hook_lines": 1,
+        "sub_lines": 2
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#ffffff",
+          "bg": [
+            111,
+            17,
+            82
+          ],
+          "ratio": 11.18,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#ffc24a",
+          "bg": [
+            104,
+            18,
+            81
+          ],
+          "ratio": 7.28,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#ffffff",
+          "bg": [
+            103,
+            18,
+            82
+          ],
+          "ratio": 11.76,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#ffffff",
+          "bg": [
+            102,
+            17,
+            82
+          ],
+          "ratio": 11.88,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Sparkly Butterflies",
+        "first_name": "Kelly"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/neon_butterfly-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/neon_butterfly-back.png"
+      },
+      "seam_max_column_jump": 129.2,
+      "seam_x": 1412,
+      "status": "pass",
+      "edge_fix": "cover_full_bleed (was contain_full_safe feathered pads). Slight side crop so curtain and shelves are real photo on all four edges. Type still in the curtain gap.",
+      "typography_changes": "Edge: cover_full_bleed (was contain_full_safe feathered pads). Slight side crop so curtain and shelves are real photo on all four edges. Type still in the curtain gap."
+    },
+    {
+      "id": "alpine_opal",
+      "label": "Alpine Opal",
+      "group": "custom",
+      "visibility": "private",
+      "selectable": true,
+      "kind": "color_field",
+      "source_asset": "official alpine_opal / custom-lindsey palette (COLOR_BLOCK; marketing demos include site chrome so they were not used as art)",
+      "art_path": null,
+      "fit_mode": "color_field",
+      "fit": {
+        "mode": "color_field",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 42,
+          "hook_lines": 1,
+          "sub_lines": 1
+        },
+        "contrast": {
+          "title": {
+            "color": "#ffffff",
+            "bg": [
+              34,
+              43,
+              83
+            ],
+            "ratio": 13.65,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#ffd0e8",
+            "bg": [
+              30,
+              46,
+              86
+            ],
+            "ratio": 9.77,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#ffffff",
+            "bg": [
+              27,
+              50,
+              91
+            ],
+            "ratio": 12.7,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#ffffff",
+            "bg": [
+              28,
+              52,
+              94
+            ],
+            "ratio": 12.34,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.86,
+      "type_side": "left",
+      "type_align": "center",
+      "extension_method": "official palette field + soft sparkle, no invented scene art",
+      "text_colors": {
+        "title": "#ffffff",
+        "script": "#ffd0e8",
+        "ink": "#f0f9ff",
+        "back": "#1e1b4b",
+        "hook": "#ffffff"
+      },
+      "panel_scrim": {
+        "color": [
+          14,
+          14,
+          44
+        ],
+        "strength": 150,
+        "feather": 120,
+        "extra": 72
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 42,
+        "hook_lines": 1,
+        "sub_lines": 1
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#ffffff",
+          "bg": [
+            34,
+            43,
+            83
+          ],
+          "ratio": 13.65,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#ffd0e8",
+          "bg": [
+            30,
+            46,
+            86
+          ],
+          "ratio": 9.77,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#ffffff",
+          "bg": [
+            27,
+            50,
+            91
+          ],
+          "ratio": 12.7,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#ffffff",
+          "bg": [
+            28,
+            52,
+            94
+          ],
+          "ratio": 12.34,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Mile High Fizz",
+        "first_name": "Lindsey"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/alpine_opal-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/alpine_opal-back.png"
+      },
+      "seam_max_column_jump": 20.13,
+      "seam_x": 1022,
+      "status": "pass",
+      "edge_fix": null,
+      "typography_changes": "script #f9a8d4 -> #ffd0e8; soft dark type-panel scrim"
+    },
+    {
+      "id": "black_diamond",
+      "label": "Black Diamond",
+      "group": "custom",
+      "visibility": "private",
+      "selectable": true,
+      "kind": "color_field",
+      "source_asset": "official black_diamond / custom-brittany palette (COLOR_BLOCK; marketing demos include site chrome so they were not used as art)",
+      "art_path": null,
+      "fit_mode": "color_field",
+      "fit": {
+        "mode": "color_field",
+        "type_sizes": {
+          "hook_px": 48,
+          "sub_px": 42,
+          "hook_lines": 1,
+          "sub_lines": 1
+        },
+        "contrast": {
+          "title": {
+            "color": "#ffffff",
+            "bg": [
+              38,
+              44,
+              25
+            ],
+            "ratio": 14.42,
+            "min_required": 3.0,
+            "pass": true
+          },
+          "script": {
+            "color": "#f0d878",
+            "bg": [
+              43,
+              41,
+              21
+            ],
+            "ratio": 10.34,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "hook": {
+            "color": "#ffffff",
+            "bg": [
+              46,
+              40,
+              16
+            ],
+            "ratio": 14.71,
+            "min_required": 4.5,
+            "pass": true
+          },
+          "sub": {
+            "color": "#ffffff",
+            "bg": [
+              48,
+              40,
+              16
+            ],
+            "ratio": 14.62,
+            "min_required": 4.5,
+            "pass": true
+          }
+        }
+      },
+      "type_frac": 0.86,
+      "type_side": "left",
+      "type_align": "center",
+      "extension_method": "official palette field + soft sparkle, no invented scene art",
+      "text_colors": {
+        "title": "#ffffff",
+        "script": "#f0d878",
+        "ink": "#f8f1dc",
+        "back": "#080808",
+        "hook": "#ffffff"
+      },
+      "panel_scrim": {
+        "color": [
+          6,
+          6,
+          4
+        ],
+        "strength": 140,
+        "feather": 120,
+        "extra": 72
+      },
+      "type_sizes": {
+        "hook_px": 48,
+        "sub_px": 42,
+        "hook_lines": 1,
+        "sub_lines": 1
+      },
+      "min_body_px": 36,
+      "min_body_in": 0.12,
+      "contrast": {
+        "title": {
+          "color": "#ffffff",
+          "bg": [
+            38,
+            44,
+            25
+          ],
+          "ratio": 14.42,
+          "min_required": 3.0,
+          "pass": true
+        },
+        "script": {
+          "color": "#f0d878",
+          "bg": [
+            43,
+            41,
+            21
+          ],
+          "ratio": 10.34,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "hook": {
+          "color": "#ffffff",
+          "bg": [
+            46,
+            40,
+            16
+          ],
+          "ratio": 14.71,
+          "min_required": 4.5,
+          "pass": true
+        },
+        "sub": {
+          "color": "#ffffff",
+          "bg": [
+            48,
+            40,
+            16
+          ],
+          "ratio": 14.62,
+          "min_required": 4.5,
+          "pass": true
+        }
+      },
+      "contrast_floors": {
+        "script_and_small": 4.5,
+        "title": 3.0
+      },
+      "typography_note": null,
+      "front_copy": {
+        "business": "Britt with Bling",
+        "first_name": "Brittany"
+      },
+      "back": "demo",
+      "paths": {
+        "front": "/var/tmp/postcard-mockups/all-themes/black_diamond-front.png",
+        "back": "/var/tmp/postcard-mockups/all-themes/black_diamond-back.png"
+      },
+      "seam_max_column_jump": 77.01,
+      "seam_x": 1294,
+      "status": "pass",
+      "edge_fix": null,
+      "typography_changes": "script #d4af37 -> #f0d878; soft dark type-panel scrim"
+    }
+  ],
+  "boards": [
+    "/var/tmp/postcard-mockups/all-themes-proof-01.png",
+    "/var/tmp/postcard-mockups/all-themes-proof-02.png",
+    "/var/tmp/postcard-mockups/all-themes-proof-03.png",
+    "/var/tmp/postcard-mockups/all-themes-proof-04.png"
+  ],
+  "contrast_revised": "2026-11-30T21:45:00-05:00",
+  "min_body_px": 36,
+  "min_body_in": 0.12,
+  "contrast_floors": {
+    "script_and_small": 4.5,
+    "title": 3.0
+  },
+  "theme_calls_resolved": "2026-12-01T08:26:00-05:00",
+  "counts": {
+    "total": 27,
+    "pass": 27,
+    "needs_eye": 0
+  }
+}

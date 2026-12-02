@@ -1,4 +1,7 @@
 import { NextResponse } from 'next/server'
+import { isPostcardOrderingEnabled } from '@/lib/workspace/card-qr/access'
+import { POSTCARD_COMMUNITY_THEMES } from '@/lib/workspace/card-qr/postcard-themes'
+import { loadPostcardProfile } from '@/lib/workspace/card-qr/postcard-profile'
 import { parseCardQrDesign } from '@/lib/workspace/card-qr/design'
 import { resolveBizcard } from '@/lib/workspace/card-qr/bizcard-themes'
 import {
@@ -52,15 +55,20 @@ export async function GET(request: Request) {
   try {
     const context = await loadCardQrContext(request)
     const loaded = await readCardQrProfile(context.supabase, context.repId)
-    return NextResponse.json(
-      profilePayload({
+    const postcards = isPostcardOrderingEnabled()
+      ? await loadPostcardProfile(context.supabase, context.repId, Boolean(context.settings.profilePhotoUrl))
+          .catch(() => null)
+      : null
+    return NextResponse.json({
+      ...profilePayload({
         destinationUrl: context.destinationUrl,
         settings: context.settings,
         profile: loaded.profile,
         persistence: loaded.persistence,
         siteCardKey: siteCardKey(context),
       }),
-    )
+      ...(postcards ? { postcards, postcardThemes: POSTCARD_COMMUNITY_THEMES } : {}),
+    })
   } catch (error) {
     return cardQrErrorResponse(error)
   }

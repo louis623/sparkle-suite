@@ -2,6 +2,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { AMETHYST_SKIN_CARDS } from '@/lib/amethyst/skin-cards'
+import { getPostcardTheme } from './postcard-themes'
+import { isPostcardOrderNumber } from './postcard-options'
 import { CARD_QR_PROOF_BUCKET } from '@/lib/workspace/card-qr/proof-snapshot'
 import type { CardQrShipAddress } from '@/lib/workspace/card-qr/ship-address'
 import {
@@ -76,7 +78,8 @@ export async function loadCardQrOrderFacts(db: SupabaseClient, orderId: string) 
     quantity: order.quantity as number,
     amountCents: order.amount_cents as number,
     address: order.ship_address as CardQrShipAddress,
-    theme: cardQrThemeLabel(order.design_theme as string | null),
+    theme: (isPostcardOrderNumber(order.order_number) ? getPostcardTheme(order.design_theme)?.label : undefined)
+      ?? cardQrThemeLabel(order.design_theme as string | null),
   }
   return { order, facts }
 }
