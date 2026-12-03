@@ -22,13 +22,13 @@ export const PUBLIC_NIC_NAC_KNOWLEDGE = {
     'Sparkle Suite includes customer-facing website customization support so the site can feel polished and aligned with the rep.',
   signupPage: {
     purpose:
-      'Sparkle Suite is building sites now. The public signup joins the build queue. Joining it does not create a rep account, workspace, or checkout, and does not reserve a founder rate.',
+      'Sparkle Suite is building sites now. The public signup joins the build queue. Joining it does not create a rep account, workspace, or checkout.',
     fields:
       'The build queue asks for name and email, with optional phone and rep-context details, so the team can review interest and reach out about setup and a coaching session.',
     safety:
       'Submitting the build-queue form does not create login credentials, charge the rep, post anywhere, change provider settings, or send messages to the rep’s customers.',
     nextSteps:
-      'The team reviews the build queue one person at a time, confirms interest, and schedules a coaching session. We email a payment link. The account is created after the payment goes through. Joining the queue does not create an account.',
+      'The team reviews the build queue one person at a time, confirms interest, and schedules a coaching session. We email you a payment link for your first month. Your account is created after your payment goes through. Your build starts once your first month is paid.',
   },
   tradeBoardRules: [
     NIC_NAC_TRADEBOARD_KNOWLEDGE.summary,
@@ -62,14 +62,10 @@ export const PUBLIC_NIC_NAC_KNOWLEDGE = {
   updateConsentRules:
     'Rep-to-customer email and SMS updates are coming soon; do not describe them as a currently available sending tool. Build-queue communications are separate. Updates are for opted-in contacts only. SMS consent is optional and not a condition of purchase. Message frequency may vary. Message and data rates may apply. SMS recipients can reply STOP to opt out and HELP for help. Opted-out customers need to opt back in themselves. Public Nic-Nac cannot send texts or emails from the public page or inspect private customer rosters, wallets, message logs, or consent records.',
   pricing: {
-    buildFee: sparkleSuitePublicLandingContent.pricing.buildFee.price,
-    monthly: sparkleSuitePublicLandingContent.pricing.standard.price,
-    firstCheckout: '$124.98',
-    founder: '$49.99/month for the first 12 paid service months, then $74.99/month; plus the $49.99 one-time setup fee. Founder first payment is $99.98 before tax. Standard first payment is $124.98 before tax.',
-    founderEligibility: 'Founder pricing is for a limited number of founding reps and is confirmed separately through eligible checkout. Build-queue membership and contact inquiries do not reserve it. The assistant must never invent a remaining count or guarantee availability.',
-    taxNote: 'Tax is not included in the listed first checkout price.',
-    feeNote:
-      'The setup fee is one-time and non-refundable. We email a payment link for the setup fee and the first month. The monthly plan starts when that payment goes through. The account is created after the payment goes through.',
+    monthly: sparkleSuitePublicLandingContent.pricing.plan.price,
+    firstCheckout: '$49.99',
+    summary:
+      'Sparkle Suite is $49.99 a month. There is no setup fee, and the price stays $49.99. We email a payment link for the first month. The monthly plan starts when that payment goes through. The account is created after the payment goes through, and build work begins after that payment. Tax is not included.',
   },
   tools: NIC_NAC_CORE_KNOWLEDGE.publicToolNames.map((name) =>
     name === 'Email updates' || name === 'SMS updates' ? `${name} (coming soon)` : name,
@@ -87,7 +83,7 @@ export const PUBLIC_NIC_NAC_KNOWLEDGE = {
   },
   affiliation: NIC_NAC_AFFILIATION.disclaimer,
   handoff:
-    'If a question needs a custom exception, private detail, future promise, or direct approval, Nic-Nac should offer the contact form to save the question for Louis to review. Only a successful form submission saves it. This is a question-only inquiry with permission for a reply, not a build-queue signup, founder reservation, marketing signup, or outgoing email/text.',
+    'If a question needs a custom exception, private detail, future promise, or direct approval, Nic-Nac should offer the contact form to save the question for Louis to review. Only a successful form submission saves it. This is a question-only inquiry with permission for a reply, not a build-queue signup, marketing signup, or outgoing email/text.',
 } as const
 
 export function buildPublicNicNacKnowledgeText() {
@@ -108,8 +104,7 @@ export function buildPublicNicNacKnowledgeText() {
     `LiveQ troubleshooting boundary: ${PUBLIC_NIC_NAC_KNOWLEDGE.liveQTroubleshooting}`,
     `Calendar: ${PUBLIC_NIC_NAC_KNOWLEDGE.calendar}`,
     `Email and SMS consent rules: ${PUBLIC_NIC_NAC_KNOWLEDGE.updateConsentRules}`,
-    `Standard pricing: setup fee ${PUBLIC_NIC_NAC_KNOWLEDGE.pricing.buildFee}; monthly ${PUBLIC_NIC_NAC_KNOWLEDGE.pricing.monthly}; first checkout ${PUBLIC_NIC_NAC_KNOWLEDGE.pricing.firstCheckout}; ${PUBLIC_NIC_NAC_KNOWLEDGE.pricing.taxNote}; ${PUBLIC_NIC_NAC_KNOWLEDGE.pricing.feeNote}`,
-    `Founder pricing: ${PUBLIC_NIC_NAC_KNOWLEDGE.pricing.founder} ${PUBLIC_NIC_NAC_KNOWLEDGE.pricing.founderEligibility}`,
+    `Pricing: ${PUBLIC_NIC_NAC_KNOWLEDGE.pricing.summary}`,
     `Included tools: ${PUBLIC_NIC_NAC_KNOWLEDGE.tools.join(', ')}`,
     `Tool details: ${Object.values(PUBLIC_NIC_NAC_KNOWLEDGE.toolDetails).join(' ')}`,
     `Affiliation: ${PUBLIC_NIC_NAC_KNOWLEDGE.affiliation}`,

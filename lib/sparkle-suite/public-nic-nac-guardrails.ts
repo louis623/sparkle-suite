@@ -90,7 +90,7 @@ export function publicNicNacBlockedMessage() {
 }
 
 export function publicNicNacHandoffMessage() {
-  return 'That sounds like something Louis should review directly. Submit the form below to save your name, email, and question for Louis to review. This does not join the build queue or reserve a founder spot.'
+  return 'That sounds like something Louis should review directly. Submit the form below to save your name, email, and question for Louis to review. This does not join the build queue.'
 }
 
 function publicNicNacTradeBoardCorrectionMessage() {

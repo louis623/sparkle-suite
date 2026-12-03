@@ -160,6 +160,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: payload.error }, { status: 400 })
     }
 
+    if (payload.gateType === 'start_work_fee') {
+      return NextResponse.json(
+        {
+          code: 'START_WORK_FEE_RETIRED',
+          error: 'Use a $49.99 monthly payment link for the first month.',
+        },
+        { status: 410 },
+      )
+    }
+
     const metadata = buildPrelaunchPaymentGateMetadata({
       gateType: payload.gateType,
       intakeId: payload.intakeId || payload.launchBuildId || 'prelaunch',

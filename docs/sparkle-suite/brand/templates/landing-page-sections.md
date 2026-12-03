@@ -8,7 +8,7 @@
 - Body: **A polished website for your live-selling business. Give shoppers one place to find your next show, follow your Live Lineup, and explore your Dance Floor.**
 - CTA: **Join the build queue**
 - Reassurance: **No payment when you join the queue.**
-- Promise: **Join the build queue and I'll email you to book a quick 30-minute call. Your build starts once your first month and setup fee are paid.**
+- Promise: **Join the build queue and I'll email you to book a quick 30-minute call. Your build starts once your first month is paid.**
 - Visual: current demo-account theme, responsive poster first; community-only theme picker. Plum band, approved logo, pink action.
 
 ## Real-site gallery
@@ -35,13 +35,13 @@
 
 ## Pricing
 
-**Get in at the start.** Show $49.99/month for 12 paid months, then $74.99/month, plus $49.99 setup. First month + setup: $99.98. Show a confirmed live count as “X founder spots remaining.” Unconfirmed availability does not create a count or replace founder pricing with standard. Confirmed zero shows standard.
+Show one plan at **$49.99/mo** with **monthly subscription** below it. Show **First month: $49.99**, **Paid after our call.**, **No setup fee. Your price stays $49.99 a month.** and **Applicable tax is additional.**
 
-Repeat queue CTA, no-payment reassurance, call/payment sequence, and the explicit non-reservation statement. Founder pricing applies after the call when both agree to proceed, while spots last.
+Repeat the queue CTA, no-payment reassurance and call/payment sequence.
 
 ## Questions and close
 
-**A few things you might be wondering.** Brief answers on joining, founder eligibility, and existing domains; link **Read all FAQs**. Public FAQ is readable content, not Nic-Nac.
+**A few things you might be wondering.** Brief answers on joining and existing domains. Link **Read all FAQs**.
 
 **Your next chapter looks good on you.** Plum closing band with **Join the build queue**. Finish with the approved shared white footer unchanged.
 

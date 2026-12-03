@@ -81,7 +81,7 @@ describe('POST /api/prelaunch/payment-gates/checkout', () => {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          gateType: 'start_work_fee',
+          gateType: 'launch_fee',
           intakeId: 'intake-1',
           waitlistId: 'waitlist-1',
         }),
@@ -93,10 +93,10 @@ describe('POST /api/prelaunch/payment-gates/checkout', () => {
       code: 'PAYMENT_GATE_PRICE_NOT_CONFIGURED',
       error:
         'The Stripe price for this payment gate is not configured yet.',
-      gateType: 'start_work_fee',
+      gateType: 'launch_fee',
       metadata: {
         platform: 'sparkle_suite',
-        payment_gate: 'start_work_fee',
+        payment_gate: 'launch_fee',
         sparkle_suite_payment_gate: 'true',
         intake_submission_id: 'intake-1',
         waitlist_id: 'waitlist-1',
@@ -128,8 +128,10 @@ describe('POST /api/prelaunch/payment-gates/checkout', () => {
     })
   })
 
-  it('parks start-work checkout after price config until final review enables it', async () => {
+  it('retires start-work checkout even with the old prices and flag configured', async () => {
     process.env.STRIPE_PRICE_START_WORK_FEE = 'price_start_123'
+    process.env.STRIPE_PRICE_BUILD_FEE = 'price_old_build'
+    process.env.SPARKLE_PRELAUNCH_PAYMENT_GATE_CHECKOUT_ENABLED = 'true'
     getAuthenticatedOperatorMock.mockResolvedValueOnce({
       repId: 'operator-rep-1',
       rep: { email: 'louis@neonrabbit.net' },
@@ -147,20 +149,10 @@ describe('POST /api/prelaunch/payment-gates/checkout', () => {
       }),
     )
 
-    expect(response.status).toBe(403)
+    expect(response.status).toBe(410)
     await expect(response.json()).resolves.toEqual({
-      code: 'PAYMENT_GATE_CHECKOUT_NOT_ENABLED',
-      error:
-        'Payment gate checkout requires SPARKLE_PRELAUNCH_PAYMENT_GATE_CHECKOUT_ENABLED=true after final Stripe price review.',
-      gateType: 'start_work_fee',
-      metadata: {
-        platform: 'sparkle_suite',
-        payment_gate: 'start_work_fee',
-        sparkle_suite_payment_gate: 'true',
-        intake_submission_id: 'intake-1',
-        waitlist_id: 'waitlist-1',
-        operator_rep_id: 'operator-rep-1',
-      },
+      code: 'START_WORK_FEE_RETIRED',
+      error: 'Use a $49.99 monthly payment link for the first month.',
     })
     expect(checkoutCreateMock).not.toHaveBeenCalled()
     expect(sendPrelaunchEmailMock).not.toHaveBeenCalled()
@@ -207,7 +199,7 @@ describe('POST /api/prelaunch/payment-gates/checkout', () => {
   })
 
   it('creates a Stripe test checkout and emails the customer when a price ID is configured', async () => {
-    process.env.STRIPE_PRICE_START_WORK_FEE = 'price_start_123'
+    process.env.STRIPE_PRICE_LAUNCH_FEE = 'price_launch_123'
     process.env.SPARKLE_PRELAUNCH_PAYMENT_GATE_CHECKOUT_ENABLED = 'true'
     getAuthenticatedOperatorMock.mockResolvedValueOnce({
       repId: 'operator-rep-1',
@@ -242,7 +234,7 @@ describe('POST /api/prelaunch/payment-gates/checkout', () => {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          gateType: 'start_work_fee',
+          gateType: 'launch_fee',
           launchBuildId: 'build-1',
         }),
       }),
@@ -251,13 +243,13 @@ describe('POST /api/prelaunch/payment-gates/checkout', () => {
     expect(checkoutCreateMock).toHaveBeenCalledWith({
       mode: 'payment',
       customer_email: 'customer@example.com',
-      line_items: [{ price: 'price_start_123', quantity: 1 }],
+      line_items: [{ price: 'price_launch_123', quantity: 1 }],
       success_url:
         'http://localhost/prelaunch/payment/success?session_id={CHECKOUT_SESSION_ID}',
       cancel_url: 'http://localhost/prelaunch/payment/cancelled',
       metadata: expect.objectContaining({
         sparkle_suite_payment_gate: 'true',
-        payment_gate: 'start_work_fee',
+        payment_gate: 'launch_fee',
         launch_build_id: 'build-1',
         waitlist_id: 'waitlist-1',
         lead_email: 'customer@example.com',
@@ -265,7 +257,7 @@ describe('POST /api/prelaunch/payment-gates/checkout', () => {
     })
     expect(paymentGateInsertMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        gate_type: 'start_work_fee',
+        gate_type: 'launch_fee',
         status: 'checkout_created',
         launch_build_id: 'build-1',
         stripe_checkout_session_id: 'cs_test_123',

@@ -4,10 +4,9 @@ import { PRELAUNCH_WAITLIST_OWNER_ALERT_EMAIL } from '@/lib/prelaunch/waitlist-o
 import { getResendConfig, isResendEnabled } from '@/lib/resend/config'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getStripe } from '@/lib/stripe/client'
-import { getAppUrl, getSparkleSuitePriceIds, getStripeConfig } from '@/lib/stripe/config'
-import { resolveSparkleSuitePriceIds } from '@/lib/stripe/sparkle-suite-price-resolution'
+import { getAppUrl, getSparkleSuitePriceIds } from '@/lib/stripe/config'
 import {
-  FOUNDER_RATE_MONTHS,
+  buildSparkleSuiteCheckoutPricing,
   type SparkleSuitePriceIds,
   type SparkleSuitePricingTier,
 } from '@/lib/stripe/sparkle-suite-pricing'
@@ -29,6 +28,7 @@ const PERMANENT_ATTENTION_REASONS = new Set([
   'missing_monthly_price',
   'setup_fee_present',
   'missing_setup_fee',
+  'unexpected_checkout_items',
 ])
 
 export class PaymentLinkError extends Error {
@@ -48,6 +48,7 @@ export interface OperatorPaymentLinkView {
   leadEmail: string | null
   status: PaymentLinkStatus
   buildFeeWaived: boolean
+  historicalPricing: boolean
   pricingTier: SparkleSuitePricingTier | null
   expiresAt: string | null
   repId: string | null
@@ -57,11 +58,6 @@ export interface OperatorPaymentLinkView {
   welcomeEmailStatus: 'not_queued' | 'draft'
   attentionReason: string | null
   returningRep: boolean
-}
-
-export interface PaymentLinkCheckoutLine {
-  price: string
-  quantity: 1
 }
 
 interface PaymentLinkRow {
@@ -90,50 +86,33 @@ interface PaymentLinkRow {
 
 export function buildPaymentLinkCheckoutParams({
   paymentLinkId,
-  tier,
-  founderSequence,
-  waiveSetupFee,
   priceIds,
   origin,
   now = new Date(),
 }: {
   paymentLinkId: string
-  tier: SparkleSuitePricingTier
-  founderSequence: number | null
-  waiveSetupFee: boolean
   priceIds: SparkleSuitePriceIds
   origin: string
   now?: Date
 }) {
-  const monthlyPriceId =
-    tier === 'founder' ? priceIds.founderMonthly : priceIds.standardMonthly
-  if (!monthlyPriceId || (!waiveSetupFee && !priceIds.buildFee)) {
+  const pricing = buildSparkleSuiteCheckoutPricing(priceIds)
+  if (!pricing.ok) {
     throw new Error('Sparkle Suite checkout prices are not configured.')
   }
 
-  const lineItems: PaymentLinkCheckoutLine[] = waiveSetupFee
-    ? [{ price: monthlyPriceId, quantity: 1 }]
-    : [
-        { price: priceIds.buildFee as string, quantity: 1 },
-        { price: monthlyPriceId, quantity: 1 },
-      ]
   const metadata = {
+    ...pricing.metadata,
     sparkle_suite_payment_first: 'true',
     payment_link_id: paymentLinkId,
-    pricing_tier: tier,
-    founder_sequence: founderSequence ? String(founderSequence) : '',
-    founder_rate_months: tier === 'founder' ? String(FOUNDER_RATE_MONTHS) : '',
-    build_fee_waived: waiveSetupFee ? 'true' : 'false',
-    build_fee_charged: waiveSetupFee ? 'false' : 'true',
-    build_fee_price_id: waiveSetupFee ? '' : (priceIds.buildFee as string),
-    monthly_price_id: monthlyPriceId,
+    monthly_only: 'true',
+    build_fee_waived: 'true',
     plan_type: 'monthly',
   }
 
   return {
     mode: 'subscription' as const,
     payment_method_types: [...(['card'] as const)],
-    line_items: lineItems,
+    line_items: pricing.lineItems,
     expires_at: Math.floor(now.getTime() / 1000) + PAYMENT_LINK_MAX_EXPIRY_SECONDS,
     success_url: `${origin}/payment/received?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/payment/cancelled`,
@@ -143,31 +122,25 @@ export function buildPaymentLinkCheckoutParams({
   }
 }
 
+const PAYMENT_LINK_CHARGE =
+  'This payment is the first month at $49.99 and starts the monthly plan. There is no setup fee, and the price stays $49.99 a month.'
+
 export function paymentLinkEmailDraft({
   checkoutUrl,
-  waiveSetupFee,
-  tier,
   expiresAt,
 }: {
   checkoutUrl: string
-  waiveSetupFee: boolean
-  tier: SparkleSuitePricingTier
   expiresAt: string
 }) {
-  const charge = waiveSetupFee
-    ? 'This payment covers the first month and starts the monthly plan. The setup fee is waived on this link.'
-    : 'This payment covers the setup fee and the first month, and it starts the monthly plan.'
-  const pricing = tier === 'founder' ? 'Founder pricing.' : 'Standard pricing.'
   return [
     'Hello,',
     '',
-    'We are sending this Sparkle Suite payment link.',
+    'Here is your Sparkle Suite payment link.',
     '',
     checkoutUrl,
     '',
-    pricing,
-    charge,
-    'Enter the email at checkout. The account is created after the payment goes through.',
+    PAYMENT_LINK_CHARGE,
+    'Enter your email at checkout. Your account is created after your payment goes through.',
     `This link expires ${expiresAt}.`,
     '',
     'Sparkle Suite',
@@ -218,7 +191,8 @@ const PAYMENT_LINK_ATTENTION_TEXT: Record<string, string> = {
   trial_present: 'This subscription includes a trial, so the account was not created.',
   missing_monthly_price: 'The Checkout is missing the monthly price.',
   setup_fee_present: 'The setup fee was waived, but the Checkout still charged it.',
-  missing_setup_fee: 'The Checkout is missing the setup fee.',
+  missing_setup_fee: 'The historical Checkout is missing its recorded setup fee.',
+  unexpected_checkout_items: 'The Checkout must contain only one monthly item.',
   fulfillment_error: 'The account could not be created from this payment.',
 }
 
@@ -321,6 +295,8 @@ export function verifyPaidSubscriptionCheckout({
   monthlyPriceId,
   buildFeePriceId,
   buildFeeWaived,
+  singleMonthlyItem = false,
+  monthlyQuantity = 1,
 }: {
   mode: string | null
   paymentStatus: string | null
@@ -330,17 +306,22 @@ export function verifyPaidSubscriptionCheckout({
   monthlyPriceId: string
   buildFeePriceId: string
   buildFeeWaived: boolean
+  singleMonthlyItem?: boolean
+  monthlyQuantity?: number | null
 }) {
   if (mode !== 'subscription') return { ok: false as const, reason: 'not_subscription' }
   if (paymentStatus !== 'paid') return { ok: false as const, reason: 'not_paid' }
   if (trialEnd) return { ok: false as const, reason: 'trial_present' }
   if (subscriptionStatus !== 'active') return { ok: false as const, reason: 'subscription_not_active' }
-  if (!linePriceIds.includes(monthlyPriceId)) {
+  if (!monthlyPriceId || !linePriceIds.includes(monthlyPriceId)) {
     return { ok: false as const, reason: 'missing_monthly_price' }
   }
   const hasSetupFee = Boolean(buildFeePriceId) && linePriceIds.includes(buildFeePriceId)
   if (buildFeeWaived && hasSetupFee) return { ok: false as const, reason: 'setup_fee_present' }
   if (!buildFeeWaived && !hasSetupFee) return { ok: false as const, reason: 'missing_setup_fee' }
+  if (singleMonthlyItem && (linePriceIds.length !== 1 || monthlyQuantity !== 1)) {
+    return { ok: false as const, reason: 'unexpected_checkout_items' }
+  }
   return { ok: true as const }
 }
 
@@ -352,6 +333,10 @@ function mapPaymentLink(row: PaymentLinkRow, checkoutUrl: string | null = null):
     leadEmail: row.lead_email,
     status: row.status,
     buildFeeWaived: row.build_fee_waived,
+    historicalPricing:
+      Boolean(row.build_fee_price_id) ||
+      row.pricing_tier === 'founder' ||
+      /^(Founder|Standard) pricing\.$/m.test(row.payment_email_draft ?? ''),
     pricingTier: row.pricing_tier,
     expiresAt: row.expires_at,
     repId: row.rep_id,
@@ -380,34 +365,6 @@ function formatExpiry(expiresAt: string) {
 
 function escapeIlikeExact(value: string) {
   return value.replace(/[\\%_]/g, (char) => `\\${char}`)
-}
-
-async function listSparkleSuitePrices(
-  stripe: ReturnType<typeof getStripe>,
-  lookupKeys: string[],
-) {
-  const listed = await stripe.prices.list({
-    lookup_keys: lookupKeys,
-    active: true,
-    limit: 10,
-  })
-  return listed.data
-}
-
-async function resolvePaymentLinkPriceIds({
-  stripe,
-  secretKey,
-  priceIds,
-}: {
-  stripe: ReturnType<typeof getStripe>
-  secretKey?: string | null
-  priceIds?: SparkleSuitePriceIds
-}) {
-  return resolveSparkleSuitePriceIds({
-    envPriceIds: priceIds ?? getSparkleSuitePriceIds(),
-    secretKey: secretKey ?? getStripeConfig()?.STRIPE_SECRET_KEY,
-    listPrices: (lookupKeys) => listSparkleSuitePrices(stripe, lookupKeys),
-  })
 }
 
 export async function sendPaymentLinkAttentionAlert(input: {
@@ -471,39 +428,23 @@ export async function loadOperatorPaymentLinks() {
   }
 }
 
-async function discardUnissuedLink(admin: AdminClient, paymentLinkId: string) {
-  await admin.from('sparkle_suite_payment_links').delete().eq('id', paymentLinkId)
-}
-
 export async function createOperatorPaymentLink({
   operatorRepId,
-  pricingTier,
-  waiveSetupFee,
   origin,
   now = new Date(),
   admin = createAdminClient(),
   stripe = getStripe(),
   priceIds = getSparkleSuitePriceIds(),
-  secretKey,
 }: {
   operatorRepId: string
-  pricingTier: SparkleSuitePricingTier
-  waiveSetupFee: boolean
   origin?: string
   now?: Date
   admin?: AdminClient
   stripe?: ReturnType<typeof getStripe>
   priceIds?: SparkleSuitePriceIds
-  secretKey?: string | null
 }) {
-  if (pricingTier !== 'founder' && pricingTier !== 'standard') {
-    throw new PaymentLinkError('Choose founder or standard pricing.')
-  }
-
-  const resolvedPriceIds = await resolvePaymentLinkPriceIds({ stripe, secretKey, priceIds })
-  const monthlyPriceId =
-    pricingTier === 'founder' ? resolvedPriceIds.founderMonthly : resolvedPriceIds.standardMonthly
-  if (!monthlyPriceId || (!waiveSetupFee && !resolvedPriceIds.buildFee)) {
+  const monthlyPriceId = priceIds.founderMonthly
+  if (!monthlyPriceId) {
     throw new PaymentLinkError('Sparkle Suite checkout prices are not configured.', 503)
   }
 
@@ -512,7 +453,9 @@ export async function createOperatorPaymentLink({
     .insert({
       operator_rep_id: operatorRepId,
       status: 'open',
-      build_fee_waived: waiveSetupFee,
+      build_fee_waived: true,
+      pricing_tier: 'standard',
+      monthly_price_id: monthlyPriceId,
       welcome_email_status: 'not_queued',
     })
     .select('*')
@@ -520,35 +463,10 @@ export async function createOperatorPaymentLink({
   if (insertError) throw insertError
   const link = inserted as PaymentLinkRow
 
-  const { data: pricingData, error: pricingError } = await admin.rpc(
-    'assign_sparkle_suite_payment_link_pricing',
-    { p_payment_link_id: link.id, p_pricing_tier: pricingTier },
-  )
-  if (pricingError) {
-    await discardUnissuedLink(admin, link.id)
-    if (/not open for another link/i.test(pricingError.message ?? '')) {
-      throw new PaymentLinkError(
-        'Founder pricing is not open for another link right now.',
-        409,
-      )
-    }
-    throw pricingError
-  }
-  const pricingRow = (Array.isArray(pricingData) ? pricingData[0] : pricingData) as
-    | { pricing_tier?: string; founder_sequence?: number | null }
-    | undefined
-  const tier: SparkleSuitePricingTier = pricingRow?.pricing_tier === 'founder' ? 'founder' : 'standard'
-  const founderSequence =
-    tier === 'founder' && typeof pricingRow?.founder_sequence === 'number'
-      ? pricingRow.founder_sequence
-      : null
   const checkoutOrigin = origin ?? getAppUrl()
   const params = buildPaymentLinkCheckoutParams({
     paymentLinkId: link.id,
-    tier,
-    founderSequence,
-    waiveSetupFee,
-    priceIds: resolvedPriceIds,
+    priceIds,
     origin: checkoutOrigin,
     now,
   })
@@ -557,9 +475,6 @@ export async function createOperatorPaymentLink({
   try {
     session = await stripe.checkout.sessions.create(params)
   } catch (error) {
-    await admin.rpc('release_sparkle_suite_payment_link_pricing', {
-      p_payment_link_id: link.id,
-    })
     await admin
       .from('sparkle_suite_payment_links')
       .update({
@@ -575,9 +490,6 @@ export async function createOperatorPaymentLink({
   }
   if (!session.url) {
     await stripe.checkout.sessions.expire(session.id).catch(() => undefined)
-    await admin.rpc('release_sparkle_suite_payment_link_pricing', {
-      p_payment_link_id: link.id,
-    })
     await admin
       .from('sparkle_suite_payment_links')
       .update({
@@ -595,17 +507,11 @@ export async function createOperatorPaymentLink({
   const expiresAtIso = new Date(params.expires_at * 1000).toISOString()
   const draft = paymentLinkEmailDraft({
     checkoutUrl: session.url,
-    waiveSetupFee,
-    tier,
     expiresAt: formatExpiry(expiresAtIso),
   })
   const { data: saved, error: saveError } = await admin
     .from('sparkle_suite_payment_links')
     .update({
-      pricing_tier: tier,
-      founder_sequence: founderSequence,
-      monthly_price_id: params.metadata.monthly_price_id,
-      build_fee_price_id: waiveSetupFee ? null : resolvedPriceIds.buildFee,
       stripe_checkout_session_id: session.id,
       expires_at: expiresAtIso,
       payment_email_draft: draft,
@@ -616,9 +522,6 @@ export async function createOperatorPaymentLink({
     .single()
   if (saveError) {
     await stripe.checkout.sessions.expire(session.id).catch(() => undefined)
-    await admin.rpc('release_sparkle_suite_payment_link_pricing', {
-      p_payment_link_id: link.id,
-    })
     throw saveError
   }
   return mapPaymentLink(saved as PaymentLinkRow, session.url)
@@ -632,7 +535,6 @@ export async function resendOperatorPaymentLink({
   admin = createAdminClient(),
   stripe = getStripe(),
   priceIds = getSparkleSuitePriceIds(),
-  secretKey,
 }: {
   paymentLinkId: string
   operatorRepId: string
@@ -641,8 +543,11 @@ export async function resendOperatorPaymentLink({
   admin?: AdminClient
   stripe?: ReturnType<typeof getStripe>
   priceIds?: SparkleSuitePriceIds
-  secretKey?: string | null
 }) {
+  if (!priceIds.founderMonthly) {
+    throw new PaymentLinkError('Sparkle Suite checkout prices are not configured.', 503)
+  }
+
   const { data: openLink, error } = await admin
     .from('sparkle_suite_payment_links')
     .select('*')
@@ -656,11 +561,18 @@ export async function resendOperatorPaymentLink({
   if (row.pricing_tier !== 'founder' && row.pricing_tier !== 'standard') {
     throw new PaymentLinkError('That payment link has no pricing tier.')
   }
-  await admin.rpc('release_sparkle_suite_payment_link_pricing', {
-    p_payment_link_id: row.id,
-  })
   if (row.stripe_checkout_session_id) {
-    await stripe.checkout.sessions.expire(row.stripe_checkout_session_id).catch(() => undefined)
+    try {
+      await stripe.checkout.sessions.expire(row.stripe_checkout_session_id)
+    } catch (error) {
+      const session = await stripe.checkout.sessions.retrieve(row.stripe_checkout_session_id)
+      if (session.status !== 'expired') throw error
+    }
+  }
+  if (row.pricing_tier === 'founder') {
+    await admin.rpc('release_sparkle_suite_payment_link_pricing', {
+      p_payment_link_id: row.id,
+    })
   }
   const { error: expireError } = await admin
     .from('sparkle_suite_payment_links')
@@ -676,14 +588,11 @@ export async function resendOperatorPaymentLink({
   if (expireError) throw expireError
   return createOperatorPaymentLink({
     operatorRepId,
-    pricingTier: row.pricing_tier,
-    waiveSetupFee: row.build_fee_waived,
     origin,
     now,
     admin,
     stripe,
     priceIds,
-    secretKey,
   })
 }
 
@@ -760,8 +669,7 @@ function linePriceIds(session: {
   line_items?: { data?: Array<{ price?: { id?: string } | string | null }> } | null
 }) {
   return (session.line_items?.data ?? [])
-    .map((item) => (typeof item.price === 'string' ? item.price : item.price?.id))
-    .filter((id): id is string => Boolean(id))
+    .map((item) => (typeof item.price === 'string' ? item.price : item.price?.id ?? ''))
 }
 
 function isLiveSubscriptionStatus(status: string | null | undefined) {
@@ -1171,6 +1079,9 @@ export async function fulfillPaidPaymentLink({
       monthlyPriceId,
       buildFeePriceId,
       buildFeeWaived: link.build_fee_waived,
+      singleMonthlyItem: fullSession.metadata?.monthly_only === 'true' ||
+        Boolean(link.payment_email_draft?.includes(PAYMENT_LINK_CHARGE)),
+      monthlyQuantity: fullSession.line_items?.data[0]?.quantity,
     })
     if (!verification.ok) {
       await recordPaymentLinkAttention({
@@ -1208,18 +1119,6 @@ export async function fulfillPaidPaymentLink({
     const periodItem = subscription.items.data[0]
     const periodStart = periodItem?.current_period_start ?? subscription.start_date
     const periodEnd = periodItem?.current_period_end ?? subscription.billing_cycle_anchor
-    let scheduleId: string | null = null
-    if (link.pricing_tier === 'founder' && link.founder_sequence && monthlyPriceId) {
-      scheduleId = await ensureFounderStepUp({
-        stripe,
-        subscription,
-        repId: repId ?? null,
-        founderSequence: link.founder_sequence,
-        founderMonthlyPriceId: monthlyPriceId,
-        periodStart,
-      })
-    }
-
     const createdShell = !repId
     if (!repId) {
       const authUserId = await findOrCreateAuthUser(admin, identity.email)
@@ -1291,30 +1190,19 @@ export async function fulfillPaidPaymentLink({
         .eq('id', link.id)
       if (claimError) throw claimError
       link.rep_id = repId
-      if (scheduleId && link.pricing_tier === 'founder' && link.founder_sequence && monthlyPriceId) {
-        await ensureFounderStepUp({
-          stripe,
-          subscription,
-          repId,
-          founderSequence: link.founder_sequence,
-          founderMonthlyPriceId: monthlyPriceId,
-          periodStart,
-          scheduleId,
-        })
-      }
     }
     if (!repId) throw new Error('The paid checkout did not resolve a rep.')
     const { error: subscriptionError } = await admin.from('subscriptions').upsert(
       {
         rep_id: repId,
         stripe_subscription_id: subscription.id,
-        stripe_subscription_schedule_id: scheduleId,
+        stripe_subscription_schedule_id: null,
         stripe_customer_id: customerId,
         plan_tier: 'monthly',
         pricing_tier: link.pricing_tier,
         founder_sequence: link.founder_sequence,
         build_fee_charged: !link.build_fee_waived,
-        founder_rate_months: link.pricing_tier === 'founder' ? FOUNDER_RATE_MONTHS : null,
+        founder_rate_months: null,
         build_fee_price_id: link.build_fee_waived ? null : buildFeePriceId,
         monthly_price_id: monthlyPriceId,
         status: 'active',
@@ -1480,64 +1368,6 @@ async function findOrCreateAuthUser(admin: AdminClient, email: string) {
   if (error) throw error
   if (!data.user?.id) throw new Error('Auth user was not created.')
   return data.user.id
-}
-
-async function ensureFounderStepUp({
-  stripe,
-  subscription,
-  repId,
-  founderSequence,
-  founderMonthlyPriceId,
-  periodStart,
-  scheduleId,
-}: {
-  stripe: ReturnType<typeof getStripe>
-  subscription: Awaited<ReturnType<ReturnType<typeof getStripe>['subscriptions']['retrieve']>>
-  repId: string | null
-  founderSequence: number
-  founderMonthlyPriceId: string
-  periodStart: number
-  scheduleId?: string | null
-}) {
-  const priceIds = await resolveSparkleSuitePriceIds({
-    secretKey: getStripeConfig()?.STRIPE_SECRET_KEY,
-    listPrices: (lookupKeys) => listSparkleSuitePrices(stripe, lookupKeys),
-  })
-  const standardMonthlyPriceId = priceIds.standardMonthly
-  if (!standardMonthlyPriceId) {
-    throw new Error('The standard monthly price could not be resolved.')
-  }
-  const metadata = {
-    ...(repId ? { rep_id: repId } : {}),
-    pricing_tier: 'founder',
-    founder_sequence: String(founderSequence),
-    founder_rate_months: String(FOUNDER_RATE_MONTHS),
-  }
-  const existingScheduleId =
-    scheduleId ||
-    (typeof subscription.schedule === 'string' ? subscription.schedule : subscription.schedule?.id)
-  // Stripe rejects metadata on the same call as from_subscription.
-  const schedule = existingScheduleId
-    ? await stripe.subscriptionSchedules.retrieve(existingScheduleId)
-    : await stripe.subscriptionSchedules.create({ from_subscription: subscription.id })
-  const phaseStart = schedule.current_phase?.start_date ?? periodStart
-  await stripe.subscriptionSchedules.update(schedule.id, {
-    end_behavior: 'release',
-    metadata,
-    phases: [
-      {
-        start_date: phaseStart,
-        duration: { interval: 'month', interval_count: FOUNDER_RATE_MONTHS },
-        items: [{ price: founderMonthlyPriceId, quantity: 1 }],
-        metadata,
-      },
-      {
-        items: [{ price: standardMonthlyPriceId, quantity: 1 }],
-        metadata: { ...metadata, pricing_tier: 'standard', founder_step_up_from: 'founder' },
-      },
-    ],
-  })
-  return schedule.id
 }
 
 export async function expirePaymentLinkFromSession({

@@ -37,11 +37,7 @@ export const sparkleSuiteFaqGroups = [
     questions: [
       {
         id: 'build-queue', question: 'What happens when I join the build queue?',
-        paragraphs: [["Join the build queue and I'll email you to book a quick 30-minute call. Your build starts once your first month and setup fee are paid."], ['No payment when you join the queue.']],
-      },
-      {
-        id: 'founder-reservation', question: 'Does joining reserve founder pricing?',
-        paragraphs: [['No. Joining the build queue does not reserve founder pricing. It is available to reps who meet with Louis and agree to move forward, while spots last.']],
+        paragraphs: [["Join the build queue and I'll email you to book a quick 30-minute call. Your build starts once your first month is paid."], ['No payment when you join the queue.']],
       },
       {
         id: 'who-builds', question: 'Who builds my site, and how long does it take?',
@@ -53,16 +49,12 @@ export const sparkleSuiteFaqGroups = [
     id: 'pricing', label: 'Pricing', title: 'Pricing and setup',
     questions: [
       {
-        id: 'founder-rate', question: 'What does founder pricing include?',
-        paragraphs: [['Founder pricing is $49.99 a month for your first 12 paid months, then $74.99 a month, plus a one-time $49.99 setup fee. Your first month and setup fee total $99.98.'], ['The founder offer is for a limited number of founding reps. Founder pricing is available to reps who move forward after our call, while spots last. Joining the queue does not reserve it.']],
-      },
-      {
-        id: 'cost', question: 'What is the standard price?',
-        paragraphs: [['The standard price is $74.99 a month, plus a one-time $49.99 setup fee. The first month and setup fee total $124.98.']],
+        id: 'cost', question: 'How much does Sparkle Suite cost?',
+        paragraphs: [['Sparkle Suite is $49.99 a month. There is no setup fee, and the price does not go up later. Your first month is $49.99 and is paid before your build begins. Tax is not included.']],
       },
       {
         id: 'when-you-pay', question: 'When do I pay?',
-        paragraphs: [['There is no payment when you join the build queue. After our call, if we both agree to move forward, your build starts once your first month and setup fee are paid.']],
+        paragraphs: [['There is no payment when you join the build queue. You pay after our call if you decide to move forward. Your build starts once your first month is paid.']],
       },
     ],
   },

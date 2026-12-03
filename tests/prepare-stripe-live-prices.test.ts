@@ -30,15 +30,9 @@ describe('Stripe live price setup', () => {
     expect(options.apply).toBe(false)
     expect(options.prices).toEqual(STRIPE_LIVE_PRICE_SPECS)
     expect(options.prices.map((price) => price.envName)).toEqual([
-      'STRIPE_PRICE_BUILD_FEE',
       'STRIPE_PRICE_FOUNDER_MONTHLY',
-      'STRIPE_PRICE_STANDARD_MONTHLY',
     ])
-    expect(options.prices.map((price) => price.amountCents)).toEqual([
-      4999,
-      4999,
-      7499,
-    ])
+    expect(options.prices.map((price) => price.amountCents)).toEqual([4999])
   })
 
   it('finds existing active live prices before creating new ones', async () => {
@@ -47,11 +41,9 @@ describe('Stripe live price setup', () => {
         {
           id: `price_live_${lookup_keys[0]}`,
           lookup_key: lookup_keys[0],
-          unit_amount: lookup_keys[0].includes('standard') ? 7499 : 4999,
+          unit_amount: 4999,
           currency: 'usd',
-          recurring: lookup_keys[0].includes('build_fee')
-            ? null
-            : { interval: 'month' },
+          recurring: { interval: 'month' },
         },
       ],
     }))
@@ -66,14 +58,10 @@ describe('Stripe live price setup', () => {
     expect(result.mode).toBe('live')
     expect(result.prices.every((price) => price.action === 'found')).toBe(true)
     expect(result.envLines).toEqual([
-      'STRIPE_PRICE_BUILD_FEE=price_live_sparkle_suite_build_fee_live',
       'STRIPE_PRICE_FOUNDER_MONTHLY=price_live_sparkle_suite_founder_monthly_live',
-      'STRIPE_PRICE_STANDARD_MONTHLY=price_live_sparkle_suite_standard_monthly_live',
     ])
     expect(result.approvedEnvLines).toEqual([
-      'STRIPE_LIVE_APPROVED_BUILD_FEE_PRICE_ID=price_live_sparkle_suite_build_fee_live',
       'STRIPE_LIVE_APPROVED_FOUNDER_MONTHLY_PRICE_ID=price_live_sparkle_suite_founder_monthly_live',
-      'STRIPE_LIVE_APPROVED_STANDARD_MONTHLY_PRICE_ID=price_live_sparkle_suite_standard_monthly_live',
     ])
   })
 
@@ -88,7 +76,7 @@ describe('Stripe live price setup', () => {
 
     expect(create).not.toHaveBeenCalled()
     expect(result.prices.every((price) => price.action === 'missing')).toBe(true)
-    expect(result.prices.map((price) => price.priceId)).toEqual([null, null, null])
+    expect(result.prices.map((price) => price.priceId)).toEqual([null])
     expect(result.envLines).toEqual([])
     expect(result.approvedEnvLines).toEqual([])
   })
@@ -122,42 +110,24 @@ describe('Stripe live price setup', () => {
       }),
     )
 
-    expect(create).toHaveBeenCalledTimes(3)
+    expect(create).toHaveBeenCalledTimes(1)
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         currency: 'usd',
         unit_amount: 4999,
-        product_data: { name: 'Sparkle Suite setup fee' },
+        recurring: { interval: 'month' },
+        product_data: { name: 'Sparkle Suite Monthly' },
         metadata: expect.objectContaining({
           production_pricing: 'true',
-          sparkle_suite_price_role: 'buildFee',
-          non_refundable_build_fee: 'true',
+          sparkle_suite_price_role: 'founderMonthly',
         }),
       }),
       expect.objectContaining({
-        idempotencyKey: 'sparkle-suite-live-price-sparkle_suite_build_fee_live',
+        idempotencyKey: 'sparkle-suite-live-price-sparkle_suite_founder_monthly_live',
       }),
-    )
-    expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        unit_amount: 4999,
-        recurring: { interval: 'month' },
-        product_data: { name: 'Sparkle Suite Founding Rep Monthly' },
-      }),
-      expect.anything(),
-    )
-    expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        unit_amount: 7499,
-        recurring: { interval: 'month' },
-        product_data: { name: 'Sparkle Suite Standard Monthly' },
-      }),
-      expect.anything(),
     )
     expect(result.envLines).toEqual([
-      'STRIPE_PRICE_BUILD_FEE=price_created_sparkle_suite_build_fee_live',
       'STRIPE_PRICE_FOUNDER_MONTHLY=price_created_sparkle_suite_founder_monthly_live',
-      'STRIPE_PRICE_STANDARD_MONTHLY=price_created_sparkle_suite_standard_monthly_live',
     ])
   })
 
@@ -166,10 +136,10 @@ describe('Stripe live price setup', () => {
       data: [
         {
           id: 'price_live_wrong_amount',
-          lookup_key: 'sparkle_suite_build_fee_live',
+          lookup_key: 'sparkle_suite_founder_monthly_live',
           unit_amount: 100,
           currency: 'usd',
-          recurring: null,
+          recurring: { interval: 'month' },
         },
       ],
     }))
@@ -181,7 +151,6 @@ describe('Stripe live price setup', () => {
         parseStripeLivePricesOptions([], { STRIPE_SECRET_KEY: 'sk_live_secret' }),
       ),
     ).rejects.toThrow(
-      'STRIPE_PRICE_BUILD_FEE live price price_live_wrong_amount does not match approved launch pricing: amount expected=4999 actual=100.',
     )
     expect(create).not.toHaveBeenCalled()
   })

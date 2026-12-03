@@ -14,93 +14,24 @@ describe('Sparkle Suite checkout pricing', () => {
     standardMonthly: 'price_standard_monthly',
   }
 
-  it('itemizes the build fee and founder monthly price for the first paid start', () => {
-    const pricing = buildSparkleSuiteCheckoutPricing({
-      paidSubscriptionStarts: 0,
-      priceIds,
-    })
-
-    expect(pricing).toEqual({
+  it('uses exactly one monthly item even when retired prices are supplied', () => {
+    expect(buildSparkleSuiteCheckoutPricing(priceIds)).toEqual({
       ok: true,
-      tier: 'founder',
-      founderSequence: 1,
-      lineItems: [
-        { price: 'price_build_fee', quantity: 1 },
-        { price: 'price_founder_monthly', quantity: 1 },
-      ],
-      metadata: {
-        pricing_tier: 'founder',
-        founder_sequence: '1',
-        build_fee_charged: 'true',
-        founder_rate_months: '12',
-        build_fee_price_id: 'price_build_fee',
-        monthly_price_id: 'price_founder_monthly',
-      },
-    })
-  })
-
-  it('keeps founder monthly pricing for the twentieth paid start', () => {
-    const pricing = buildSparkleSuiteCheckoutPricing({
-      paidSubscriptionStarts: 19,
-      priceIds,
-    })
-
-    expect(pricing).toEqual({
-      ok: true,
-      tier: 'founder',
-      founderSequence: 20,
-      lineItems: [
-        { price: 'price_build_fee', quantity: 1 },
-        { price: 'price_founder_monthly', quantity: 1 },
-      ],
-      metadata: {
-        pricing_tier: 'founder',
-        founder_sequence: '20',
-        build_fee_charged: 'true',
-        founder_rate_months: '12',
-        build_fee_price_id: 'price_build_fee',
-        monthly_price_id: 'price_founder_monthly',
-      },
-    })
-  })
-
-  it('uses standard monthly pricing starting with the twenty-first paid start', () => {
-    const pricing = buildSparkleSuiteCheckoutPricing({
-      paidSubscriptionStarts: 20,
-      priceIds,
-    })
-
-    expect(pricing).toEqual({
-      ok: true,
-      tier: 'standard',
-      founderSequence: null,
-      lineItems: [
-        { price: 'price_build_fee', quantity: 1 },
-        { price: 'price_standard_monthly', quantity: 1 },
-      ],
+      lineItems: [{ price: 'price_founder_monthly', quantity: 1 }],
       metadata: {
         pricing_tier: 'standard',
-        founder_sequence: '',
-        build_fee_charged: 'true',
-        founder_rate_months: '',
-        build_fee_price_id: 'price_build_fee',
-        monthly_price_id: 'price_standard_monthly',
+        build_fee_charged: 'false',
+        monthly_price_id: 'price_founder_monthly',
       },
     })
   })
 
-  it('reports the exact missing Stripe price env names needed for itemized checkout', () => {
-    expect(
-      getMissingSparkleSuitePriceEnv({
-        buildFee: undefined,
-        founderMonthly: undefined,
-        standardMonthly: undefined,
-      }),
-    ).toEqual([
-      'STRIPE_PRICE_BUILD_FEE',
-      'STRIPE_PRICE_FOUNDER_MONTHLY',
-      'STRIPE_PRICE_STANDARD_MONTHLY',
-    ])
+  it('requires only the monthly Stripe price ID', () => {
+    expect(getMissingSparkleSuitePriceEnv({ founderMonthly: 'price_monthly' })).toEqual([])
+    expect(buildSparkleSuiteCheckoutPricing({})).toEqual({
+      ok: false,
+      missingEnv: ['STRIPE_PRICE_FOUNDER_MONTHLY'],
+    })
   })
 
   it('builds a local-only Stripe test buyer checkout at Stripe minimum amount', () => {

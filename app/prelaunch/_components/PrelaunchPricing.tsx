@@ -1,9 +1,5 @@
 import { prelaunchContent } from '@/lib/prelaunch/content'
 
-type PricingPlan =
-  | typeof prelaunchContent.pricing.founder
-  | typeof prelaunchContent.pricing.standard
-
 export function PrelaunchPricing() {
   const { pricing } = prelaunchContent
 
@@ -21,13 +17,13 @@ export function PrelaunchPricing() {
             <p>{pricing.body}</p>
           </div>
           <div className="ss-pricing__grid">
-            <article className="ss-pricing-build">
-              <span>{pricing.buildFee.label}</span>
-              <strong>{pricing.buildFee.price}</strong>
-              <p>{pricing.buildFee.body}</p>
+            <article className="ss-pricing-card ss-pricing-card--standard">
+              <span className="ss-pricing-card__badge">{pricing.plan.badge}</span>
+              <h3>{pricing.plan.label}</h3>
+              <strong>{pricing.plan.price}</strong>
+              <p>{pricing.plan.term}</p>
+              <p>{pricing.plan.firstCheckout}</p>
             </article>
-            <PrelaunchPricingCard plan={pricing.founder} variant="founder" />
-            <PrelaunchPricingCard plan={pricing.standard} variant="standard" />
           </div>
           <div className="ss-pricing__bottom">
             <div>
@@ -53,24 +49,5 @@ export function PrelaunchPricing() {
         </div>
       </div>
     </section>
-  )
-}
-
-function PrelaunchPricingCard({
-  plan,
-  variant,
-}: {
-  plan: PricingPlan
-  variant: 'founder' | 'standard'
-}) {
-  return (
-    <article className={`ss-pricing-card ss-pricing-card--${variant}`}>
-      <span className="ss-pricing-card__badge">{plan.badge}</span>
-      <h3>{plan.label}</h3>
-      <strong>{plan.price}</strong>
-      <p>{plan.term}</p>
-      <p>{plan.firstCheckout}</p>
-      {'afterTerm' in plan ? <em>{plan.afterTerm}</em> : null}
-    </article>
   )
 }

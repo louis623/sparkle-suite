@@ -14,7 +14,7 @@ export function FaqAccordion() {
         <section aria-labelledby={`${group.id}-title`} className={styles.group} id={group.id} key={group.id}>
           <h2 id={`${group.id}-title`}>{group.title}</h2>
           {group.questions.map((item) => (
-            <details className={styles.item} id={item.id} key={item.id} open={item.id === 'build-queue' || item.id === 'founder-reservation'}>
+            <details className={styles.item} id={item.id} key={item.id} open={item.id === 'build-queue' || item.id === 'cost'}>
               <summary>{item.question}</summary>
               {item.paragraphs.map((paragraph, index) => (
                 <p key={`${item.id}-${index}`}>

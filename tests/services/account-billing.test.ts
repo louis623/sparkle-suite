@@ -166,10 +166,10 @@ describe('account billing service', () => {
       pricing: {
         tier: 'standard',
         founderSequence: null,
-        setupFeeCents: 4999,
-        monthlyAmountCents: 7499,
-        founderRateMonths: 12,
-        standardMonthlyAmountCents: 7499,
+        setupFeeCents: 0,
+        monthlyAmountCents: 4999,
+        founderRateMonths: null,
+        standardMonthlyAmountCents: 4999,
       },
       grandfatheredCheckout: null,
       canStartSubscription: true,
@@ -283,10 +283,10 @@ describe('account billing service', () => {
     expect(result.pricing).toEqual({
       tier: 'founder',
       founderSequence: 1,
-      setupFeeCents: 4999,
+      setupFeeCents: 0,
       monthlyAmountCents: 4999,
-      founderRateMonths: 12,
-      standardMonthlyAmountCents: 7499,
+      founderRateMonths: null,
+      standardMonthlyAmountCents: 4999,
     })
   })
 
@@ -600,10 +600,10 @@ describe('account billing service', () => {
     expect(result.pricing).toEqual({
       tier: 'founder',
       founderSequence: 2,
-      setupFeeCents: 4999,
+      setupFeeCents: 0,
       monthlyAmountCents: 4999,
-      founderRateMonths: 12,
-      standardMonthlyAmountCents: 7499,
+      founderRateMonths: null,
+      standardMonthlyAmountCents: 4999,
     })
   })
 

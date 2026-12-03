@@ -74,17 +74,12 @@ export const sparkleSuitePublicLandingContent = {
     heading: 'Time to level up.',
     body:
       'If you have been waiting for a sign to stop piecing it together, this is it.',
-    buildFee: {
-      label: 'Sparkle Suite setup fee',
-      price: '$49.99',
-      body: 'One-time and non-refundable, itemized separately at checkout.',
-    },
-    standard: {
-      label: 'Standard monthly',
-      badge: 'Current monthly rate',
-      price: '$74.99/month',
-      term: 'Monthly subscription from the start.',
-      firstCheckout: '$124.98 first checkout. Tax is not included in this price.',
+    plan: {
+      label: 'Sparkle Suite monthly',
+      badge: 'No setup fee',
+      price: '$49.99/month',
+      term: 'Monthly subscription. The price stays $49.99.',
+      firstCheckout: '$49.99 first checkout. Tax is not included in this price.',
     },
     included: [
       'Customer site',

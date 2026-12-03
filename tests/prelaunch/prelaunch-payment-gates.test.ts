@@ -15,12 +15,12 @@ describe('prelaunch payment gates', () => {
     expect(normalizePrelaunchPaymentGateType('sms_wallet')).toBeNull()
   })
 
-  it('maps payment gate types to optional Stripe price IDs without hardcoded amounts', () => {
+  it('suppresses the retired price and still resolves the launch price', () => {
     expect(
       getPrelaunchPaymentGatePriceId('start_work_fee', {
         STRIPE_PRICE_START_WORK_FEE: 'price_start_123',
       }),
-    ).toBe('price_start_123')
+    ).toBeNull()
     expect(
       getPrelaunchPaymentGatePriceId('launch_fee', {
         STRIPE_PRICE_LAUNCH_FEE: 'price_launch_123',

@@ -580,7 +580,6 @@ function PaymentLinkPanel({
       </p>
       <h2 className="mt-1 text-lg font-semibold text-slate-950">Create payment link</h2>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-        Pick founder or standard pricing, and whether to waive the setup fee.
         Checkout collects the email. The draft stays on this page. Nothing is
         emailed until the draft is copied and sent by hand.
       </p>
@@ -591,28 +590,11 @@ function PaymentLinkPanel({
       )}
       <form action="/api/control-center/intake/payment-link" className="mt-4" method="post">
         <input name="returnTo" type="hidden" value={`${basePath}#payment-link`} />
-        <fieldset className="grid gap-2 text-sm text-slate-800">
-          <legend className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-            Pricing
-          </legend>
-          <label className="flex min-h-10 items-center gap-2">
-            <input name="pricingTier" required type="radio" value="founder" />
-            Founder pricing
-          </label>
-          <label className="flex min-h-10 items-center gap-2">
-            <input name="pricingTier" required type="radio" value="standard" />
-            Standard pricing
-          </label>
-        </fieldset>
-        <label className="mt-3 flex min-h-10 items-center gap-2 text-sm font-semibold text-slate-700">
-          <input className="h-4 w-4 rounded border-slate-300" name="waiveSetupFee" type="checkbox" value="true" />
-          Waive setup fee
-        </label>
         <button
           className="mt-4 inline-flex min-h-10 items-center justify-center rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 shadow-sm"
           type="submit"
         >
-          Create payment link
+          Create $49.99 payment link
         </button>
       </form>
       <div className="mt-6 grid gap-4">
@@ -624,9 +606,7 @@ function PaymentLinkPanel({
               {link.status === 'duplicate' ? 'Payment matched an existing account' : null}
               {link.status === 'needs_attention' ? 'Needs attention' : null}
               {link.status === 'expired' ? 'Expired' : null}
-              {link.buildFeeWaived ? ' · setup fee waived' : ''}
-              {link.pricingTier === 'founder' ? ' · founder pricing' : ''}
-              {link.pricingTier === 'standard' ? ' · standard pricing' : ''}
+              {link.historicalPricing ? (link.buildFeeWaived ? ' · setup fee waived' : ' · setup fee included') : ''}
               {link.returningRep ? ' · returning rep' : ''}
               {link.leadEmail ? ` · ${link.leadEmail}` : ''}
               {link.status === 'paid' && link.repId ? ` · ${link.repId}` : ''}
@@ -1415,40 +1395,6 @@ export function PrelaunchIntakeReviewPageContent({
                     </form>
                   ))}
                 </div>
-                <form
-                  action="/api/prelaunch/payment-gates/checkout"
-                  className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3"
-                  method="post"
-                >
-                  <input
-                    name="launchBuildId"
-                    type="hidden"
-                    value={activeLaunchBuild.id}
-                  />
-                  <input name="gateType" type="hidden" value="start_work_fee" />
-                  <input
-                    name="returnTo"
-                    type="hidden"
-                    value={`${basePath}#launch-gates`}
-                  />
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-emerald-950">
-                        Send Stripe test checkout
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-emerald-800">
-                        Emails {activeLaunchBuild.leadEmail} a Stripe test-mode
-                        checkout link for the Start Work payment gate.
-                      </p>
-                    </div>
-                    <button
-                      className="inline-flex min-h-9 items-center justify-center rounded-md border border-emerald-300 bg-white px-3 text-xs font-semibold text-emerald-900 shadow-sm transition hover:border-emerald-400 hover:bg-emerald-100"
-                      type="submit"
-                    >
-                      Send checkout email
-                    </button>
-                  </div>
-                </form>
                 <form
                   action="/api/control-center/intake/agreement-document"
                   className="mt-4 rounded-md border border-slate-200 bg-white p-3"

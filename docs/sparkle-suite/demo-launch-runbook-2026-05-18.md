@@ -44,7 +44,7 @@ Run that batch only after:
 
 - `DEMO_REP_EMAIL` is set to the demo rep.
 - The current demo password is set locally as `DEMO_REP_PASSWORD`, or a temporary password has been intentionally rotated by the preview smoke helper.
-- `STRIPE_SECRET_KEY` is test mode and `STRIPE_PRICE_BUILD_FEE`, `STRIPE_PRICE_FOUNDER_MONTHLY`, and `STRIPE_PRICE_STANDARD_MONTHLY` are set to test prices.
+- Use a Stripe test key and set `STRIPE_PRICE_FOUNDER_MONTHLY` to the test-mode $49.99/month price.
 - `SIGNWELL_API_KEY`, `SIGNWELL_API_BASE_URL`, and `SIGNWELL_TEMPLATE_ID` are restored locally for sandbox/dry-run smoke.
 - The local app is running at `http://localhost:3000` with the same env.
 
@@ -134,7 +134,7 @@ Stop point:
 
 - If this fails, stop before provider checks. The demo account is seeded, but the local app login path is not ready.
 
-### 4. Stripe test itemized price setup
+### 4. Stripe monthly test price
 
 Command:
 
@@ -146,8 +146,8 @@ What it does:
 
 - Uses only `STRIPE_SECRET_KEY` from `.env.local` or the current shell.
 - Refuses to run unless `STRIPE_SECRET_KEY` starts with `sk_test_`.
-- Finds or creates three Stripe test prices: `Sparkle Suite build fee (test only)`, `Sparkle Suite Founding Rep Monthly (test only)`, and `Sparkle Suite Standard Monthly (test only)`.
-- Prints the exact `STRIPE_PRICE_BUILD_FEE=price_...`, `STRIPE_PRICE_FOUNDER_MONTHLY=price_...`, and `STRIPE_PRICE_STANDARD_MONTHLY=price_...` lines to set locally.
+- Finds or creates the $49.99/month Stripe test price.
+- Prints `STRIPE_PRICE_FOUNDER_MONTHLY=price_...` for local configuration.
 - Does not create a checkout session.
 - Does not charge a card.
 - Does not decide production pricing.
@@ -161,7 +161,7 @@ npm run stripe:demo-price -- --json
 Stop point:
 
 - If the command says the Stripe key mode is `live`, stop. Do not use live Stripe keys for demo price setup.
-- After it prints the three `STRIPE_PRICE_...` lines, put those values in the local shell or `.env.local`, then run the config smoke below.
+- After it prints the monthly price ID, set it in the local shell or `.env.local`, then run the config smoke.
 
 ### 5. Stripe test-mode config smoke
 
@@ -184,9 +184,7 @@ Required env:
 - `DEMO_REP_EMAIL`
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
-- `STRIPE_PRICE_BUILD_FEE`
 - `STRIPE_PRICE_FOUNDER_MONTHLY`
-- `STRIPE_PRICE_STANDARD_MONTHLY`
 - `NEXT_PUBLIC_APP_URL`
 
 Stop point:
@@ -196,10 +194,9 @@ Stop point:
 
 Vercel status:
 
-- Development and Preview previously had only `STRIPE_PRICE_MONTHLY=price_1TYTAZHRBK3pZpO2b6WQ8kUl`; replace that single-price setup with `STRIPE_PRICE_BUILD_FEE`, `STRIPE_PRICE_FOUNDER_MONTHLY`, and `STRIPE_PRICE_STANDARD_MONTHLY` before the next Stripe route smoke.
+- Configure `STRIPE_PRICE_FOUNDER_MONTHLY` with the correct $49.99/month price for each environment.
 - Most recently smoke-tested protected Preview `https://sparkle-suite-lxmbprga8-louis-2849s-projects.vercel.app` has passed authenticated CLI smoke for demo auth, Nic-Nac shell, Stripe test checkout, and Stripe test portal after a temporary demo password rotation.
 - The same preview has passed the opt-in aggregate launch category through `npm run smoke:launch:preview-protected`.
-- Production has itemized test-mode prices set for the build fee, founder monthly, and standard monthly checkout path. Live price creation was attempted with the approved helper on 2026-05-19 and stopped safely because Production currently reports Stripe key mode `test`.
 
 ### Stripe live preflight, no checkout
 
@@ -213,8 +210,8 @@ What it does:
 
 - Validates live Stripe launch config shape without calling Stripe and without creating a Checkout Session.
 - Requires `STRIPE_SECRET_KEY` mode `live`.
-- Requires `STRIPE_PRICE_BUILD_FEE`, `STRIPE_PRICE_FOUNDER_MONTHLY`, and `STRIPE_PRICE_STANDARD_MONTHLY` to match their corresponding approved live price ids.
-- Confirms checkout is itemized as the `Sparkle Suite build fee` plus monthly service price; founder checkouts schedule the standard monthly price after 12 paid months.
+- Requires `STRIPE_PRICE_FOUNDER_MONTHLY` to match `STRIPE_LIVE_APPROVED_FOUNDER_MONTHLY_PRICE_ID`.
+- The checkout contract is one $49.99/month line item. Fulfillment creates no subscription schedule.
 - Requires an approved live smoke path and approval timestamp.
 - Confirms `STRIPE_LIVE_SMOKE_CONFIRMED` is not set during preflight.
 - Reports only key mode, host, and present/missing status; it does not print Stripe secrets, webhook secrets, or price IDs.
@@ -224,20 +221,15 @@ Required env:
 - `DEMO_REP_EMAIL`
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
-- `STRIPE_PRICE_BUILD_FEE`
 - `STRIPE_PRICE_FOUNDER_MONTHLY`
-- `STRIPE_PRICE_STANDARD_MONTHLY`
 - `NEXT_PUBLIC_APP_URL`
-- `STRIPE_LIVE_APPROVED_BUILD_FEE_PRICE_ID`
 - `STRIPE_LIVE_APPROVED_FOUNDER_MONTHLY_PRICE_ID`
-- `STRIPE_LIVE_APPROVED_STANDARD_MONTHLY_PRICE_ID`
 - `STRIPE_LIVE_APPROVED_SMOKE_PATH`
 - `STRIPE_LIVE_APPROVED_AT`
 
 Latest result:
 
 - `npm run smoke:stripe:live-preflight` was attempted on 2026-05-18 and blocked before any checkout or charge because Production Stripe key mode was `test` and production monthly price/approved live price were missing.
-- Founder step-up scheduling was implemented on 2026-05-19 and covered by focused webhook tests; live readiness still depends on installing approved live Stripe prices and running the separately approved live preflight/smoke path.
 - `npm run stripe:live-prices -- --env-file .local\vercel-production.env --json` was attempted on 2026-05-19 and stopped safely because Production `STRIPE_SECRET_KEY` is still test mode. No live Stripe prices were created.
 
 Stop point:
@@ -275,7 +267,7 @@ What it does:
 Stop point:
 
 - If live keys are not installed, stop.
-- If an existing lookup-key price mismatches the approved $49.99 build fee, $49.99 founder monthly, or $74.99 standard monthly terms, stop and correct the Stripe dashboard before using the env lines.
+- If the lookup-key price differs from $49.99/month, resolve the mismatch before using the output.
 - Do not run the provider-write command until Louis approves the live Stripe key, price creation, exact amounts, and timestamp for this step.
 
 ### Stripe live webhook provider setup, no checkout
@@ -363,9 +355,7 @@ Command:
 
 ```powershell
 $env:NEXT_PUBLIC_APP_URL='http://localhost:3000'
-$env:STRIPE_PRICE_BUILD_FEE='price_test_build_fee'
-$env:STRIPE_PRICE_FOUNDER_MONTHLY='price_test_founder_monthly'
-$env:STRIPE_PRICE_STANDARD_MONTHLY='price_test_standard_monthly'
+$env:STRIPE_PRICE_FOUNDER_MONTHLY='price_test_monthly'
 npm run smoke:demo -- --category stripe_local_routes --json
 ```
 
@@ -388,9 +378,7 @@ Required env:
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
-- `STRIPE_PRICE_BUILD_FEE`
 - `STRIPE_PRICE_FOUNDER_MONTHLY`
-- `STRIPE_PRICE_STANDARD_MONTHLY`
 - Optional for protected Vercel previews: `VERCEL_PROTECTION_BYPASS`
 
 Stop point:

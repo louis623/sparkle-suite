@@ -151,29 +151,15 @@ export const prelaunchContent = {
     },
   ],
   pricing: {
-    eyebrow: 'Founder pricing',
-    heading: 'Get in at the start. Secure your founding rate.',
-    body:
-      'A limited number of founding reps get the same Sparkle Suite package at the founding monthly rate before standard pricing begins.',
-    buildFee: {
-      label: 'Sparkle Suite setup fee',
-      price: '$49.99',
-      body: 'One-time and non-refundable, itemized separately at checkout.',
-    },
-    founder: {
-      label: 'Founding rep monthly',
-      badge: 'A limited number of founding reps',
+    eyebrow: 'Pricing',
+    heading: 'Sparkle Suite monthly',
+    body: '$49.99/month. No setup fee. Your price stays $49.99 a month.',
+    plan: {
+      label: 'Sparkle Suite monthly',
+      badge: 'No setup fee',
       price: '$49.99/month',
-      term: 'Founder rate for the first 12 paid service months.',
-      firstCheckout: '$99.98 first checkout before taxes or Stripe-calculated extras.',
-      afterTerm: 'Then moves to the standard $74.99/month rate.',
-    },
-    standard: {
-      label: 'Standard monthly',
-      badge: 'Standard rate',
-      price: '$74.99/month',
-      term: 'Monthly subscription from the start.',
-      firstCheckout: '$124.98 first checkout before taxes or Stripe-calculated extras.',
+      term: 'Monthly subscription. The price stays $49.99.',
+      firstCheckout: 'First checkout $49.99 before taxes or Stripe-calculated extras.',
     },
     included: [
       'Customer-facing site',
@@ -185,13 +171,13 @@ export const prelaunchContent = {
     ],
     cta: { label: 'Join the build queue', href: '#waitlist' },
     note:
-      'Founder pricing is for a limited number of founding reps. Joining the build queue does not reserve a founder rate. No payment is taken on this form.',
+      'No payment when you join the queue.',
   },
   waitlistEyebrow: 'Now building Sparkle Suite sites',
   waitlistHeading: 'Let’s talk about your site.',
   waitlistBody:
-    "Join the build queue and I'll email you to book a quick 30-minute call. Your build starts once your first month and setup fee are paid.",
-  waitlistNote: 'No payment when you join the queue. Founder pricing is available to reps who move forward after our call, while spots last. Joining the queue does not reserve founder pricing.',
+    "Join the build queue and I'll email you to book a quick 30-minute call. Your build starts once your first month is paid.",
+  waitlistNote: 'No payment when you join the queue.',
   waitlistFields: {
     name: {
       label: 'Name',
@@ -231,7 +217,7 @@ export const prelaunchContent = {
   waitlistSuccessEyebrow: "You're in the build queue",
   waitlistSuccessTitle: "Thank you, friend. We've got you.",
   waitlistSuccessBody:
-    "Your details are saved. I'll email you to book a quick 30-minute call. No payment has been taken. Your build starts once your first month and setup fee are paid. Joining the queue does not reserve founder pricing.",
+    "Your details are saved. I'll email you to book a quick 30-minute call. No payment has been taken. Your build starts once your first month is paid.",
   footerEyebrow: 'A note from the team',
   footerHeading: "We're building this carefully.",
   footerBody:

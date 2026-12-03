@@ -22,7 +22,7 @@ For a similar print story, start from `source/owl-print.cjs` and `source/owl_ad.
 
 ## Choose one promise and show it
 
-- Establish the audience, benefit and next action in plain rep language. When an offer leads, use Louis's current approved terms. The November 7–8 example said “Save 50% on startup costs” and “Setup fee waived. Just pay your first month.” It deliberately omitted the separate founder percentage. Treat that price claim and deadline as historical.
+- Establish the audience, benefit and next action in plain rep language. The approved offer is $49.99/month with no setup fee or later price increase. Your build starts once your first month is paid.
 - Source the approved community theme loop and the genuine rendered site with its real text and buttons. Check public eligibility for each theme; private custom rep artwork requires specific permission. Use safe sample data. Label previews and sample shows where relevant.
 - Compose for a phone. Give the moving subject enough room, make the feature readable, and keep offer copy, URL and deadline clear of TikTok controls. Use a close crop for the character and a wider shot when the viewer needs to understand a product relationship. A still selection approves the artwork only. Judge movement, transitions and pacing in the finished cut.
 - Use the brand's Playfair Display and DM Sans type, the theme palette and the existing logo lockup. In this campaign, 1080×1920 at 24 fps and 18–19.33 seconds left enough time for the proof and closing card. Adapt the duration to the brief.
