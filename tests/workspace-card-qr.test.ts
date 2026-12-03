@@ -81,9 +81,8 @@ describe('Cards & QR smoke locks', () => {
       includeRecipes: true,
       includeCardQr: true,
     })
-    expect(tools.map((section) => section.label)).toContain(
-      'QR codes, QR flyers, business cards',
-    )
+    const labels = tools.map((section) => section.label)
+    expect(labels[labels.indexOf('Business Calculator') + 1]).toBe('Cards & QR')
     const html = renderToStaticMarkup(
       createElement(ToolsHub, {
         tools,
@@ -91,7 +90,8 @@ describe('Cards & QR smoke locks', () => {
         onSelect: () => undefined,
       }),
     )
-    expect(html).toContain('QR codes, QR flyers, business cards')
+    expect(html).toContain('Cards &amp; QR')
+    expect(html).not.toContain('Build your site QR')
     expect(html).toContain('aria-current="page"')
     expect(html).toContain('Business Calculator')
     expect(html).toContain('Coming Soon')

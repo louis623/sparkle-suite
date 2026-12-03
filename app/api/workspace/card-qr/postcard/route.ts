@@ -32,15 +32,16 @@ export async function POST(request: Request) {
     if (output !== 'front' && output !== 'thank-you' && output !== 'back' && output !== 'pdf') throw new SyntaxError()
     const preview = body?.preview === true && (output === 'front' || output === 'back')
     const files = postcardRenderInputs(context, parseCardQrDesign(body?.design), body?.theme, readPostcardOptions(body?.options))
+    const warnings: string[] = []
     let data: Buffer
     if (output === 'pdf') {
       const [front, back] = await Promise.all([files.front(), files.back()])
       data = await buildPostcardPrintPdf(front, back)
     } else {
-      data = output === 'back' ? await files.back()
+      data = output === 'back' ? await files.back(warning => { warnings.push(warning) })
         : await files.front(output === 'thank-you' || (preview && files.snapshot.thankYouFront))
     }
-    const digest = preview ? postcardProofDigest(data) : null
+    const digest = output === 'pdf' ? null : postcardProofDigest(data)
     if (preview) {
       data = await sharp(data).resize(960).webp({ quality: 90 }).toBuffer()
     }
@@ -62,9 +63,11 @@ export async function POST(request: Request) {
       headers: {
         'Content-Type': output === 'pdf' ? 'application/pdf' : `image/${extension}`,
         'Cache-Control': 'private, no-store',
-        ...(digest ? { 'X-Postcard-Proof': digest } : {
+        ...(preview && warnings.length ? { 'X-Postcard-Warnings': encodeURIComponent(JSON.stringify(warnings)) } : {}),
+        ...(digest ? { 'X-Postcard-Proof': digest } : {}),
+        ...(!preview ? {
           'Content-Disposition': `attachment; filename="sparkle-postcard-${files.theme.id}-${output}.${extension}"`,
-        }),
+        } : {}),
       },
     })
   } catch (error) {

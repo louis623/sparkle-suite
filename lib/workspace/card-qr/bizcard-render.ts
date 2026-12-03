@@ -9,7 +9,7 @@ import { buildPressPdf } from './press-pdf'
 import { layoutPath, type OtFont } from './print-type'
 import { printContactIcon as icon, socialIconName } from './print-contact-icons'
 export { BRAND_ICONS, socialIconName } from './print-contact-icons'
-import type { CardQrIcon } from '@/lib/workspace/card-qr/design'
+import { textLinkLabel, type CardQrIcon } from '@/lib/workspace/card-qr/design'
 import { qrModuleColor } from '@/lib/workspace/card-qr/flyer-contrast'
 import { BIZCARD_FONT_FILES } from '@/lib/workspace/card-qr/bizcard-font-map'
 import { BIZCARD_THEMES, type BizcardKey, type BizcardTheme } from '@/lib/workspace/card-qr/bizcard-themes'
@@ -402,7 +402,7 @@ async function renderBackAttempt(input: BizcardBackInput, dropSocial: boolean) {
   const k = input.key
   const BODY = (s: number, w: 'body' | 'body600' | 'body700' = 'body') => face(k, w, s)
   const HEAD = (s: number) => face(k, 'head', s)
-  const textLine = input.fields.textLink && input.textLinkNumber ? `Text ${input.textLinkNumber}` : ''
+  const textLine = input.fields.textLink ? textLinkLabel(input.textLinkNumber, 'card') : ''
   const fields = {
     name: input.fields.name && Boolean(input.name),
     email: input.fields.email && Boolean(input.email),

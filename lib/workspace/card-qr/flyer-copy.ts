@@ -1,6 +1,7 @@
 import { AMETHYST_SKIN_CARDS } from '@/lib/amethyst/skin-cards'
 import { normalizeAmethystCustomDomainCandidate } from '@/lib/amethyst/host-routing'
 import type { AmethystAppearancePresetId } from '@/lib/amethyst/appearance-presets'
+import { textLinkLabel } from './design'
 
 /** Kelly, Kim, Lindsey, and Brittany. Hand-made files are registered in Build 8. */
 export const CARD_QR_CUSTOM_FLYER_THEMES = [
@@ -72,6 +73,5 @@ export function buildCardQrFlyerCopy(input: {
 
 /** Flyer line for the rep-entered text-to-link number. Empty when none was entered. */
 export function flyerTextLinkLine(number: string | null | undefined) {
-  const n = number?.trim() ?? ''
-  return n ? `Text ${n} for the shop link` : ''
+  return textLinkLabel(number ?? '', 'flyer')
 }

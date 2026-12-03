@@ -1,11 +1,12 @@
 import path from 'node:path'
 import sharp from 'sharp'
 import { ServiceError } from '@/lib/services/errors'
-import type { CardQrDesign } from './design'
+import { textLinkLabel, type CardQrDesign } from './design'
 import { assertFlyerQrDecodes } from './flyer-decode'
 import { qrModuleColor } from './flyer-contrast'
 import { cardQrSvg, CARD_QR_DARK } from './render'
 import { printContactIcon, socialIconName } from './print-contact-icons'
+import { socialPlatformLabel } from './bizcard-copy'
 import { loadPostcardFonts } from './postcard-fonts'
 import { postcardArt, postcardSpeckles, postcardSvg, postcardWash, rasterSvg } from './postcard-art'
 import {
@@ -158,7 +159,7 @@ export interface PostcardBackInput {
   portrait: Buffer | null
 }
 
-export async function renderPostcardBack(input: PostcardBackInput) {
+export async function renderPostcardBack(input: PostcardBackInput, onWarning?: (warning: string) => void) {
   const { theme, design, portrait } = input
   const { head, body, bold } = await loadPostcardFonts(theme.id)
   const back = theme.text_colors.back
@@ -169,24 +170,37 @@ export async function renderPostcardBack(input: PostcardBackInput) {
   const maxWidth = col - 8
   const paper = back === '#dce8f5' || back === '#f5e9d6' ? '#fffaf4' : '#fbf6ef'
   const rows = [
-    { show: design.fields.email, text: input.email, icon: 'mail' },
-    { show: design.fields.website, text: input.website, icon: 'globe' },
-    { show: design.fields.textLink, text: design.textLinkNumber, icon: 'msg' },
-    { show: design.fields.social, text: input.social.handle, icon: socialIconName(input.social.platform) },
+    { field: 'email', show: design.fields.email, text: input.email, icon: 'mail' },
+    { field: 'website', show: design.fields.website, text: input.website, icon: 'globe' },
+    { field: 'textLink', show: design.fields.textLink, text: textLinkLabel(design.textLinkNumber, 'postcard'), icon: 'msg' },
+    { field: 'social', show: design.fields.social, text: input.social.handle, icon: socialIconName(input.social.platform) },
   ].filter(row => row.show && row.text)
   const name = design.fields.name && input.name ? fit(head, input.name, 54, 36, maxWidth) : null
   const role = wrap(body, 26, 'Live jewelry shows', maxWidth)
   const details = rows.map(row => ({ ...row, lines: wrap(body, 24, row.text, maxWidth - 38) }))
   const times = wrap(body, 36, 'Live show times are posted on the site each week', maxWidth)
   const nameHeight = name ? Math.floor(name.size * .95) * name.lines.length + 4 : 0
-  const contactHeight = nameHeight + role.length * 27 + 8 + 12 + 8 + times.length * 41
+  let contactHeight = nameHeight + role.length * 27 + 8 + 12 + 8 + times.length * 41
     + details.reduce((sum, row) => sum + 32 * row.lines.length, 0) + (design.fields.discount ? 32 : 0)
   const top = SAFE_TOP + 8
   const available = SAFE_BOTTOM - 56 - top
-  const photo = portrait ? Math.min(258, Math.max(206, available - contactHeight - 14 - 20 - 38 - 402)) : 0
+  const minimumQrSize = 402
+  const minimumPhotoHeight = portrait ? 206 + 14 : 0
+  const maxContactHeight = available - minimumPhotoHeight - 20 - 38 - minimumQrSize
+  for (const field of ['social', 'website'] as const) {
+    if (contactHeight <= maxContactHeight) break
+    const index = details.findIndex(row => row.field === field)
+    if (index === -1) continue
+    const [omitted] = details.splice(index, 1)
+    contactHeight -= 32 * omitted.lines.length
+    const label = field === 'website' ? 'website'
+      : input.social.platform === 'facebook' ? 'Facebook VIP' : socialPlatformLabel(input.social.platform) || 'social'
+    onWarning?.(`Your ${label} line was left off so everything fits.`)
+  }
+  const photo = portrait ? Math.min(258, Math.max(206, available - contactHeight - 14 - 20 - 38 - minimumQrSize)) : 0
   const photoHeight = photo ? photo + 14 : 0
   const qrSize = Math.min(435, available - photoHeight - contactHeight - 20 - 38)
-  if (qrSize < 402) throw tooFull()
+  if (qrSize < minimumQrSize) throw tooFull()
   let y = top + Math.floor((available - photoHeight - contactHeight - 20 - qrSize - 38) / 2)
   const photoY = y
   let markup = `<rect width="${W}" height="${H}" fill="${back}"/>`

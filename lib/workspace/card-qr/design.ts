@@ -200,9 +200,12 @@ export function cleanTextLinkNumber(value: unknown) {
   return raw
 }
 
-/** Card and flyer wording for the text line. */
-export function textLinkLabel(number: string) {
-  return number ? `Text ${number}` : ''
+export function textLinkLabel(number: string, product: 'card' | 'flyer' | 'postcard' = 'card') {
+  const value = product === 'flyer' ? number.trim() : number
+  if (!value) return ''
+  if (product === 'flyer') return `Text ${value} for the shop link`
+  if (product === 'postcard') return `Text ${value} for more info`
+  return `Text ${value}`
 }
 
 /**

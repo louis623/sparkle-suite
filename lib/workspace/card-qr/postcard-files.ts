@@ -44,7 +44,7 @@ export function postcardRenderInputs(context: Context, design: CardQrDesign, the
     theme, ...bizcardFrontCopy({ ...context.settings, fullName }), thankYou,
     preferTwo: theme.group !== 'custom',
   })
-  const back = async () => renderPostcardBack({
+  const back = async (onWarning?: (warning: string) => void) => renderPostcardBack({
     theme,
     design,
     qrUrl: requireCardQrShortUrl(context.origin, context.repId),
@@ -55,6 +55,6 @@ export function postcardRenderInputs(context: Context, design: CardQrDesign, the
     portrait: snapshot.profilePhotoUrl && snapshot.profilePhotoFraming
       ? await loadPostcardPortrait(snapshot.profilePhotoUrl, snapshot.profilePhotoFraming, theme.text_colors.back)
       : null,
-  })
+  }, onWarning)
   return { theme, snapshot, front, back }
 }

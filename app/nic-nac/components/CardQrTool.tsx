@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import {
   CARD_QR_PACKS,
   CARD_QR_PRICE_COPY,
@@ -32,7 +33,7 @@ import {
   flyerPreviewCacheKey,
   type CardQrFlyerFormat,
 } from '@/lib/workspace/card-qr/flyer-format'
-import { CARD_QR_ENTRY_TITLE, POSTCARD_ENTRY_TITLE } from '@/lib/workspace/card-qr/access'
+import { CARD_QR_ENTRY_TITLE } from '@/lib/workspace/card-qr/access'
 import { bizcardSocialHint } from '@/lib/workspace/card-qr/bizcard-copy'
 import { cardQrIconArt } from '@/lib/workspace/card-qr/qr-icon'
 import {
@@ -51,6 +52,7 @@ import {
 } from '@/lib/workspace/card-qr/ship-address'
 import { POSTCARD_PACKS, POSTCARD_PRINT_SPEC } from '@/lib/workspace/card-qr/postcard-pricing'
 import type { PostcardOptions, PostcardProfile } from '@/lib/workspace/card-qr/postcard-options'
+import { CardQrLightbox, CardQrPreviewSide, type PrintPreviewSide } from './CardQrLightbox'
 import { fetchPostcardFile, usePostcardProof } from './usePostcardProof'
 import styles from './CardQrTool.module.css'
 
@@ -205,6 +207,7 @@ export function CardQrTool({
   const [cardError, setCardError] = useState<string | null>(null)
   const [cardPending, setCardPending] = useState<string | null>(null)
   const [cardWarnings, setCardWarnings] = useState<string[]>([])
+  const [lightbox, setLightbox] = useState<{ proofKey: string; side: PrintPreviewSide } | null>(null)
   /** Design theme picker: per visit only (never saved, never changes the live site). */
   const [designTheme, setDesignTheme] = useState<string>(CARD_QR_DESIGN_THEME_SITE)
   const [siteCardKey, setSiteCardKey] = useState<BizcardKey | null>(null)
@@ -250,6 +253,21 @@ export function CardQrTool({
     ? JSON.stringify({ design, theme: printTheme, options: { thankYouFront: postcardProfile.thankYouFront, showProfilePhoto: postcardProfile.showProfilePhoto } })
     : null
   const postcardPreview = usePostcardProof(postcardRequest, postcardRevision)
+  const proof = postcardPreview.proof
+  const lightboxProof = isPostcard
+    ? proof && postcardRequest ? {
+      key: JSON.stringify([postcardRequest, postcardRevision, proof.front.digest, proof.back.digest]),
+      source: {
+        request: postcardRequest,
+        thankYou: Boolean(postcardProfile?.thankYouFront),
+        digests: { front: proof.front.digest, back: proof.back.digest },
+      },
+    } : null
+    : !cardLoading && cardFront?.key === cardKey && cardBack?.key === cardKey
+      ? { key: JSON.stringify([cardFront.url, cardBack.url]), source: { front: cardFront.url, back: cardBack.url } } : null
+  function openLightbox(side: PrintPreviewSide) {
+    if (lightboxProof) setLightbox({ proofKey: lightboxProof.key, side })
+  }
 
   useEffect(() => {
     if (!destinationUrl) return
@@ -698,7 +716,7 @@ export function CardQrTool({
         <div className={styles.openingInner}>
           <div>
             <p className={styles.kicker}>Workspace tool</p>
-            <h2 className={styles.pageTitle}>{postcardProfile ? POSTCARD_ENTRY_TITLE : CARD_QR_ENTRY_TITLE}</h2>
+            <h2 className={styles.pageTitle}>{CARD_QR_ENTRY_TITLE}</h2>
             <p className={styles.pageLede}>
               Five quick steps, top to bottom: pick your theme, add your
               text-to-link phone number (optional), get your QR code, download your
@@ -709,7 +727,7 @@ export function CardQrTool({
         </div>
         <ol className={styles.stepNav} aria-label="Steps">
           {STEPS.map((step) => (
-            <li key={step.id}><a href={`#${step.id}`}><span className={styles.navNum}>{step.n}</span>{step.short}</a></li>
+            <li key={step.id}><a href={`#${step.id}`}><span className={styles.navNum}>{step.n}</span>{step.n === 5 && postcardProfile ? 'Print order' : step.short}</a></li>
           ))}
         </ol>
       </header>
@@ -967,7 +985,7 @@ export function CardQrTool({
             id="card-qr-cards"
             title={postcardProfile ? 'Print order' : 'Business cards'}
             lede={postcardProfile
-              ? 'Order business cards or postcards with your theme and shop QR. Pay through Stripe before printing.'
+              ? 'Build business cards or postcards with your theme and shop QR, then order your prints.'
               : 'Same QR and the same theme, printed two-sided. Stripe checkout is required before anything prints.'}
           />
           {postcardProfile ? (
@@ -983,15 +1001,19 @@ export function CardQrTool({
               <label>
                 <input type="checkbox" checked={postcardProfile.thankYouFront}
                   onChange={event => updatePostcardOptions({ ...postcardProfile, thankYouFront: event.target.checked })} />
-                Thank You front
+                Thank You on the front
               </label>
-              <label>
-                <input type="checkbox" checked={postcardProfile.showProfilePhoto} disabled={!postcardProfile.hasProfilePhoto}
-                  aria-describedby={!postcardProfile.hasProfilePhoto ? 'postcard-photo-hint' : undefined}
-                  onChange={event => updatePostcardOptions({ ...postcardProfile, showProfilePhoto: event.target.checked })} />
-                Show profile photo
-              </label>
-              {!postcardProfile.hasProfilePhoto ? <p id="postcard-photo-hint" className={styles.hint}>Add a portrait on your customer site to use it here.</p> : null}
+              {postcardProfile.hasProfilePhoto ? (
+                <label>
+                  <input type="checkbox" checked={postcardProfile.showProfilePhoto}
+                    onChange={event => updatePostcardOptions({ ...postcardProfile, showProfilePhoto: event.target.checked })} />
+                  Your photo on the back
+                </label>
+              ) : (
+                <p className={styles.hint}>
+                  <Link href="/nic-nac?section=site-settings" className={styles.photoLink}>Add a photo</Link> in My Website to use it on the back.
+                </p>
+              )}
             </fieldset>
           ) : null}
           <div className={styles.cardControls}>
@@ -1053,17 +1075,16 @@ export function CardQrTool({
                   const file = postcardPreview.proof?.[side]
                   const label = side === 'back' ? 'Back' : postcardProfile?.thankYouFront ? 'Thank You front' : 'Front'
                   return (
-                    <figure key={side} className={styles.cardSide}>
-                      {file ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={file.url} width={960} height={653} alt={`Postcard ${label.toLowerCase()}`} />
-                      ) : <div className={styles.postcardPlaceholder} />}
-                      <figcaption>{label}</figcaption>
-                    </figure>
+                    <CardQrPreviewSide key={side} url={file?.url} alt={`Postcard ${label.toLowerCase()}`}
+                      label={label} width={960} height={653} onOpen={() => openLightbox(side)} />
                   )
                 })}
               </div>
-              <p className={styles.postcardStatus} role="status">{postcardPreview.loading ? 'Making your postcard…' : ''}</p>
+              <div className={styles.postcardStatus} role="status">
+                {postcardPreview.loading ? 'Making your postcard…' : proof?.warnings.map(warning => (
+                  <p key={warning}>{warning}</p>
+                ))}
+              </div>
               {postcardPreview.error || postcardMessage ? (
                 <p className={styles.error} role="alert">{postcardPreview.error ?? postcardMessage}</p>
               ) : null}
@@ -1093,17 +1114,10 @@ export function CardQrTool({
                   <p className={styles.hint} role="status">{cardPending}</p>
                 ) : cardFront && cardBack ? (
                   <>
-                    <figure className={styles.cardSide}>
-                      {/* The PNG is the server file. Download uses these same bytes. */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={cardFront.url} alt="Business card front" />
-                      <figcaption>Front</figcaption>
-                    </figure>
-                    <figure className={styles.cardSide}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={cardBack.url} alt="Business card back" />
-                      <figcaption>Back</figcaption>
-                    </figure>
+                    <CardQrPreviewSide url={cardFront.url} alt="Business card front" label="Front"
+                      width={1125} height={675} disabled={!lightboxProof} onOpen={() => openLightbox('front')} />
+                    <CardQrPreviewSide url={cardBack.url} alt="Business card back" label="Back"
+                      width={1125} height={675} disabled={!lightboxProof} onOpen={() => openLightbox('back')} />
                   </>
                 ) : (
                   <p className={styles.hint}>
@@ -1311,6 +1325,19 @@ export function CardQrTool({
               Print spec: {printSpec.trim} trim, {printSpec.bleed} bleed, {printSpec.safe} safe, {printSpec.stock}.
             </p>
           </div>
+          {lightboxProof ? (
+            <CardQrLightbox
+              key={lightboxProof.key}
+              side={lightbox?.proofKey === lightboxProof.key ? lightbox.side : null}
+              onSideChange={openLightbox}
+              onClose={() => setLightbox(null)}
+              source={lightboxProof.source}
+              downloadPdf={postcardRequest ? () => void downloadPostcard('pdf') : downloadCardPdf}
+              pdfLabel={busy === 'postcard-pdf' ? 'Preparing…' : busy === 'card-pdf' ? 'Making print PDF…' : 'Download print PDF'}
+              pdfDisabled={postcardRequest ? Boolean(busy) : busy === 'card-pdf'}
+              pdfError={postcardRequest ? postcardMessage : cardError}
+            />
+          ) : null}
         </section>
       </div>
     </div>

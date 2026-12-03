@@ -1,19 +1,12 @@
 export const CARD_QR_WORKSPACE_SECTION = 'card-qr' as const
 
-export const CARD_QR_ENTRY_TITLE = 'QR codes, QR flyers, business cards'
-
-export const POSTCARD_ENTRY_TITLE = `${CARD_QR_ENTRY_TITLE} and postcards`
-export const POSTCARD_HUB_BODY =
-  'Build your site QR, download a free flyer, or order business cards or postcards that match your site.'
+export const CARD_QR_ENTRY_TITLE = 'Cards & QR'
 
 export function isPostcardOrderingEnabled(env: NodeJS.ProcessEnv = process.env) {
   return env.CARD_QR_POSTCARDS === 'true'
 }
 
 export const CARD_QR_ENTRY_ACTION = 'Open tool'
-
-export const CARD_QR_HUB_BODY =
-  'Build your site QR. Download a free QR code flyer, or order printed cards that match your site.'
 
 /**
  * Same two-marker check as `lib/sparkle-suite/live-founder-availability`.
