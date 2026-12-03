@@ -10,7 +10,7 @@ export type PublicNicNacReply = {
 }
 
 const fallbackMessage =
-  'That is outside what I can answer on the public Sparkle Suite page. Submit the contact form to save your name, email, and question for Louis to review. This does not join the build queue or reserve a founder spot.'
+  'That is outside what I can answer on the public Sparkle Suite page. Submit the contact form to save your name, email, and question for Louis to review. This does not join the build queue.'
 
 function includesAny(question: string, terms: string[]) {
   return terms.some((term) => question.includes(term))
@@ -58,13 +58,6 @@ export function answerPublicNicNacQuestion(rawQuestion: string): PublicNicNacRep
     }
   }
 
-  if (includesAny(question, ['founder', 'founding', 'discount'])) {
-    return {
-      kind: 'answer',
-      message: `${PUBLIC_NIC_NAC_KNOWLEDGE.pricing.founder} Joining the build queue does not reserve this rate. Check the current availability shown on the page; eligibility is confirmed through checkout.`,
-    }
-  }
-
   if (
     includesAny(question, [
       'form',
@@ -98,7 +91,7 @@ export function answerPublicNicNacQuestion(rawQuestion: string): PublicNicNacRep
       return {
         kind: 'answer',
         message:
-          'No card is needed to join the build queue. Joining does not create an account, charge you, or reserve founder pricing. We email a payment link, and the account is created after the payment goes through.',
+          'No card is needed to join the build queue. Joining does not create an account or charge you. We email a payment link, and the account is created after the payment goes through.',
       }
     }
 
@@ -114,14 +107,14 @@ export function answerPublicNicNacQuestion(rawQuestion: string): PublicNicNacRep
       return {
         kind: 'answer',
         message:
-          'After you join the build queue, the team reviews the request and schedules coaching one person at a time. We email a payment link. The account is created after the payment goes through.',
+          'After you join the build queue, the team reviews the request and schedules coaching one person at a time. We email a payment link. Your account is created after your payment goes through.',
       }
     }
 
     return {
       kind: 'answer',
       message:
-        'Sparkle Suite is building sites now. This form joins the build queue with your name and email; extra rep-context details are optional. It does not create an account, workspace, or checkout, or reserve founder pricing. We email a payment link when the build is ready to start.',
+        'Sparkle Suite is building sites now. This form joins the build queue with your name and email; extra rep-context details are optional. It does not create an account, workspace, or checkout. We email a payment link when the build is ready to start.',
     }
   }
 
@@ -133,13 +126,17 @@ export function answerPublicNicNacQuestion(rawQuestion: string): PublicNicNacRep
       'checkout',
       'monthly',
       'subscription',
+      'setup fee',
       'build fee',
+      'founder',
+      'founding',
+      'discount',
       'tax',
     ])
   ) {
     return {
       kind: 'answer',
-      message: `${pricing.standard.firstCheckout} Sparkle Suite Standard is ${pricing.standard.price}, and the one-time setup fee is ${pricing.buildFee.price}.`,
+      message: PUBLIC_NIC_NAC_KNOWLEDGE.pricing.summary,
     }
   }
 

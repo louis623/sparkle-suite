@@ -2,7 +2,6 @@
 import Stripe from 'stripe'
 import { getStripe } from '@/lib/stripe/client'
 import { getStripeConfig } from '@/lib/stripe/config'
-import { resolveSparkleSuitePriceIds } from '@/lib/stripe/sparkle-suite-price-resolution'
 import { stripeCentsToWalletMils } from '@/lib/services/wallet-units'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { POSTCARD_STRIPE_PRODUCT } from '@/lib/workspace/card-qr/postcard-checkout'
@@ -166,93 +165,6 @@ function parsePositiveIntMetadata(
   if (!value) return null
   const parsed = Number.parseInt(value, 10)
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null
-}
-
-function getSubscriptionScheduleId(subscription: Stripe.Subscription): string | null {
-  if (!subscription.schedule) return null
-  return typeof subscription.schedule === 'string'
-    ? subscription.schedule
-    : subscription.schedule.id
-}
-
-async function ensureFounderStepUpSchedule({
-  stripe,
-  subscription,
-  repId,
-  founderSequence,
-  founderRateMonths,
-  founderMonthlyPriceId,
-  periodStart,
-}: {
-  stripe: Stripe
-  subscription: Stripe.Subscription
-  repId: string
-  founderSequence: number | null
-  founderRateMonths: number | null
-  founderMonthlyPriceId: string | null
-  periodStart: number
-}): Promise<string | null> {
-  if (!founderRateMonths) return null
-  if (!founderMonthlyPriceId) {
-    throw new Error('Founder checkout is missing monthly price metadata.')
-  }
-
-  const priceIds = await resolveSparkleSuitePriceIds({
-    secretKey: getStripeConfig()?.STRIPE_SECRET_KEY,
-    listPrices: async (lookupKeys) => {
-      const listed = await stripe.prices.list({
-        lookup_keys: lookupKeys,
-        active: true,
-        limit: 10,
-      })
-      return listed.data
-    },
-  })
-  const standardMonthlyPriceId = priceIds.standardMonthly
-  if (!standardMonthlyPriceId) {
-    throw new Error('The standard monthly price could not be resolved.')
-  }
-
-  const metadata = {
-    rep_id: repId,
-    pricing_tier: 'founder',
-    founder_sequence: founderSequence ? String(founderSequence) : '',
-    founder_rate_months: String(founderRateMonths),
-  }
-  const existingScheduleId = getSubscriptionScheduleId(subscription)
-  // Stripe rejects metadata on the same call as from_subscription.
-  const schedule = existingScheduleId
-    ? await stripe.subscriptionSchedules.retrieve(existingScheduleId)
-    : await stripe.subscriptionSchedules.create({
-        from_subscription: subscription.id,
-      })
-  const phaseStart = schedule.current_phase?.start_date ?? periodStart
-
-  await stripe.subscriptionSchedules.update(schedule.id, {
-    end_behavior: 'release',
-    phases: [
-      {
-        start_date: phaseStart,
-        duration: {
-          interval: 'month',
-          interval_count: founderRateMonths,
-        },
-        items: [{ price: founderMonthlyPriceId, quantity: 1 }],
-        metadata,
-      },
-      {
-        items: [{ price: standardMonthlyPriceId, quantity: 1 }],
-        metadata: {
-          ...metadata,
-          pricing_tier: 'standard',
-          founder_step_up_from: 'founder',
-        },
-      },
-    ],
-    metadata,
-  })
-
-  return schedule.id
 }
 
 async function claimStripeEvent(eventId: string, eventType: string): Promise<boolean> {
@@ -638,9 +550,6 @@ async function handleCheckoutCompleted(event: Stripe.Event) {
   const founderSequence = parsePositiveIntMetadata(
     session.metadata?.founder_sequence,
   )
-  const founderRateMonths = parsePositiveIntMetadata(
-    session.metadata?.founder_rate_months,
-  )
   const buildFeeCharged = session.metadata?.build_fee_charged === 'true'
   if (!repId) {
     logStripeEvent('error', event, { phase: 'checkout_completed', error: 'Missing rep_id in metadata' })
@@ -657,18 +566,6 @@ async function handleCheckoutCompleted(event: Stripe.Event) {
     : subscription.customer.id
 
   const period = getSubscriptionPeriod(subscription)
-  const subscriptionScheduleId =
-    pricingTier === 'founder'
-      ? await ensureFounderStepUpSchedule({
-          stripe,
-          subscription,
-          repId,
-          founderSequence,
-          founderRateMonths,
-          founderMonthlyPriceId: session.metadata?.monthly_price_id ?? null,
-          periodStart: period.start,
-        })
-      : null
   const admin = createAdminClient()
 
   await admin
@@ -685,13 +582,13 @@ async function handleCheckoutCompleted(event: Stripe.Event) {
     .upsert({
       rep_id: repId,
       stripe_subscription_id: subscription.id,
-      stripe_subscription_schedule_id: subscriptionScheduleId,
+      stripe_subscription_schedule_id: null,
       stripe_customer_id: customerId,
       plan_tier: planType ?? 'monthly',
       pricing_tier: pricingTier ?? null,
       founder_sequence: founderSequence,
       build_fee_charged: buildFeeCharged,
-      founder_rate_months: founderRateMonths,
+      founder_rate_months: null,
       build_fee_price_id: session.metadata?.build_fee_price_id ?? null,
       monthly_price_id: session.metadata?.monthly_price_id ?? null,
       status: mapStripeStatus(subscription.status),

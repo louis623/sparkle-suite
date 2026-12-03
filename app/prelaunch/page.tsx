@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 
 import { MarketingHeader, MarketingFooter } from '../_components/landing-experience'
-import { FounderAvailabilityProvider, FounderOffer, IncludedFeatures } from '../_components/landing-interactions'
-import { readLandingFounderAvailability } from '@/lib/sparkle-suite/live-founder-availability'
+import { IncludedFeatures, SparkleSuitePricingCard } from '../_components/landing-interactions'
 import styles from '../_components/landing-experience.module.css'
 import { PrelaunchWaitlistForm } from './_components/PrelaunchWaitlistForm'
 import { prelaunchContent } from '@/lib/prelaunch/content'
@@ -99,10 +98,9 @@ const prelaunchJsonLd = {
   ],
 }
 
-export default async function PrelaunchPage() {
-  const initialAvailability = await readLandingFounderAvailability()
+export default function PrelaunchPage() {
   return (
-    <FounderAvailabilityProvider initialAvailability={initialAvailability}><main className={`suite-marketing prelaunch-shell ${styles.page}`}>
+    <main className={`suite-marketing prelaunch-shell ${styles.page}`}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -113,14 +111,14 @@ export default async function PrelaunchPage() {
       <MarketingHeader intake />
       <section className={styles.intakeIntro}>
         <h1>Let’s talk about your site.</h1>
-        <p>Join the build queue and I’ll email you to book a quick 30-minute call. Your build starts once your first month and setup fee are paid.</p>
+        <p>Join the build queue and I’ll email you to book a quick 30-minute call. Your build starts once your first month is paid.</p>
         <p><strong>No payment when you join the queue.</strong></p>
       </section>
       <div className={styles.intakeLayout}>
         <div className={styles.intakeForm}><PrelaunchWaitlistForm /><p className={styles.finePrint}>We keep the source and campaign label from the link you followed with your signup.</p></div>
-        <aside className={styles.intakeAside}><h2>A more polished place for your business.</h2><p>Your brand, your customers, and the tools that help showtime run more smoothly.</p><IncludedFeatures /><FounderOffer compact /></aside>
+        <aside className={styles.intakeAside}><h2>A more polished place for your business.</h2><p>Your brand, your customers, and the tools that help showtime run more smoothly.</p><IncludedFeatures /><SparkleSuitePricingCard compact /></aside>
       </div>
       <MarketingFooter />
-    </main></FounderAvailabilityProvider>
+    </main>
   )
 }

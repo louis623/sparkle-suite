@@ -15,12 +15,7 @@ import type {
 } from '@/lib/services/types'
 import { generateUniqueSparkleSuiteReferralCode } from '@/lib/services/sparkle-suite-referrals'
 import { resolveWorkspaceAccess } from '@/lib/services/workspace-access'
-import {
-  FOUNDER_RATE_MONTHS,
-  SPARKLE_SUITE_FOUNDER_MONTHLY_CENTS,
-  SPARKLE_SUITE_SETUP_FEE_CENTS,
-  SPARKLE_SUITE_STANDARD_MONTHLY_CENTS,
-} from '@/lib/stripe/sparkle-suite-pricing'
+import { SPARKLE_SUITE_MONTHLY_CENTS } from '@/lib/stripe/sparkle-suite-pricing'
 import {
   isConvertibleInternalEntitlement,
   isProtectedInternalDemoAccount,
@@ -298,13 +293,10 @@ export async function getAccountBillingDashboard(args: {
     tier: pricingTier,
     founderSequence:
       pricingTier === 'founder' ? repBillingPlan?.founder_sequence ?? null : null,
-    setupFeeCents: SPARKLE_SUITE_SETUP_FEE_CENTS,
-    monthlyAmountCents:
-      pricingTier === 'founder'
-        ? SPARKLE_SUITE_FOUNDER_MONTHLY_CENTS
-        : SPARKLE_SUITE_STANDARD_MONTHLY_CENTS,
-    founderRateMonths: FOUNDER_RATE_MONTHS,
-    standardMonthlyAmountCents: SPARKLE_SUITE_STANDARD_MONTHLY_CENTS,
+    setupFeeCents: 0,
+    monthlyAmountCents: SPARKLE_SUITE_MONTHLY_CENTS,
+    founderRateMonths: null,
+    standardMonthlyAmountCents: SPARKLE_SUITE_MONTHLY_CENTS,
   }
 
   let paymentMethod: AccountBillingPaymentMethodSummary | null = null

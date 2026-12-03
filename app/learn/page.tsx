@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 
 import { SparkleSuitePublicLanding } from '@/app/_components/sparkle-suite-public-landing'
-import { readLandingFounderAvailability } from '@/lib/sparkle-suite/live-founder-availability'
 import { sparkleSuitePublicLandingContent } from '@/lib/sparkle-suite/public-landing-content'
 
 export const metadata: Metadata = {
@@ -87,8 +86,7 @@ const sparkleSuiteLearnJsonLd = {
   ],
 }
 
-export default async function LearnPage() {
-  const initialAvailability = await readLandingFounderAvailability()
+export default function LearnPage() {
   return (
     <>
       <script
@@ -97,7 +95,7 @@ export default async function LearnPage() {
           __html: JSON.stringify(sparkleSuiteLearnJsonLd).replace(/</g, '\\u003c'),
         }}
       />
-      <SparkleSuitePublicLanding initialAvailability={initialAvailability} />
+      <SparkleSuitePublicLanding />
     </>
   )
 }

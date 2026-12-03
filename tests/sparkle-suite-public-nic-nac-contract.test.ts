@@ -43,8 +43,8 @@ describe('public Nic-Nac contract', () => {
 
 describe('public Nic-Nac knowledge pack', () => {
   it('contains approved public sales and support facts', () => {
-    expect(PUBLIC_NIC_NAC_KNOWLEDGE.pricing.firstCheckout).toBe('$124.98')
-    expect(PUBLIC_NIC_NAC_KNOWLEDGE.pricing.monthly).toBe('$74.99/month')
+    expect(PUBLIC_NIC_NAC_KNOWLEDGE.pricing.firstCheckout).toBe('$49.99')
+    expect(PUBLIC_NIC_NAC_KNOWLEDGE.pricing.monthly).toBe('$49.99/month')
     expect(PUBLIC_NIC_NAC_KNOWLEDGE.setup).toContain('built-in support from Nic-Nac')
     expect(PUBLIC_NIC_NAC_KNOWLEDGE.tools).toContain('LiveQ')
     expect(PUBLIC_NIC_NAC_KNOWLEDGE.tools).toContain('Dance Floor')
@@ -182,11 +182,13 @@ describe('public Nic-Nac knowledge pack', () => {
   })
 
   it('contains public waitlist form and next-step guidance', () => {
-    expect(PUBLIC_NIC_NAC_KNOWLEDGE.pricing.founder).toContain('12 paid service months')
-    expect(PUBLIC_NIC_NAC_KNOWLEDGE.pricing.founder).toContain('$99.98')
-    expect(PUBLIC_NIC_NAC_KNOWLEDGE.pricing.founderEligibility).toContain('a limited number of founding reps')
-    expect(PUBLIC_NIC_NAC_KNOWLEDGE.pricing.founderEligibility).toContain('never invent a remaining count')
-    expect(PUBLIC_NIC_NAC_KNOWLEDGE.pricing.founderEligibility).not.toMatch(/\bfirst 20\b|\b20 qualifying\b|spots left/)
+    const pricing = PUBLIC_NIC_NAC_KNOWLEDGE.pricing
+    expect(pricing.summary).toContain('There is no setup fee, and the price stays $49.99.')
+    expect(pricing.summary).toContain('We email a payment link for the first month.')
+    expect(pricing.summary).toContain('build work begins after that payment. Tax is not included.')
+    expect(buildPublicNicNacPrompt().replace('There is no setup fee,', ''))
+      .not.toMatch(/\bsetup fee\b|\$74\.99|\$99\.98|\$124\.98|month 13|founder reservation|spots left/i)
+    expect(buildPublicNicNacPrompt()).toContain('Never invent availability or promise an exception.')
     expect(PUBLIC_NIC_NAC_KNOWLEDGE.handoff).toContain('Only a successful form submission saves it')
     expect(classifyPublicNicNacQuestion('How does the founder discount work?')).toEqual({ kind: 'public_safe' })
     expect(PUBLIC_NIC_NAC_KNOWLEDGE.signupPage.purpose).toContain(
@@ -213,7 +215,7 @@ describe('public Nic-Nac knowledge pack', () => {
       'reviews the build queue',
     )
     expect(PUBLIC_NIC_NAC_KNOWLEDGE.signupPage.nextSteps).toContain(
-      'We email a payment link',
+      'We email you a payment link',
     )
     expect(PUBLIC_NIC_NAC_KNOWLEDGE.signupPage.nextSteps).not.toMatch(/trial/i)
     expect(PUBLIC_NIC_NAC_KNOWLEDGE.signupPage.nextSteps).toContain('coaching')
@@ -352,7 +354,7 @@ describe('public Nic-Nac prompt', () => {
     expect(prompt).not.toMatch(/five-day|5-day|free trial/i)
     expect(prompt).toContain('cannot send texts or emails from the public page')
     expect(prompt).toContain('The rep controls the Dance Floor')
-    expect(prompt).toContain('$74.99/month')
+    expect(prompt).toContain('$49.99')
     expect(prompt).not.toContain('Supabase')
     expect(prompt).not.toContain('SignWell')
     expect(prompt).not.toContain('service role')

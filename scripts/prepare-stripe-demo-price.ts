@@ -2,40 +2,23 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { config } from 'dotenv'
 import Stripe from 'stripe'
+import { SPARKLE_SUITE_MONTHLY_CENTS } from '../lib/stripe/sparkle-suite-pricing'
 
 const STRIPE_API_VERSION = '2026-03-25.dahlia'
 
 export const DEFAULT_STRIPE_DEMO_PRICES = [
   {
-    key: 'buildFee',
-    envName: 'STRIPE_PRICE_BUILD_FEE',
-    lookupKey: 'sparkle_suite_launch_demo_build_fee_test',
-    productName: 'Sparkle Suite setup fee (test only)',
-    amountCents: 4999,
-    currency: 'usd',
-    interval: null,
-  },
-  {
     key: 'founderMonthly',
     envName: 'STRIPE_PRICE_FOUNDER_MONTHLY',
     lookupKey: 'sparkle_suite_launch_demo_founder_monthly_test',
-    productName: 'Sparkle Suite Founding Rep Monthly (test only)',
-    amountCents: 4999,
-    currency: 'usd',
-    interval: 'month',
-  },
-  {
-    key: 'standardMonthly',
-    envName: 'STRIPE_PRICE_STANDARD_MONTHLY',
-    lookupKey: 'sparkle_suite_launch_demo_standard_monthly_test',
-    productName: 'Sparkle Suite Standard Monthly (test only)',
-    amountCents: 7499,
+    productName: 'Sparkle Suite Monthly (test only)',
+    amountCents: SPARKLE_SUITE_MONTHLY_CENTS,
     currency: 'usd',
     interval: 'month',
   },
 ] as const
 
-export const DEFAULT_STRIPE_DEMO_PRICE = DEFAULT_STRIPE_DEMO_PRICES[1]
+export const DEFAULT_STRIPE_DEMO_PRICE = DEFAULT_STRIPE_DEMO_PRICES[0]
 
 type StripeSecretKeyMode = 'missing' | 'test' | 'live' | 'unknown'
 type StripeDemoPriceAction = 'found' | 'created'

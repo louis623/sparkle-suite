@@ -8,8 +8,7 @@ import { LandingHero } from './landing-hero'
 import { QueueLink } from './queue-link'
 import { SparkleSuitePublicAccountAction } from './SparkleSuitePublicAccountAction'
 import { SparkleMarketingFooter, sparkleMarketingTikTokUrl, sparkleMarketingYouTubeUrl } from './sparkle-marketing-footer/SparkleMarketingFooter'
-import { FounderAvailabilityProvider, FounderOffer, IncludedFeatures } from './landing-interactions'
-import type { PublicFounderAvailability } from '@/lib/sparkle-suite/public-founder-availability'
+import { IncludedFeatures, SparkleSuitePricingCard } from './landing-interactions'
 import type { LandingDemo } from '@/lib/sparkle-suite/landing-demo-model'
 import { sparkleSuitePortfolioContent } from '@/lib/sparkle-suite/portfolio-content'
 import styles from './landing-experience.module.css'
@@ -36,14 +35,13 @@ export function MarketingFooter(_props: { current?: 'home' | 'portfolio' | 'demo
 }
 
 const questions = [
-  ['What happens after I join the queue?', 'I’ll email you to book a quick 30-minute call. Your build starts once your first month and setup fee are paid. No payment when you join the queue.'],
-  ['Does joining reserve founder pricing?', 'No. Founder pricing is available to reps who move forward after our call, while spots last.'],
+  ['What happens after I join the queue?', 'I’ll email you to book a quick 30-minute call. Your build starts once your first month is paid. No payment when you join the queue.'],
   ['Can I keep my domain?', 'Tell us what you already have. We’ll review the right way to connect your domain and plan your site together. Joining the queue does not move your website or email.'],
 ] as const
 
-export function LandingExperience({ initialAvailability, demo = null }: { initialAvailability?: PublicFounderAvailability; demo?: LandingDemo | null }) {
+export function LandingExperience({ demo = null }: { demo?: LandingDemo | null }) {
   const sites = sparkleSuitePortfolioContent.carousels[0].slides.filter(site => ['mile-high-fizz','go-for-the-bling','sparkly-butterflies'].includes(site.id))
-  return <FounderAvailabilityProvider initialAvailability={initialAvailability}><main className={`suite-marketing ${styles.page}`}>
+  return <main className={`suite-marketing ${styles.page}`}>
     <a className={styles.skipLink} href="#main-content">Skip to content</a>
     <div id="top"><MarketingHeader /></div>
     <LandingHero demo={demo} />
@@ -83,7 +81,7 @@ export function LandingExperience({ initialAvailability, demo = null }: { initia
     </div></section>
     <section className={styles.pricingSection} id="pricing" aria-labelledby="pricing-title"><div className={styles.container}>
       <h2 id="pricing-title">Get in at the <em>start.</em></h2>
-      <FounderOffer />
+      <SparkleSuitePricingCard />
       <IncludedFeatures />
       <p className={styles.finePrint}>Email and SMS updates: coming soon (included on every plan).</p>
     </div></section>
@@ -94,5 +92,5 @@ export function LandingExperience({ initialAvailability, demo = null }: { initia
     </div></section>
     <section className={styles.finalCta}><h2>Your next chapter looks good on <em>you.</em></h2><QueueLink className={styles.primaryButton}>Join the build queue <ArrowRight size={18} aria-hidden="true" /></QueueLink></section>
     <MarketingFooter />
-  </main></FounderAvailabilityProvider>
+  </main>
 }

@@ -3,37 +3,18 @@ import path from 'node:path'
 
 import { config } from 'dotenv'
 import Stripe from 'stripe'
+import { SPARKLE_SUITE_MONTHLY_CENTS } from '../lib/stripe/sparkle-suite-pricing'
 
 const STRIPE_API_VERSION = '2026-03-25.dahlia'
 
 export const STRIPE_LIVE_PRICE_SPECS = [
   {
-    key: 'buildFee',
-    envName: 'STRIPE_PRICE_BUILD_FEE',
-    approvedEnvName: 'STRIPE_LIVE_APPROVED_BUILD_FEE_PRICE_ID',
-    lookupKey: 'sparkle_suite_build_fee_live',
-    productName: 'Sparkle Suite setup fee',
-    amountCents: 4999,
-    currency: 'usd',
-    interval: null,
-  },
-  {
     key: 'founderMonthly',
     envName: 'STRIPE_PRICE_FOUNDER_MONTHLY',
     approvedEnvName: 'STRIPE_LIVE_APPROVED_FOUNDER_MONTHLY_PRICE_ID',
     lookupKey: 'sparkle_suite_founder_monthly_live',
-    productName: 'Sparkle Suite Founding Rep Monthly',
-    amountCents: 4999,
-    currency: 'usd',
-    interval: 'month',
-  },
-  {
-    key: 'standardMonthly',
-    envName: 'STRIPE_PRICE_STANDARD_MONTHLY',
-    approvedEnvName: 'STRIPE_LIVE_APPROVED_STANDARD_MONTHLY_PRICE_ID',
-    lookupKey: 'sparkle_suite_standard_monthly_live',
-    productName: 'Sparkle Suite Standard Monthly',
-    amountCents: 7499,
+    productName: 'Sparkle Suite Monthly',
+    amountCents: SPARKLE_SUITE_MONTHLY_CENTS,
     currency: 'usd',
     interval: 'month',
   },
@@ -245,8 +226,6 @@ export async function ensureStripeLivePrices(
         sparkle_suite_launch: 'live',
         production_pricing: 'true',
         sparkle_suite_price_role: priceOptions.key,
-        non_refundable_build_fee:
-          priceOptions.key === 'buildFee' ? 'true' : 'false',
       },
       ...(priceOptions.interval
         ? { recurring: { interval: priceOptions.interval } }

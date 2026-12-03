@@ -91,10 +91,9 @@ Owner-approved tools hierarchy (October 6): Home shows exactly four cards, in or
 - Current feature names: **Dance Floor**, **Live Lineup**, **event calendar**, **Team Management**, **New Rep Onboarding**, **themes**, **Nic-Nac rep assistant**.
 - Email and SMS updates are **coming soon**. Do not imply they are available or invent a release date.
 - No public Nic-Nac use on marketing routes: no mounted launcher, anonymous chat API, or FAQ handoff form. Explain verified capabilities on the tools page; the assistant is for paying reps.
-- Founder: **$49.99/month for 12 paid months**, then **$74.99/month**, plus **$49.99 one-time setup**. First month + setup is **$99.98**. Standard first month + setup is **$124.98**.
-- Founder cap: 20. A confirmed live counter may say **X founder spots remaining**; never **X of 20**. On unknown availability show founder price without invented count/urgency. Confirmed zero shows standard price. Founder pricing must render server-side on first load.
-- Joining the queue does **not** reserve founder pricing. It applies only after a meeting where Louis and the rep agree to move forward, while spots last.
-- Near CTA and pricing: **Join the build queue and I'll email you to book a quick 30-minute call. Your build starts once your first month and setup fee are paid.**
+- One plan at **$49.99/month** with no setup fee or later price increase. Your first month is **$49.99** before tax, paid after the call.
+- Render the price on the server. Keep the card independent of founder availability.
+- Near CTA and pricing: **Join the build queue and I'll email you to book a quick 30-minute call. Your build starts once your first month is paid.**
 - Supporting reassurance: **No payment when you join the queue.** No payment mechanics beyond that sequence are implied by the marketing design.
 - There are no testimonials. Never fabricate quotes, reviews, counts, conversion claims, customer activity, or sales outcomes.
 - Do not use Bomb Party in the headline. Do not introduce permission or affiliation discussion; retain the approved footer disclaimer. The approved founder story below contains a factual audience reference.

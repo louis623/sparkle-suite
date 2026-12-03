@@ -32,32 +32,44 @@ describe('Sparkle Suite public landing page', () => {
     expect(html).toContain('Join the build queue')
     expect(html).toContain('No payment when you join the queue')
     expect(html).toContain('30-minute call')
-    expect(html).toContain('first month and setup fee are paid')
+    expect(html).toContain('Your build starts once your first month is paid.')
     expect(html).toContain('Email and SMS updates: coming soon (included on every plan).')
     expect(html).toContain('aria-label="Included in Sparkle Suite"')
     expect(html).toContain('Dance Floor')
     expect(html).toContain('Live Lineup')
-    expect(html.match(/<details>/g)).toHaveLength(3)
+    expect(html.match(/<details>/g)).toHaveLength(2)
     expect(html).toContain('Read all FAQs')
   })
 
-  it('shows founder pricing on the initial render without invented scarcity', () => {
+  it('renders one permanent monthly plan without scarcity or an old charge', () => {
     const html = renderLanding()
-    expect(html).toContain('aria-label="Sparkle Suite founding rep pricing"')
+    expect(html.match(/aria-label="Sparkle Suite pricing"/g)).toHaveLength(1)
     expect(html).toContain('$49.99')
-    expect(html).toContain('$99.98')
-    expect(html).toContain('first 12 paid months')
-    expect(html).toContain('$74.99')
-    expect(html).not.toContain('$124.98')
-    expect(html).not.toContain('founder spots remaining')
-    expect(html).toContain('Joining the queue does not reserve founder pricing.')
-    expect(html).toContain('move forward after our call, while spots last')
-    const counted = renderToStaticMarkup(createElement(SparkleSuitePublicLanding, {
-      initialAvailability: { status: 'available', checkedAt: '2026-10-03T21:40:20.623Z' },
-    }))
-    expect(counted).not.toMatch(/\d+ founder spots? remaining/)
-    expect(counted).not.toContain('18 of 20')
-    expect(counted).toContain('while spots last')
+    expect(html).toContain('No setup fee. Your price stays $49.99 a month.')
+    expect(html.replace('No setup fee.', '')).not.toMatch(/setup fee|\$74\.99|\$99\.98|\$124\.98|month 13|first 12 paid months|founder spots|spots left/i)
+  })
+
+  it('uses the exact start-work sentence on every named public surface', () => {
+    for (const source of [
+      'app/_components/landing-hero.tsx',
+      'app/_components/landing-experience.tsx',
+      'app/_components/faq-experience.tsx',
+      'app/_components/portfolio-experience.tsx',
+      'app/_components/tools-experience.tsx',
+      'app/_components/landing-interactions.tsx',
+      'app/prelaunch/page.tsx',
+      'lib/prelaunch/content.ts',
+      'lib/sparkle-suite/faq-page-content.ts',
+      ...['sparkle-suite-pricing-explained', 'what-is-sparkle-suite', 'how-to-get-your-own-bomb-party-rep-website', 'why-serious-bp-rep']
+        .map((slug) => `lib/sparkle-suite/article-content/${slug}.ts`),
+    ]) {
+      const contents = readFileSync(source, 'utf8')
+      const matches = contents.match(/Your build starts[^.]+\./g)
+      expect(matches?.length, source).toBeGreaterThanOrEqual(source.endsWith('/content.ts') || source.endsWith('/faq-page-content.ts') ? 2 : 1)
+      for (const sentence of matches ?? []) {
+        expect(sentence, source).toBe('Your build starts once your first month is paid.')
+      }
+    }
   })
 
   it('keeps the hero useful without a demo response and defers interactive frames', () => {
@@ -160,7 +172,7 @@ describe('Sparkle Suite public landing page', () => {
     expect(learn.status).toBe(301)
     expect(getRedirectUrl(learn)).toBe('https://www.yoursparklesuite.com/?ref=nav')
     const pageSource = readFileSync(join(process.cwd(), 'app/page.tsx'), 'utf8')
-    expect(pageSource).toContain('readLandingFounderAvailability')
+    expect(pageSource).not.toContain('readLandingFounderAvailability')
     expect(pageSource).toContain('readLandingDemo')
     expect(pageSource).not.toContain("redirect('/nic-nac')")
     expect(pageSource).not.toContain('supabase.auth.getUser()')

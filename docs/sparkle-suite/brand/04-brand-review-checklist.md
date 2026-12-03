@@ -22,8 +22,8 @@ Read `08-production-site-design-kit.md`, `01-master-brand-spec.md`, `02-messagin
 ## Conversion and trust
 
 - Product before price; one primary action, “Join the build queue.”
-- Queue/call/payment promise matches the form and confirmation; no payment on signup and no founder reservation.
-- Founder price renders first on the server; remaining count comes from a confirmed live counter, never “X of 20.”
+- The form and confirmation say you pay nothing to join the queue. Use the approved start-work line. Your build starts once your first month is paid.
+- The single $49.99/month plan renders on the server with no setup fee, later price increase or availability counter.
 - Terms and both price phases are legible, not hidden in fine print.
 - Correct TikTok/YouTube links and price-free social card.
 

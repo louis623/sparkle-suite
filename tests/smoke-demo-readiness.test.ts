@@ -96,7 +96,7 @@ describe('demo launch smoke readiness plan', () => {
     })
 
     expect(errors).toContain(
-      'Stripe readiness blocked: missing STRIPE_PRICE_BUILD_FEE, STRIPE_PRICE_FOUNDER_MONTHLY, STRIPE_PRICE_STANDARD_MONTHLY; STRIPE_SECRET_KEY mode=test.',
+      'Stripe readiness blocked: missing STRIPE_PRICE_FOUNDER_MONTHLY; STRIPE_SECRET_KEY mode=test.',
     )
     expect(JSON.stringify(errors)).not.toContain('sk_test_super_secret')
     expect(JSON.stringify(errors)).not.toContain('whsec_super_secret')
@@ -116,10 +116,10 @@ describe('demo launch smoke readiness plan', () => {
     })
 
     expect(errors).toContain(
-      'STRIPE_PRICE_BUILD_FEE is required for stripe_local_routes smoke.',
+      'STRIPE_PRICE_FOUNDER_MONTHLY is required for stripe_local_routes smoke.',
     )
     expect(errors).toContain(
-      'Stripe local route smoke blocked: missing STRIPE_PRICE_BUILD_FEE, STRIPE_PRICE_FOUNDER_MONTHLY, STRIPE_PRICE_STANDARD_MONTHLY; STRIPE_SECRET_KEY mode=test.',
+      'Stripe local route smoke blocked: missing STRIPE_PRICE_FOUNDER_MONTHLY; STRIPE_SECRET_KEY mode=test.',
     )
     expect(JSON.stringify(errors)).not.toContain('sk_test_super_secret')
     expect(JSON.stringify(errors)).not.toContain('whsec_super_secret')
@@ -334,15 +334,11 @@ describe('demo launch smoke readiness plan', () => {
         NEXT_PUBLIC_APP_URL: 'https://www.yoursparklesuite.com',
       }),
     ).toEqual([
-      'STRIPE_PRICE_BUILD_FEE is required for stripe_live_preflight smoke.',
       'STRIPE_PRICE_FOUNDER_MONTHLY is required for stripe_live_preflight smoke.',
-      'STRIPE_PRICE_STANDARD_MONTHLY is required for stripe_live_preflight smoke.',
-      'STRIPE_LIVE_APPROVED_BUILD_FEE_PRICE_ID is required for stripe_live_preflight smoke.',
       'STRIPE_LIVE_APPROVED_FOUNDER_MONTHLY_PRICE_ID is required for stripe_live_preflight smoke.',
-      'STRIPE_LIVE_APPROVED_STANDARD_MONTHLY_PRICE_ID is required for stripe_live_preflight smoke.',
       'STRIPE_LIVE_APPROVED_SMOKE_PATH is required for stripe_live_preflight smoke.',
       'STRIPE_LIVE_APPROVED_AT is required for stripe_live_preflight smoke.',
-      'Stripe live preflight blocked: missing STRIPE_PRICE_BUILD_FEE, STRIPE_PRICE_FOUNDER_MONTHLY, STRIPE_PRICE_STANDARD_MONTHLY, STRIPE_LIVE_APPROVED_BUILD_FEE_PRICE_ID, STRIPE_LIVE_APPROVED_FOUNDER_MONTHLY_PRICE_ID, STRIPE_LIVE_APPROVED_STANDARD_MONTHLY_PRICE_ID, STRIPE_LIVE_APPROVED_SMOKE_PATH, STRIPE_LIVE_APPROVED_AT; STRIPE_SECRET_KEY mode=live.',
+      'Stripe live preflight blocked: missing STRIPE_PRICE_FOUNDER_MONTHLY, STRIPE_LIVE_APPROVED_FOUNDER_MONTHLY_PRICE_ID, STRIPE_LIVE_APPROVED_SMOKE_PATH, STRIPE_LIVE_APPROVED_AT; STRIPE_SECRET_KEY mode=live.',
     ])
   })
 
