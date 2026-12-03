@@ -3809,7 +3809,7 @@ describe('DashboardPlaceholder', () => {
       )
       const aboutArt = stockHtml.slice(
         stockHtml.indexOf('data-tile-art="about"'),
-        stockHtml.indexOf('data-tile-art="shows"'),
+        stockHtml.indexOf('data-tile-art="signup"'),
       )
       expect(aboutArt).toContain('data-about-cover="fallback"')
       expect(aboutArt).toContain('Add your photo')

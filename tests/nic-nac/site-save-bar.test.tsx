@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SiteSettingsCard, getSiteSettingsDraft, hasSiteSettingsUnsavedChanges } from '@/app/nic-nac/components/DashboardPlaceholder'
 import { SiteLeaveGuard, type SiteDiscardOpener } from '@/app/nic-nac/components/SiteSaveBar'
+import { SignupDiscountEditor } from '@/app/nic-nac/components/SignupDiscountEditor'
 import {
   collectSiteSettingsFieldErrors,
   discardConfirmMessage,
@@ -359,6 +360,25 @@ describe('site save bar', () => {
     expect(merged.displayName).toBe('My draft name')
     expect(merged.email).toBe('mine@example.com')
     expect(merged.tagline).toBe('Saved by Nic-Nac')
+  })
+
+  it('explains which discount settings are unused while Off', async () => {
+    const props = { codeError: null, messageError: null, onFieldBlur: vi.fn() }
+    await act(async () => {
+      root.render(createElement(SignupDiscountEditor, { ...props, draft: base }))
+    })
+    const toggle = host.querySelector<HTMLInputElement>('input[role="switch"]')!
+    const hint = document.getElementById(toggle.getAttribute('aria-describedby')!.split(' ').at(-1)!)
+    expect(toggle.checked).toBe(false)
+    expect(toggle.disabled).toBe(false)
+    expect(hint?.textContent).toBe('Turn on to use the code, offer, and thank-you note.')
+
+    await act(async () => {
+      root.render(createElement(SignupDiscountEditor, {
+        ...props, draft: { ...base, signupDiscountEnabled: true, signupDiscountCode: 'WELCOME10' },
+      }))
+    })
+    expect(host.contains(hint)).toBe(false)
   })
 
   it('confirms Copy link with the live site address', async () => {
