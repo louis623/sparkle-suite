@@ -10,12 +10,12 @@ import { prelaunchContent } from '@/lib/prelaunch/content'
 const renderIntake = async () => renderToStaticMarkup(await PrelaunchPage())
 
 describe('Sparkle Suite build-queue intake', () => {
-  it('explains the call and payment sequence before the form', async () => {
+  it('explains the call and free queue signup before the form', async () => {
     const html = await renderIntake()
     expect(html).toContain('Let’s talk about your site.')
     expect(html).toContain('Join the build queue')
     expect(html).toContain('quick 30-minute call')
-    expect(html).toContain('Your build starts once your first month is paid.')
+    expect(html).not.toContain('Your build starts once your first month is paid.')
     expect(html).toContain('No payment when you join the queue.')
     expect(html).toContain('application/ld+json')
     for (const phrase of ['Coming Soon', 'Join the Waitlist', 'V1 preview', 'backend', 'Thank you, Louis Chapman', 'Your spot in line starts here.']) expect(html).not.toContain(phrase)
@@ -41,8 +41,9 @@ describe('Sparkle Suite build-queue intake', () => {
   it('server-renders the monthly price and keeps consent disclosures', async () => {
     const html = await renderIntake()
     expect(html).toContain('aria-label="Sparkle Suite pricing"')
-    expect(html).toContain('No setup fee. Your price stays $49.99 a month.')
-    expect(prelaunchContent.pricing.plan.firstCheckout).toContain('First checkout $49.99')
+    expect(html.match(/\$49\.99/g)).toHaveLength(1)
+    expect(html).toContain('per month. Monthly subscription, no setup fee.')
+    expect(html).toContain('Applicable tax is additional.')
     expect(html).not.toMatch(/\$74\.99|\$99\.98|\$124\.98|founder spots|spots left/i)
     expect(html).toContain('Message frequency may vary')
     expect(html).toContain('Reply STOP to')
@@ -69,6 +70,7 @@ describe('Sparkle Suite build-queue intake', () => {
     expect(html).toContain('Consent is not a condition of purchase.')
     expect(prelaunchContent.waitlistSuccessBody).toContain('quick 30-minute call')
     expect(prelaunchContent.waitlistSuccessBody).toContain('No payment has been taken.')
-    expect(prelaunchContent.waitlistSuccessBody).toContain('Your build starts once your first month is paid.')
+    expect(prelaunchContent.waitlistSuccessBody).toContain('Your details are saved.')
+    expect(prelaunchContent.waitlistSuccessBody).not.toMatch(/first month/i)
   })
 })

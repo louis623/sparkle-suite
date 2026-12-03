@@ -105,7 +105,8 @@ describe('build-queue form submission (provider-free)', () => {
     expect(html).toContain('role="status"')
     expect(html).toContain('30-minute call')
     expect(html).toContain('No payment has been taken.')
-    expect(html).toContain('Your build starts once your first month and setup fee are paid.')
+    expect(html).toContain('Your details are saved.')
+    expect(html).not.toMatch(/first month/i)
     expect(html).toContain('Joining the queue does not reserve founder pricing.')
   })
 

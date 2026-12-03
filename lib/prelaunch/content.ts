@@ -153,13 +153,11 @@ export const prelaunchContent = {
   pricing: {
     eyebrow: 'Pricing',
     heading: 'Sparkle Suite monthly',
-    body: '$49.99/month. No setup fee. Your price stays $49.99 a month.',
     plan: {
       label: 'Sparkle Suite monthly',
-      badge: 'No setup fee',
-      price: '$49.99/month',
-      term: 'Monthly subscription. The price stays $49.99.',
-      firstCheckout: 'First checkout $49.99 before taxes or Stripe-calculated extras.',
+      price: '$49.99',
+      term: 'per month. Monthly subscription, no setup fee.',
+      taxNote: 'Applicable tax is additional.',
     },
     included: [
       'Customer-facing site',
@@ -176,7 +174,7 @@ export const prelaunchContent = {
   waitlistEyebrow: 'Now building Sparkle Suite sites',
   waitlistHeading: 'Let’s talk about your site.',
   waitlistBody:
-    "Join the build queue and I'll email you to book a quick 30-minute call. Your build starts once your first month is paid.",
+    "Join the build queue and I'll email you to book a quick 30-minute call.",
   waitlistNote: 'No payment when you join the queue.',
   waitlistFields: {
     name: {
@@ -217,7 +215,7 @@ export const prelaunchContent = {
   waitlistSuccessEyebrow: "You're in the build queue",
   waitlistSuccessTitle: "Thank you, friend. We've got you.",
   waitlistSuccessBody:
-    "Your details are saved. I'll email you to book a quick 30-minute call. No payment has been taken. Your build starts once your first month is paid.",
+    "Your details are saved. I'll email you to book a quick 30-minute call. No payment has been taken.",
   footerEyebrow: 'A note from the team',
   footerHeading: "We're building this carefully.",
   footerBody:

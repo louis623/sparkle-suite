@@ -37,7 +37,7 @@ export const sparkleSuiteFaqGroups = [
     questions: [
       {
         id: 'build-queue', question: 'What happens when I join the build queue?',
-        paragraphs: [["Join the build queue and I'll email you to book a quick 30-minute call. Your build starts once your first month is paid."], ['No payment when you join the queue.']],
+        paragraphs: [["Join the build queue and I'll email you to book a quick 30-minute call."], ['No payment when you join the queue.']],
       },
       {
         id: 'who-builds', question: 'Who builds my site, and how long does it take?',
@@ -50,11 +50,11 @@ export const sparkleSuiteFaqGroups = [
     questions: [
       {
         id: 'cost', question: 'How much does Sparkle Suite cost?',
-        paragraphs: [['Sparkle Suite is $49.99 a month. There is no setup fee, and the price does not go up later. Your first month is $49.99 and is paid before your build begins. Tax is not included.']],
+        paragraphs: [['Sparkle Suite is $49.99 a month. There is no setup fee, and the price does not go up later. Tax is not included.']],
       },
       {
         id: 'when-you-pay', question: 'When do I pay?',
-        paragraphs: [['There is no payment when you join the build queue. You pay after our call if you decide to move forward. Your build starts once your first month is paid.']],
+        paragraphs: [['There is no payment when you join the build queue. I\'ll email you a payment link if you decide to move forward.']],
       },
     ],
   },

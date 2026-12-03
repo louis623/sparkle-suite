@@ -32,8 +32,8 @@ describe('Sparkle Suite public landing page', () => {
     expect(html).toContain('Join the build queue')
     expect(html).toContain('No payment when you join the queue')
     expect(html).toContain('30-minute call')
-    expect(html).toContain('Your build starts once your first month is paid.')
-    expect(html).toContain('Email and SMS updates: coming soon (included on every plan).')
+    expect(html).toContain('I’ll email you to book a quick 30-minute call. No payment when you join the queue.')
+    expect(html).toContain('Email and SMS updates for your customers are coming soon, included on every plan.')
     expect(html).toContain('aria-label="Included in Sparkle Suite"')
     expect(html).toContain('Dance Floor')
     expect(html).toContain('Live Lineup')
@@ -43,13 +43,17 @@ describe('Sparkle Suite public landing page', () => {
 
   it('renders one permanent monthly plan without scarcity or an old charge', () => {
     const html = renderLanding()
+    const pricing = html.match(/<article[^>]*aria-label="Sparkle Suite pricing"[^>]*>[\s\S]*?<\/article>/)?.[0] ?? ''
     expect(html.match(/aria-label="Sparkle Suite pricing"/g)).toHaveLength(1)
-    expect(html).toContain('$49.99')
-    expect(html).toContain('No setup fee. Your price stays $49.99 a month.')
-    expect(html.replace('No setup fee.', '')).not.toMatch(/setup fee|\$74\.99|\$99\.98|\$124\.98|month 13|first 12 paid months|founder spots|spots left/i)
+    expect(html).toContain('id="pricing" aria-labelledby="pricing-title"')
+    expect(pricing).toContain('id="pricing-title">Your site and tools, <em>one price.</em></h2>')
+    expect(pricing.match(/\$49\.99/g)).toHaveLength(1)
+    expect(pricing).toContain('per month. Monthly subscription, no setup fee.')
+    expect(pricing.indexOf('What you get')).toBeGreaterThan(pricing.indexOf('$49.99'))
+    expect(html.replace('no setup fee.', '')).not.toMatch(/setup fee|\$74\.99|\$99\.98|\$124\.98|month 13|first 12 paid months|founder spots|spots left/i)
   })
 
-  it('uses the exact start-work sentence on every named public surface', () => {
+  it('omits first-month payment wording on the named public surfaces', () => {
     for (const source of [
       'app/_components/landing-hero.tsx',
       'app/_components/landing-experience.tsx',
@@ -58,16 +62,21 @@ describe('Sparkle Suite public landing page', () => {
       'app/_components/tools-experience.tsx',
       'app/_components/landing-interactions.tsx',
       'app/prelaunch/page.tsx',
+      'app/prelaunch/_components/PrelaunchPricing.tsx',
       'lib/prelaunch/content.ts',
       'lib/sparkle-suite/faq-page-content.ts',
+      'lib/sparkle-suite/public-landing-content.ts',
+      'lib/sparkle-suite/public-nic-nac-knowledge.ts',
       ...['sparkle-suite-pricing-explained', 'what-is-sparkle-suite', 'how-to-get-your-own-bomb-party-rep-website', 'why-serious-bp-rep']
         .map((slug) => `lib/sparkle-suite/article-content/${slug}.ts`),
     ]) {
       const contents = readFileSync(source, 'utf8')
-      const matches = contents.match(/Your build starts[^.]+\./g)
-      expect(matches?.length, source).toBeGreaterThanOrEqual(source.endsWith('/content.ts') || source.endsWith('/faq-page-content.ts') ? 2 : 1)
-      for (const sentence of matches ?? []) {
-        expect(sentence, source).toBe('Your build starts once your first month is paid.')
+      for (const phrase of [
+        'Your build starts once your first month is paid.',
+        'Paid after our call.',
+        'First month: $49.99',
+      ]) {
+        expect(contents, source).not.toContain(phrase)
       }
     }
   })

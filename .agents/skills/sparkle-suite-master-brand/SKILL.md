@@ -10,7 +10,7 @@ Load the actual local brand sources before drafting. Do not reconstruct the bran
 ## Required sources
 
 1. `docs/sparkle-suite/brand/00-master-index.md`
-2. `docs/sparkle-suite/brand/08-production-site-design-kit.md` — canonical current visual and offer system
+2. `docs/sparkle-suite/brand/08-production-site-design-kit.md` for the visual system. The December 3 offer and Option B selection below supersede earlier pricing guidance in the linked brand documents.
 3. `docs/sparkle-suite/brand/01-master-brand-spec.md`
 4. `docs/sparkle-suite/brand/02-messaging-pillars.md`
 5. `docs/sparkle-suite/brand/03-nic-nac-positioning.md`
@@ -47,8 +47,8 @@ Documents 05/06/07 preserve May 2026 history; their deployment IDs, previous her
 - Current names: Dance Floor, Live Lineup, event calendar, themes. Say “themes,” never “skins,” to users.
 - Nic-Nac is the included paid-rep assistant. No public marketing launcher, anonymous chat, or FAQ handoff form. One factual feature line is okay.
 - Customer email/SMS updates are coming soon; no invented date or availability.
-- CTA: Join the build queue. No payment at signup. Louis emails you for a quick 30-minute call. Your build starts once your first month is paid.
-- Follow the single $49.99/month plan in 08. Your first month is $49.99, with no setup fee or later price increase. Never fabricate scarcity, reviews, testimonials, customers, or outcomes.
+- CTA: Join the build queue. No payment at signup. Louis emails you for a quick 30-minute call.
+- Use the approved single plan at $49.99/month with no setup fee or later price increase. Use the Option B split panel for landing pricing and keep payment-link timing in process answers. Never fabricate scarcity, reviews, testimonials, customers, or outcomes.
 - No Bomb Party headline or added affiliation/permission pitch; preserve the locked footer disclaimer and approved founder story.
 - Real-site labels use show name/domain only, never personal rep names. Product previews may show each site's own theme; page chrome remains Suite.
 - Avoid generic software jargon, hype, AI spectacle, and vague polished-sounding filler. Explain a concrete customer experience.

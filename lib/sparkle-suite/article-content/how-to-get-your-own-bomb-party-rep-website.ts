@@ -100,7 +100,7 @@ export const howToGetYourOwnBombPartyRepWebsiteArticle: SuiteArticle = {
     },
     {
       "type": "paragraph",
-      "text": "3. Your build starts once your first month is paid."
+      "text": "3. I’ll email you a payment link. Your account is created after your payment goes through."
     },
     {
       "type": "heading",
