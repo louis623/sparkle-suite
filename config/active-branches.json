@@ -29,6 +29,7 @@
   "policy": "deny-unlisted",
   "activeBranches": [
     "codex/smoke-cards-qr-chunk1",
+    "codex/smoke-cards-qr-pricing",
     "codex/workspace-postcards-v5",
     "codex/cards-qr-shop-chunk1",
     "codex/suite-dance-floor-phase2-editable-floor",
