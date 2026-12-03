@@ -34,6 +34,7 @@ import {
   discountMessageFieldError,
   changedSiteSettingsPayload,
   collectSiteSettingsFieldErrors,
+  completeSiteSettingsSaveSnapshot,
   draftHoldingInvalidFields,
   emailFieldError,
   formatSiteSaveFailure,
@@ -114,14 +115,20 @@ import {
   findMatchingLeadRosterMember,
   resolveLeadCardPhotoUrl,
 } from '@/lib/amethyst/join-lead-card'
+import { getTeamPhotoPanelColor } from '@/lib/amethyst/team-photo-panel'
 import {
   DEFAULT_TEAM_PHOTO_FRAMING,
+  LEAD_PHOTO_PANEL_ASPECT_RATIO,
+  TEAM_ZOOM_MAX,
+  TEAM_ZOOM_MIN,
   normalizeTeamPhotoFraming,
   parseTeamPhotoFraming,
   serializeTeamPhotoFraming,
   suggestTeamPhotoFramingFromFace,
   teamPhotoFramingStyle,
+  wholeTeamPhotoFraming,
   type TeamPhotoFraming,
+  type TeamPhotoSize,
 } from '@/lib/amethyst/team-photo-framing'
 import { normalizeAmethystCustomDomainCandidate } from '@/lib/amethyst/host-routing'
 import { useAvailableAmethystSkinCards } from './useAvailableAmethystSkinCards'
@@ -2526,6 +2533,9 @@ async function detectPrimaryFace(source: File | string) {
           loaded.image.naturalHeight) *
         100,
       faceWidthRatio: face.boundingBox.width / loaded.image.naturalWidth,
+      faceHeightRatio: face.boundingBox.height / loaded.image.naturalHeight,
+      imageWidth: loaded.image.naturalWidth,
+      imageHeight: loaded.image.naturalHeight,
     }
   } finally {
     if (loaded.shouldRevoke) URL.revokeObjectURL(loaded.objectUrl)
@@ -2549,11 +2559,11 @@ async function getSmartPortraitFraming(file: File) {
   }
 }
 
-async function getSmartTeamPhotoFraming(source: File | string) {
+async function getSmartLeadPhotoFraming(source: string) {
   try {
     const face = await detectPrimaryFace(source)
     if (!face) return { ...DEFAULT_TEAM_PHOTO_FRAMING }
-    return suggestTeamPhotoFramingFromFace(face)
+    return suggestTeamPhotoFramingFromFace(face, LEAD_PHOTO_PANEL_ASPECT_RATIO)
   } catch {
     return { ...DEFAULT_TEAM_PHOTO_FRAMING }
   }
@@ -4730,7 +4740,8 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
         throw new Error(payload?.error || 'Unable to save site settings.')
       }
 
-      acceptSiteSettingsSnapshot(payload.settings)
+      const savedSettings = completeSiteSettingsSaveSnapshot(savedDraft, payload.settings)
+      acceptSiteSettingsSnapshot(savedSettings)
       const latestDraft = siteSettingsDraftRef.current
       if (!latestDraft || latestDraft.heroAnimationType === payload.settings.heroAnimationType) {
         heroAnimationTouchedRef.current = false
@@ -4739,11 +4750,10 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
         !latestDraft ||
         JSON.stringify(latestDraft) === JSON.stringify(normalizedDraft)
       ) {
-        const nextDraft = getSiteSettingsDraft(payload.settings, {
+        const nextDraft = getSiteSettingsDraft(savedSettings, {
           isBrittWithBling: isBrittWithBlingWorkspace,
         })
-        siteSettingsDraftRef.current = nextDraft
-        setSiteSettingsDraft(nextDraft)
+        rememberSiteDraft(mergePreparedSiteSettingsDraft(latestDraft ?? normalizedDraft, normalizedDraft, nextDraft))
       }
       if (siteSettingsSaveRequestRef.current === requestId) {
         const blocked = siteSettingsDraftRef.current
@@ -4791,7 +4801,9 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
 
   function acceptSiteSettingsSnapshot(settings: SiteSettingsDashboardResult) {
     siteSettingsVersionRef.current += 1
-    setSiteSettingsState({ status: 'ready', settings })
+    const snapshot = { status: 'ready' as const, settings }
+    siteSettingsStateRef.current = snapshot
+    setSiteSettingsState(snapshot)
   }
 
   function handleDiscardSiteSettings() {
@@ -4811,6 +4823,11 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
     const draft = siteSettingsDraftRef.current
     const state = siteSettingsStateRef.current
     if (!draft || state.status !== 'ready' || !state.settings) return
+    if (siteSettingsSavePendingRef.current) {
+      // Recheck against the next saved snapshot, even if this draft matches the old one.
+      autosaveAgainRef.current = true
+      return
+    }
     const saved = getSiteSettingsDraft(state.settings, {
       isBrittWithBling: isBrittWithBlingWorkspace,
     })
@@ -4832,10 +4849,6 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
         })
         window.requestAnimationFrame(() => document.getElementById(held.id)?.focus())
       }
-      return
-    }
-    if (siteSettingsSavePendingRef.current) {
-      autosaveAgainRef.current = true
       return
     }
     undoSnapshotRef.current = saved
@@ -6473,7 +6486,7 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
     })
 
     try {
-      const framing = await getSmartTeamPhotoFraming(imageUrl)
+      const framing = await getSmartLeadPhotoFraming(imageUrl)
       await persistLeadCardFraming(framing)
       setTeamManagementActionState({
         pendingKey: null,
@@ -7329,8 +7342,12 @@ export function DashboardPlaceholder(props: DashboardPlaceholderProps = {}) {
     }
 
     if (canRenderWorkspaceSections && activeSection === 'team-management') {
+      const photoPanelColor = getTeamPhotoPanelColor(
+        siteSettingsState.settings?.appearancePreset,
+        publicSiteSlugOverride ?? repProfileState.publicSiteSlug,
+      )
       return (
-        <div className={styles.workspaceSectionStack}>
+        <div className={styles.workspaceSectionStack} style={{ '--team-photo-panel': photoPanelColor } as CSSProperties}>
           <TeamManagementCard
             initialMemberId={deepLinkTargets.teamMemberId}
             reviewMode={reviewWorkspaceMode}
@@ -10154,7 +10171,8 @@ export function SiteSettingsCard({
   const tickerTextareaRef = useRef<HTMLTextAreaElement>(null)
   const lookRef = useRef<HTMLDialogElement>(null)
   const aboutRef = useRef<HTMLDialogElement>(null)
-  const showsRef = useRef<HTMLDialogElement>(null)
+  const signupRef = useRef<HTMLDialogElement>(null)
+  const [signupEditorVersion, setSignupEditorVersion] = useState(0)
   const linksRef = useRef<HTMLDialogElement>(null)
   const themeRef = useRef<HTMLDialogElement>(null)
   const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({})
@@ -10176,7 +10194,7 @@ export function SiteSettingsCard({
   }, [fieldEpoch])
 
   useEffect(() => {
-    const dialog = initialDialog === 'signup' ? showsRef.current : initialDialog === 'links' ? linksRef.current : initialDialog === 'about' ? aboutRef.current : initialDialog === 'look' ? lookRef.current : initialDialog === 'theme' ? themeRef.current : null
+    const dialog = initialDialog === 'signup' ? signupRef.current : initialDialog === 'links' ? linksRef.current : initialDialog === 'about' ? aboutRef.current : initialDialog === 'look' ? lookRef.current : initialDialog === 'theme' ? themeRef.current : null
     if (dialog && !dialog.open) dialog.showModal()
   }, [initialDialog])
 
@@ -10327,6 +10345,7 @@ export function SiteSettingsCard({
     '--mag-accent': aboutCover.accent,
     '--mag-deep': aboutCover.deep,
   } as CSSProperties
+  const siteGroupDialogs = { look: lookRef, about: aboutRef, signup: signupRef, links: linksRef }
   const siteGroups = [
     {
       id: 'look',
@@ -10334,7 +10353,6 @@ export function SiteSettingsCard({
       art: themeCard.thumb,
       summary: `${themeCard.label}. ${draft.businessName.trim() || 'Add your name.'}`,
       sections: ['top-bar', 'hero'] as SiteSectionId[],
-      dialog: lookRef,
     },
     {
       id: 'about',
@@ -10342,15 +10360,13 @@ export function SiteSettingsCard({
       art: draft.homepageMediaSlots?.find((slot) => slot.key === 'about_1')?.imageUrl || null,
       summary: draft.aboutNarrative?.trim() || 'Your story, photo, and the Bomb Party video.',
       sections: ['about', 'bomb-party'] as SiteSectionId[],
-      dialog: aboutRef,
     },
     {
-      id: 'shows',
+      id: 'signup',
       title: 'Sign-up discount',
       art: null,
       summary: SIGNUP_TILE_SUMMARY,
       sections: ['signup'] as SiteSectionId[],
-      dialog: showsRef,
     },
     {
       id: 'links',
@@ -10358,10 +10374,10 @@ export function SiteSettingsCard({
       art: null,
       summary: 'Your email, tagline, and social links.',
       sections: ['footer'] as SiteSectionId[],
-      dialog: linksRef,
     },
-  ]
+  ] as const
   const signupTile = signupDiscountTile(draft)
+  const signupNeedsCode = signupTile.chip === 'Needs a code'
   const coverName = draft.displayName.trim() ? hostFirstName(draft.displayName) : ''
   const coverEmail = draft.email.trim()
   const coverSocials = SOCIAL_PLATFORMS.filter((platform) => draft.socialHandles?.[platform.key]?.trim())
@@ -10378,7 +10394,7 @@ export function SiteSettingsCard({
     '--ticket-deep': aboutCover.deep,
   } as CSSProperties
   const readyGroups = siteGroups.filter((group) => {
-    if (group.id === 'shows') return signupTile.chip === 'Done'
+    if (group.id === 'signup') return !signupNeedsCode
     return checklist.filter((item) => group.sections.includes(item.section) && !item.done).length === 0
   }).length
   const settingsBody = (sections: SiteSectionId[], options?: { magazine?: boolean }) => (
@@ -10394,6 +10410,7 @@ export function SiteSettingsCard({
       shopLinkError={shopLinkError}
       discountCodeError={discountCodeError}
       discountMessageError={discountMessageError}
+      savedDiscountMessage={settings.signupDiscountMessage}
       socialErrors={socialErrors}
       mediaUploadKey={mediaUploadKey}
       mediaUploadFeedback={mediaUploadFeedback}
@@ -10509,18 +10526,18 @@ export function SiteSettingsCard({
       />
       <div className={styles.siteHomeGrid}>
         {siteGroups.map((group) => {
-          const needs = group.id === 'shows'
-            ? (signupTile.chip === 'Done' ? 0 : 1)
+          const needs = group.id === 'signup'
+            ? (signupNeedsCode ? 1 : 0)
             : checklist.filter((item) => group.sections.includes(item.section) && !item.done).length
-          const chipLabel = group.id === 'shows'
+          const chipLabel = group.id === 'signup'
             ? signupTile.chip
             : needs > 0 ? `Needs ${needs} ${needs === 1 ? 'thing' : 'things'}` : 'Done'
-          const chipClass = group.id === 'shows'
+          const chipClass = group.id === 'signup'
             ? signupTile.tone === 'ok' ? styles.siteChipDone : signupTile.tone === 'off' ? styles.siteChipOff : styles.siteChipNeeds
             : needs > 0 ? styles.siteChipNeeds : styles.siteChipDone
           return (
             <article key={group.id} className={styles.siteTile}>
-              <button type="button" className={styles.siteTileEditor} onClick={() => group.dialog.current?.showModal()}>
+              <button type="button" className={styles.siteTileEditor} onClick={() => siteGroupDialogs[group.id].current?.showModal()}>
                 {group.id === 'look' ? (
                   <LookCoverImage
                     key={coverKey}
@@ -10534,7 +10551,7 @@ export function SiteSettingsCard({
                 ) : <span
                   className={styles.siteTileArt}
                   data-tile-art={group.id}
-                  style={group.id === 'shows' ? ticketStyle : undefined}
+                  style={group.id === 'signup' ? ticketStyle : undefined}
                   aria-hidden="true"
                 >
                   {group.id === 'about' ? (
@@ -10564,7 +10581,7 @@ export function SiteSettingsCard({
                       </span>
                     </span>
                   ) : null}
-                  {group.id === 'shows' ? (
+                  {group.id === 'signup' ? (
                     <span className={styles.siteTicket} data-coupon={signupTile.code ? 'on' : signupTile.tone}>
                       <span className={styles.siteTicketBand}>One-time offer</span>
                       <span className={styles.siteTicketBody}>
@@ -10681,17 +10698,22 @@ export function SiteSettingsCard({
           <form method="dialog"><button className={styles.siteFinished} value="close">Finished</button></form>
         </footer>
       </dialog>
-      <dialog ref={showsRef} className={styles.siteDialog} aria-labelledby="site-shows-title">
+      <dialog
+        ref={signupRef}
+        className={`${styles.siteDialog} ${styles.siteDialogSignup}`}
+        aria-labelledby="site-signup-title"
+        onClose={() => setSignupEditorVersion((version) => version + 1)}
+      >
         <div className={styles.visuallyHidden} aria-live="polite">{fieldAnnouncement}</div>
-        <div className={`${styles.siteDialogBand} ${styles.siteDialogBandWithPreview}`}>
+        <div className={`${styles.siteDialogBand} ${styles.signupDialogBand}`}>
           <div className={styles.siteDialogHeading}>
-            <p className={styles.siteDialogKicker}>Sign-up discount</p>
-            <h1 id="site-shows-title" className={styles.siteDialogTitle}>Sign-up discount</h1>
-            <p className={styles.siteDialogSubtitle}>{SIGNUP_TILE_SUMMARY}</p>
+            <p className={styles.siteDialogKicker}>My Website</p>
+            <h1 id="site-signup-title" className={styles.siteDialogTitle}>Sign-up discount</h1>
+            <p className={styles.siteDialogSubtitle}>Give new sign-ups a thank-you code.</p>
           </div>
-          <SitePreviewActions href={previewHrefs?.homepage} onClose={() => showsRef.current?.close()} />
+          <SitePreviewActions href={previewHrefs?.homepage} onClose={() => signupRef.current?.close()} />
         </div>
-        <div className={styles.siteDialogBody}>{settingsBody(['signup'])}</div>
+        <div key={signupEditorVersion} className={styles.siteDialogBody}>{settingsBody(['signup'])}</div>
         <footer className={styles.siteDialogFoot}>
           <p role="status">{savePhase === 'saved' ? <span className={styles.siteSavedMark} aria-hidden="true">✓</span> : null}{statusFor('signup')}{undoReady && savePhase === 'saved' ? <button type="button" className={styles.siteUndo} onClick={() => onUndo?.()}>Undo</button> : null}</p>
           <form method="dialog"><button className={styles.siteFinished} value="close">Finished</button></form>
@@ -12284,7 +12306,10 @@ export function resolveTeamPhotoSelectionFraming(
   action: 'use' | 'restore',
   framing?: Partial<TeamPhotoFraming>,
 ) {
-  return normalizeTeamPhotoFraming(framing ?? (action === 'restore' ? { fit: 'contain' } : undefined))
+  if (framing?.fit === 'contain' || (!framing && action === 'restore')) {
+    return wholeTeamPhotoFraming()
+  }
+  return normalizeTeamPhotoFraming(framing)
 }
 
 type TeamPhotoPolishStatus = {
@@ -12480,6 +12505,55 @@ function TeamPhotoPolishPanel({ cardKey, photoUrl, photoAlt, onSavePhoto, onOpen
   </div>
 }
 
+function TeamPhotoImage({
+  photoUrl, photoAlt, framing, photoSize, panelAspectRatio, onSize, loading,
+}: {
+  photoUrl: string
+  photoAlt: string
+  framing: TeamPhotoFraming
+  photoSize: TeamPhotoSize | null
+  panelAspectRatio?: number
+  onSize: (size: TeamPhotoSize) => void
+  loading?: 'lazy'
+}) {
+  const readSize = useCallback((image: HTMLImageElement | null) => {
+    if (!image?.complete) return
+    const { naturalWidth: width, naturalHeight: height } = image
+    if (width && height) onSize({ width, height })
+  }, [onSize])
+
+  return (
+    <img
+      key={photoUrl}
+      ref={readSize}
+      className={styles.teamPhotoImage}
+      src={photoUrl}
+      alt={photoAlt}
+      loading={loading}
+      style={teamPhotoFramingStyle(framing, photoSize, panelAspectRatio)}
+      onLoad={({ currentTarget }) => readSize(currentTarget)}
+    />
+  )
+}
+
+function TeamRosterAvatar({ member }: { member: JoinTeamMember }) {
+  const [photoSize, setPhotoSize] = useState<TeamPhotoSize | null>(null)
+  return (
+    <div className={styles.teamRosterAvatar}>
+      {member.photoUrl ? (
+        <TeamPhotoImage
+          photoUrl={member.photoUrl}
+          photoAlt={member.photoAlt || member.displayName}
+          framing={parseTeamPhotoFraming(member.imageClassName)}
+          photoSize={photoSize}
+          onSize={setPhotoSize}
+          loading="lazy"
+        />
+      ) : <span aria-hidden="true">{member.initials || member.displayName.slice(0, 1) || '?'}</span>}
+    </div>
+  )
+}
+
 function TeamCardPhotoField({
   reviewMode = false,
   photoUrl,
@@ -12522,20 +12596,42 @@ function TeamCardPhotoField({
   onEditorStateChange?: (state: { busy: boolean; dirty: boolean }) => void
 }) {
   const [photoPermissionConfirmed, setPhotoPermissionConfirmed] = useState(false)
-  const [photoFraming, setPhotoFraming] = useState(() => normalizeTeamPhotoFraming(framing))
+  const savedFraming = normalizeTeamPhotoFraming(framing)
+  const [photoFraming, setPhotoFraming] = useState(savedFraming)
+  const [loadedPhoto, setLoadedPhoto] = useState<(TeamPhotoSize & { url: string }) | null>(null)
   const [frameError, setFrameError] = useState<string | null>(null)
   const [frameNotice, setFrameNotice] = useState<string | null>(null)
   const [savingFrame, setSavingFrame] = useState(false)
   const [removingPhoto, setRemovingPhoto] = useState(false)
   const [polishBusy, setPolishBusy] = useState(false)
-  const savedFrameToken = serializeTeamPhotoFraming(framing)
-  const dirtyFrame = Boolean(cardKey && photoUrl && serializeTeamPhotoFraming(photoFraming) !== savedFrameToken)
+  const submittedFrame = useRef<{ photoUrl: string; draft: TeamPhotoFraming; token: string } | null>(null)
+  const { focusX, focusY, zoom, rotation, fit } = savedFraming
+  const photoSize = loadedPhoto?.url === photoUrl ? loadedPhoto : null
+  const handlePhotoSize = useCallback((size: TeamPhotoSize) => {
+    setLoadedPhoto({ ...size, url: photoUrl })
+  }, [photoUrl])
+  const isLeadCard = cardKey === 'lead'
+  const panelAspectRatio = isLeadCard ? LEAD_PHOTO_PANEL_ASPECT_RATIO : undefined
+  const editableFraming = photoFraming.fit === 'contain'
+    ? wholeTeamPhotoFraming(photoSize ?? undefined, panelAspectRatio)
+    : photoFraming
+  const zoomText = `${Math.round(editableFraming.zoom * 100)}%`
+  const dirtyFrame = Boolean(cardKey && photoUrl && (
+    photoFraming.fit !== fit || serializeTeamPhotoFraming(photoFraming) !== serializeTeamPhotoFraming(savedFraming)
+  ))
   const photoBusy = isUploading || savingFrame || removingPhoto || polishBusy || isSuggestingFraming
   useEffect(() => {
     onEditorStateChange?.({ busy: photoBusy, dirty: dirtyFrame })
   }, [photoBusy, dirtyFrame, onEditorStateChange])
   useEffect(() => () => { onEditorStateChange?.({ busy: false, dirty: false }) }, [onEditorStateChange])
-  useEffect(() => { setPhotoFraming(parseTeamPhotoFraming(savedFrameToken)) }, [savedFrameToken, photoUrl])
+  useEffect(() => {
+    const next = { focusX, focusY, zoom, rotation, ...(fit && { fit }) }
+    const submitted = submittedFrame.current
+    submittedFrame.current = null
+    // Keep slider edits made while the submitted framing was saving.
+    const savedSubmission = submitted?.photoUrl === photoUrl && submitted.token === serializeTeamPhotoFraming(next)
+    setPhotoFraming((current) => savedSubmission && current !== submitted.draft ? current : next)
+  }, [focusX, focusY, zoom, rotation, fit, photoUrl])
   function changeFraming(next: TeamPhotoFraming) {
     setPhotoFraming(next)
     setFrameNotice(null)
@@ -12543,13 +12639,17 @@ function TeamCardPhotoField({
   }
   async function saveFraming() {
     if (!cardKey || !onSavePhoto || savingFrame) return
+    if (dirtyFrame) submittedFrame.current = { photoUrl, draft: photoFraming, token: serializeTeamPhotoFraming(editableFraming) }
     setSavingFrame(true)
     setFrameError(null)
     try {
-      await onSavePhoto(cardKey, photoUrl, photoFraming)
+      await onSavePhoto(cardKey, photoUrl, editableFraming)
       setFrameNotice('Framing saved to your public card.')
     }
-    catch (cause) { setFrameError(cause instanceof Error ? cause.message : 'Unable to save the photo framing.') }
+    catch (cause) {
+      submittedFrame.current = null
+      setFrameError(cause instanceof Error ? cause.message : 'Unable to save the photo framing.')
+    }
     finally { setSavingFrame(false) }
   }
   async function removePhoto() {
@@ -12578,7 +12678,7 @@ function TeamCardPhotoField({
         <details className={styles.teamPhotoInstructions}>
           <summary>{instructionTitle} · Photo requirements</summary>
           <ol>
-            <li>Choose a clear, well-lit photo of one person with their full head and shoulders visible.</li>
+            <li>Choose a clear, well-lit photo showing the rep’s full head and shoulders.</li>
             <li>Confirm you have permission to publish it.</li>
             <li>Upload it, review the large portrait preview, then save the card.</li>
           </ol>
@@ -12594,14 +12694,17 @@ function TeamCardPhotoField({
 
       <fieldset className={`${styles.teamEditorFields} ${styles.teamPhotoControls}`} disabled={photoBusy}>
         <div
-          className={styles.teamPhotoPreview}
+          className={`${styles.teamPhotoPreview}${isLeadCard ? ` ${styles.leadPhotoPreview}` : ''}`}
           aria-label="Profile photo preview"
         >
           {photoUrl ? (
-            <img
-              src={photoUrl}
-              alt={photoAlt}
-              style={teamPhotoFramingStyle(photoFraming) as CSSProperties}
+            <TeamPhotoImage
+              photoUrl={photoUrl}
+              photoAlt={photoAlt}
+              framing={photoFraming}
+              photoSize={photoSize}
+              panelAspectRatio={panelAspectRatio}
+              onSize={handlePhotoSize}
             />
           ) : (
             <span>{emptyLabel}</span>
@@ -12652,25 +12755,27 @@ function TeamCardPhotoField({
       {showFramingControls && photoUrl ? (
         <details className={styles.teamFrameDetails}>
         <summary>Adjust photo framing{dirtyFrame ? ' · Unsaved changes' : ''}</summary>
-        <fieldset className={styles.teamPhotoFrameControls} disabled={photoBusy}>
+        <fieldset className={styles.teamPhotoFrameControls}>
           <legend>Smart Frame</legend>
           <span>
-            Leave room for hair and shoulders. Adjust the portrait if needed,
-            or show the full photo to avoid cutting anything off.
+            Zoom out to show the whole photo, or fill the {isLeadCard ? 'photo panel' : 'portrait panel'}.
+            Adjust the position and straighten the photo to leave room for hair and shoulders.
           </span>
           <label>
-            <span>Zoom</span>
+            <span className={styles.teamPhotoZoomLabel}>
+              Zoom <span aria-hidden="true">{zoomText}</span>
+            </span>
             <input
               type="range"
-              min="1"
-              max="1.22"
+              min={TEAM_ZOOM_MIN}
+              max={TEAM_ZOOM_MAX}
               step="0.01"
-              value={photoFraming.zoom}
-              disabled={photoFraming.fit === 'contain'}
+              value={editableFraming.zoom}
+              aria-valuetext={zoomText}
               onChange={(event) =>
                 changeFraming(
                   normalizeTeamPhotoFraming({
-                    ...photoFraming,
+                    ...editableFraming,
                     zoom: Number(event.target.value),
                   }),
                 )
@@ -12684,11 +12789,11 @@ function TeamCardPhotoField({
               min="0"
               max="100"
               step="1"
-              value={photoFraming.focusY}
+              value={editableFraming.focusY}
               onChange={(event) =>
                 changeFraming(
                   normalizeTeamPhotoFraming({
-                    ...photoFraming,
+                    ...editableFraming,
                     focusY: Number(event.target.value),
                   }),
                 )
@@ -12702,11 +12807,11 @@ function TeamCardPhotoField({
               min="0"
               max="100"
               step="1"
-              value={photoFraming.focusX}
+              value={editableFraming.focusX}
               onChange={(event) =>
                 changeFraming(
                   normalizeTeamPhotoFraming({
-                    ...photoFraming,
+                    ...editableFraming,
                     focusX: Number(event.target.value),
                   }),
                 )
@@ -12720,33 +12825,39 @@ function TeamCardPhotoField({
               min="-20"
               max="20"
               step="1"
-              value={photoFraming.rotation}
-              disabled={photoFraming.fit === 'contain'}
+              value={editableFraming.rotation}
               onChange={(event) =>
                 changeFraming(
                   normalizeTeamPhotoFraming({
-                    ...photoFraming,
+                    ...editableFraming,
                     rotation: Number(event.target.value),
                   }),
                 )
               }
             />
           </label>
-          <label>
-            <span>Photo fit</span>
-            <select value={photoFraming.fit ?? 'cover'} onChange={(event) => changeFraming(normalizeTeamPhotoFraming({
-              ...photoFraming, fit: event.target.value === 'contain' ? 'contain' : 'cover', zoom: 1, rotation: 0,
-            }))}>
-              <option value="cover">Fill the portrait panel</option>
-              <option value="contain">Show the full photo</option>
-            </select>
-          </label>
-          {cardKey && onSavePhoto ? <button type="button" className={styles.helperButton} disabled={savingFrame || isUploading || removingPhoto} onClick={() => void saveFraming()}>{savingFrame ? 'Saving framing…' : 'Save framing'}</button> : null}
+          <div className={styles.teamPhotoPresets}>
+            <button
+              type="button"
+              className={styles.helperButton}
+              disabled={photoBusy || !photoSize}
+              onClick={() => {
+                if (photoSize) changeFraming(wholeTeamPhotoFraming(photoSize, panelAspectRatio))
+              }}
+            >Show the full photo</button>
+            <button
+              type="button"
+              className={styles.helperButton}
+              disabled={photoBusy}
+              onClick={() => changeFraming({ ...editableFraming, zoom: 1 })}
+            >{isLeadCard ? 'Fill the photo panel' : 'Fill the portrait panel'}</button>
+          </div>
+          {cardKey && onSavePhoto ? <button type="button" className={styles.helperButton} disabled={photoBusy} onClick={() => void saveFraming()}>{savingFrame ? 'Saving framing…' : 'Save framing'}</button> : null}
           {onSuggestFraming ? (
             <button
               type="button"
               className={styles.helperButton}
-              disabled={isSuggestingFraming || isUploading}
+              disabled={photoBusy}
               onClick={onSuggestFraming}
             >
               {isSuggestingFraming ? 'Finding the face...' : 'Center the face'}
@@ -13306,12 +13417,15 @@ export function PublicTeamRosterPanel({
                 <div className={styles.teamRosterCardBody}>
                   <div className={styles.teamEditorPane} hidden={editorTab !== 'details'}>
                   <div className={styles.workspaceSectionHeader}>
-                    <div>
-                      <strong>{member.businessName || 'Show name missing'}</strong>
-                      <div className={styles.helperNote}>{member.displayName}</div>
-                      {member.state ? (
-                        <div className={styles.helperNote}>{member.state}</div>
-                      ) : null}
+                    <div className={styles.teamRosterCard}>
+                      <TeamRosterAvatar key={member.photoUrl} member={member} />
+                      <div>
+                        <strong>{member.businessName || 'Show name missing'}</strong>
+                        <div className={styles.helperNote}>{member.displayName}</div>
+                        {member.state ? (
+                          <div className={styles.helperNote}>{member.state}</div>
+                        ) : null}
+                      </div>
                     </div>
                     <span className={styles.rosterTag}>
                       {member.isVisible ? 'Visible' : 'Hidden'}

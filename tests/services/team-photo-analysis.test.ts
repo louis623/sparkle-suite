@@ -24,6 +24,6 @@ describe('team portrait quality gate', () => {
   it.each([null, {}, { ...good, confidence: .4 }, { ...good, face: { x: .9, y: .9, width: .2, height: .2 } }])('keeps a safe whole-photo preview when detection is uncertain', (v) => {
     const r = evaluateTeamPortrait(1000, 1200, v)
     expect(r.quality.status).toBe('review')
-    expect(r.framing.fit).toBe('contain')
+    expect(r.framing).toEqual({ focusX: 50, focusY: 50, zoom: 0.96, rotation: 0 })
   })
 })

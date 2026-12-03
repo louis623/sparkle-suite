@@ -4,12 +4,13 @@ import {
   resolveSocialPlatform,
   socialMarkClassName,
   TEAM_SOCIAL_SLOTS,
-} from '../../lib/amethyst/social-mark'
-import { SocialMark } from '../../lib/amethyst/social-mark-icon'
+} from '../../social-mark'
+import { SocialMark } from '../../social-mark-icon'
 import {
+  LEAD_PHOTO_PANEL_ASPECT_RATIO,
   parseTeamPhotoFraming,
   teamPhotoFramingStyle,
-} from '../../lib/amethyst/team-photo-framing'
+} from '../../team-photo-framing'
 
 const { useState, useEffect, useMemo } = React;
 
@@ -1001,23 +1002,39 @@ function TeamConnect({ socialLinks }) {
 
 function TeamCard({ member, isLeader }) {
   const [failedImage, setFailedImage] = useState(null);
+  const [loadedPhoto, setLoadedPhoto] = useState(null);
   const avatarLabel = member.imageAlt || member.name || "Team member";
   const photoFraming = parseTeamPhotoFraming(
     member.imageClassName,
-    member.photoFraming || (!member.imageClassName ? { fit: 'contain' } : undefined),
+    member.photoFraming || (isLeader && !member.imageClassName ? { fit: 'contain' } : undefined),
   );
+  const photoSize = loadedPhoto?.url === member.imageUrl ? loadedPhoto : null;
+  const imageProps = member.imageUrl && failedImage !== member.imageUrl
+    ? responsiveRepImage(member.imageUrl, {
+      alt: avatarLabel,
+      sizes: "(max-width: 700px) 92vw, 320px",
+      widths: [256, 384, 640],
+    })
+    : null;
+  function recordPhotoSize(image) {
+    if (!image?.naturalWidth || !image.naturalHeight) return;
+    const { naturalWidth: width, naturalHeight: height } = image;
+    if (photoSize?.width !== width || photoSize?.height !== height) {
+      setLoadedPhoto({ url: member.imageUrl, width, height });
+    }
+  }
+  const measurePhoto = photoFraming.zoom < 1 && photoFraming.fit !== 'contain';
   return (
     <article className={`jp-team-card ${isLeader ? "is-leader" : ""}`} data-team-member-id={member.id || undefined}>
       <div className="jp-team-avatar slot" data-slot={isLeader ? "rep headshot" : "team member headshot"}>
-        {member.imageUrl && failedImage !== member.imageUrl ? (
+        {imageProps ? (
           <img
-            {...responsiveRepImage(member.imageUrl, {
-              alt: avatarLabel,
-              sizes: "(max-width: 700px) 92vw, 320px",
-              widths: [256, 384, 640],
-            })}
+            {...imageProps}
             className="jp-team-avatar-img"
-            style={teamPhotoFramingStyle(photoFraming)}
+            alt={avatarLabel}
+            style={teamPhotoFramingStyle(photoFraming, photoSize, isLeader ? LEAD_PHOTO_PANEL_ASPECT_RATIO : undefined)}
+            ref={measurePhoto ? recordPhotoSize : undefined}
+            onLoad={measurePhoto ? (event) => recordPhotoSize(event.currentTarget) : undefined}
             onError={() => setFailedImage(member.imageUrl)}
           />
         ) : <span className="jp-team-initials" aria-label={avatarLabel}>{member.initials || member.name?.slice(0, 1) || '✦'}</span>}
@@ -1635,7 +1652,10 @@ function App() {
     <>
       <SparkleFx level={t.sparkleLevel} />
 
-      <div className={isMileHighFizzHybrid ? "mhf-join-page" : isBrittWithBlingHybrid ? "bwb-join-page" : isBlingKitchenHybrid ? "bk-join-page" : ""}>
+      <div
+        className={isMileHighFizzHybrid ? "mhf-join-page" : isBrittWithBlingHybrid ? "bwb-join-page" : isBlingKitchenHybrid ? "bk-join-page" : ""}
+        data-join-site={publicSiteSlug === "milehighfizz" || runtimeRepTarget === "milehighfizz.com" ? "milehighfizz" : undefined}
+      >
         <div className="hp-sticky-stack">
           <Header businessName={t.businessName} />
 

@@ -346,6 +346,25 @@ describe('site settings service', () => {
     })
   })
 
+  it.each([[0.3, 0.4], [0.6, 0.6], [2.5, 2]])(
+    'normalizes saved lead-card zoom %s to %s',
+    async (zoom, expected) => {
+      const admin = await import('@/lib/supabase/admin')
+      const { tiktokTestClient } = await import('../fixtures/tiktok-test-client')
+      const site = makeSelectSingle({ data: null, error: null })
+      const reps = makeSelectSingle({ data: { profile_photo_framing: { zoom } }, error: null })
+      const supabase = {
+        rpc: vi.fn().mockResolvedValue({ data: true, error: null }),
+        from: vi.fn((table: string) => table === 'reps' ? reps.api : site.api),
+      }
+      const gateOff = tiktokTestClient({}, { tiktok_hosted_video_enabled: false })
+      const spy = vi.spyOn(admin, 'createAdminClient').mockReturnValue(gateOff.client)
+      const result = await getSiteSettingsDashboard(supabase as never, 'rep-1')
+        .finally(() => spy.mockRestore())
+      expect(result.profilePhotoFraming?.zoom).toBe(expected)
+    },
+  )
+
   it('upserts site settings, updates rep profile fields, and trims empty social handles', async () => {
     const siteSettingsChain = makeUpsertSingle({
       data: {

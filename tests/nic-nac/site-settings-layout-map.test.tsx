@@ -13,6 +13,7 @@ import {
 import { isMyWebsiteLayoutHarnessEnabled } from '@/app/dev/my-website-layout-harness/access'
 import { getAmethystSkinCard } from '@/lib/amethyst/skin-cards'
 import { buildCustomerSitePreviewHrefs } from '@/lib/nic-nac/rep-links'
+import { presentSignupDiscount } from '@/lib/public-site/signup-discount'
 import type { SiteSettingsDashboardResult } from '@/lib/services/types'
 
 const sections = [
@@ -192,7 +193,7 @@ async function renderCard(draft: SiteSettingsDraft, extra: {
 describe('Saved My Website Preview', () => {
   const site = { publicSiteSlug: 'sparklebysasha' }
   const homepage = '/sparklebysasha'
-  const editorIds = ['site-look-title', 'site-about-title', 'site-shows-title', 'site-links-title']
+  const editorIds = ['site-look-title', 'site-about-title', 'site-signup-title', 'site-links-title']
   const previewSelector = '[aria-label^="Preview "][aria-label$="saved site, opens in a new tab"]'
   const preview = (scope: ParentNode) =>
     scope.querySelector('[aria-label="Preview your homepage, saved site, opens in a new tab"]')
@@ -426,7 +427,7 @@ describe('Look tile preview', () => {
 
 describe('site settings layout map', () => {
   it('keeps every current control in one homepage section, in customer scroll order', async () => {
-    await renderCard(ready, { britt: true })
+    await renderCard({ ...ready, signupDiscountOffer: 'Ten dollars off' }, { britt: true })
     expect(
       [...host.querySelectorAll('[data-site-section]')].map((node) => node.getAttribute('data-site-section')),
     ).toEqual([...sections])
@@ -446,7 +447,7 @@ describe('site settings layout map', () => {
       expect(nodes[0]?.getAttribute('data-chunk')).toBe('4')
     }
 
-    const legendFields = new Set(['email', 'tagline', 'member-team', 'team-i-manage', 'about-title', 'about-story', 'about-photo', 'photo-caption', 'smart-frame', 'reveal-video', 'reveal-caption', 'about-video', 'video-caption'])
+    const legendFields = new Set(['email', 'tagline', 'member-team', 'team-i-manage', 'about-title', 'about-story', 'about-photo', 'photo-caption', 'smart-frame', 'reveal-video', 'reveal-caption', 'about-video', 'video-caption', 'signup-switch', 'discount-code', 'discount-offer', 'discount-message'])
     const fields = [...host.querySelectorAll('[data-site-field]')]
     expect(fields.length).toBeGreaterThan(0)
     for (const field of fields) {
@@ -457,7 +458,10 @@ describe('site settings layout map', () => {
     expect(host.textContent).toContain('Shows on your site: Every Shop button on your site')
     expect(host.textContent).toContain('Your email shows on the Join page. The tagline and team line appear in small print on your site.')
     expect(host.textContent).not.toContain('Open Calendar')
-    expect(host.textContent).toContain('What they get')
+    const signupDialog = host.querySelector('[aria-labelledby="site-signup-title"]')!
+    expect(signupDialog.textContent).toContain('My Website')
+    expect(signupDialog.textContent).toContain('What it gets your customer')
+    expect(signupDialog.textContent).not.toMatch(/\b(?:she|he|they)\b/i)
     expect(host.textContent).toContain('Sign-up discount')
     expect(host.querySelector('[data-site-control="team-settings"]')?.getAttribute('href')).toBe(
       '/nic-nac?section=team-management',
@@ -492,6 +496,99 @@ describe('site settings layout map', () => {
     expect(css).toContain('@media (min-width: 640px)')
     expect(css).toContain('grid-template-columns: 110px minmax(0, 1fr)')
     expect(css).not.toMatch(/\.siteHomeGrid \{ display: grid; grid-template-columns: repeat\(4/)
+  })
+
+  it('counts Off as ready and keeps the dimmed discount controls editable', async () => {
+    await renderCard({ ...ready, signupDiscountEnabled: false, signupDiscountOffer: '10% off' })
+    const discountTile = host.querySelector('[data-tile-art="signup"]')?.closest('article')
+    const section = host.querySelector('#site-section-signup')!
+    const dimmed = section.querySelector('[data-discount-off="true"]')!
+    expect(host.textContent).toContain('4 of 4 ready')
+    expect(discountTile?.textContent).toContain('Off')
+    expect(dimmed.querySelector('[data-site-control="discount-code"]')).toBeTruthy()
+    expect(dimmed.querySelectorAll('input[type="radio"]')).toHaveLength(4)
+    expect(dimmed.querySelector('details')?.open).toBe(true)
+    expect(dimmed.querySelector('[disabled], [inert]')).toBeNull()
+    expect(dimmed.querySelector('[data-site-control="signup-switch"]')).toBeNull()
+    expect(dimmed.textContent).toContain('Customers will see the code once you turn this on.')
+    expect(dimmed.textContent).toContain('1. On the sign-up card')
+    expect(dimmed.textContent).not.toContain('Sign up today for')
+    expect(dimmed.textContent).not.toContain('2. Right after your customer joins')
+    expect(dimmed.querySelector('code')).toBeNull()
+  })
+
+  it('matches the public offer punctuation, confirmation label, and blank-offer fallback', async () => {
+    const draft = { ...ready, signupDiscountOffer: '15% off.', signupDiscountMessage: '' }
+    const readPreview = () => host.querySelector('#site-section-signup [data-has-code="true"]')!
+    await renderCard(draft)
+    expect(readPreview().textContent).toContain('Sign up today for a one-time 15% off.')
+    expect(readPreview().textContent).not.toContain('15% off..')
+    expect(readPreview().textContent).toContain(presentSignupDiscount(draft)?.label)
+    expect(readPreview().querySelector('code')?.textContent).toBe(draft.signupDiscountCode)
+    expect(readPreview().querySelector('button')?.textContent).toBe('Copy')
+    expect(host.querySelector('#site-section-signup details')?.open).toBe(false)
+
+    await renderCard({ ...draft, signupDiscountOffer: '' })
+    expect(readPreview().textContent).toContain('Sign up today for a one-time thank-you discount.')
+    expect(readPreview().textContent).toContain('Your discount code')
+
+    const withNote = { ...draft, signupDiscountMessage: 'Thanks for joining!' }
+    await renderCard(withNote)
+    expect(readPreview().textContent).toContain(presentSignupDiscount(withNote)?.label)
+    expect(host.querySelector('#site-section-signup details')?.open).toBe(true)
+  })
+
+  it('starts with no selected offer, reveals custom input, and saves exact presets', async () => {
+    const initial = { ...ready, signupDiscountOffer: '' }
+    const patches: Partial<SiteSettingsDraft>[] = []
+    function Harness() {
+      const [draft, setDraft] = useState<SiteSettingsDraft>(initial)
+      return createElement(SiteSettingsCard, {
+        state: { status: 'ready', settings: initial },
+        draft,
+        onDraftChange: (patch) => {
+          patches.push(patch)
+          setDraft((current) => ({ ...current, ...patch }))
+        },
+      })
+    }
+    await act(async () => root.render(createElement(Harness)))
+    const section = host.querySelector('#site-section-signup')!
+    const checked = () => section.querySelector('input[type="radio"]:checked')?.parentElement?.textContent
+    const offerInput = () => section.querySelector('[data-site-control="discount-offer"]')
+    const chips = [...section.querySelectorAll<HTMLInputElement>('input[type="radio"]')]
+    expect(checked()).toBeUndefined()
+    expect(offerInput()).toBeNull()
+    expect(patches).toEqual([])
+
+    await act(async () => chips[3].click())
+    expect(checked()).toBe('Something else…')
+    expect(offerInput()?.getAttribute('maxlength')).toBe('40')
+    expect(patches).toEqual([])
+    for (const [index, offer] of ['10% off', '15% off', 'Free shipping'].entries()) {
+      await act(async () => chips[index].click())
+      expect(checked()).toBe(offer)
+      expect(patches.at(-1)).toEqual({ signupDiscountOffer: offer })
+      expect(offerInput()).toBeNull()
+    }
+  })
+
+  it('shows the missing-code error for an On draft and reports the held save', async () => {
+    await renderCard({ ...ready, signupDiscountCode: '' }, {
+      actionState: {
+        pending: false,
+        error: null,
+        helperMessage: 'Saved, except Discount code',
+        heldFieldId: 'my-website-discount-code',
+      },
+    })
+    const dialog = host.querySelector('[aria-labelledby="site-signup-title"]')!
+    expect(host.textContent).toContain('3 of 4 ready')
+    expect(dialog.querySelector('[data-site-control="discount-code"]')?.getAttribute('aria-invalid')).toBe('true')
+    expect(dialog.textContent).toContain('Use 1 to 40 letters, numbers, or hyphens. No spaces or underscores.')
+    expect(dialog.querySelector('footer')?.textContent).toContain('Saved, except Discount code')
+    expect(dialog.querySelector('footer')?.textContent).not.toContain('All changes saved')
+    expect(dialog.querySelector('code')).toBeNull()
   })
 
   it('counts seven checklist items and opens the store link when two are left', async () => {

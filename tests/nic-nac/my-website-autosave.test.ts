@@ -4,19 +4,29 @@ import { groupThemeCards } from '@/lib/amethyst/theme-groups'
 import {
   AUTOSAVE_WAIT_MS,
   autosaveTiming,
+  changedSiteSettingsPayload,
+  collectSiteSettingsFieldErrors,
+  completeSiteSettingsSaveSnapshot,
+  discountCodeFieldError,
   draftHoldingInvalidFields,
+  mergePreparedSiteSettingsDraft,
+  SITE_FIELD_IDS,
   videoLinkFieldError,
 } from '@/app/nic-nac/components/site-settings-save'
 import type { SiteSettingsDraft } from '@/app/nic-nac/components/DashboardPlaceholder'
 
-const saved = {
+const savedWithoutDiscount = {
   shopLink: 'https://shop.example/sasha',
   email: 'hello@sparklebysasha.example',
+  socialHandles: { instagram: 'https://example.com/instagram/sasha' },
+} as SiteSettingsDraft
+
+const saved = {
+  ...savedWithoutDiscount,
   signupDiscountCode: 'SASHA10',
   signupDiscountEnabled: true,
   signupDiscountMessage: 'Ten dollars off',
-  socialHandles: { instagram: 'https://example.com/instagram/sasha' },
-} as SiteSettingsDraft
+}
 
 describe('My Website autosave', () => {
   it('waits 1.5s after text and saves a theme immediately', () => {
@@ -34,6 +44,65 @@ describe('My Website autosave', () => {
     }, saved)
     expect(ready.shopLink).toBe(saved.shopLink)
     expect(ready.tagline).toBe('A new tagline')
+  })
+
+  it('saves Off while holding an invalid replacement code', () => {
+    const previous = { ...saved, signupDiscountCode: 'WELCOME10' }
+    const draft = { ...previous, signupDiscountCode: 'WELCOME 10', signupDiscountEnabled: false }
+    const next = draftHoldingInvalidFields(draft, previous)
+
+    expect(next.signupDiscountCode).toBe('WELCOME10')
+    expect(changedSiteSettingsPayload(previous, next)).toHaveProperty('signupDiscountEnabled', false)
+    expect(changedSiteSettingsPayload(previous, next)).not.toHaveProperty('signupDiscountCode')
+    expect(collectSiteSettingsFieldErrors(draft)[0]?.id).toBe(SITE_FIELD_IDS.discountCode)
+
+    const response = completeSiteSettingsSaveSnapshot(previous, { ...savedWithoutDiscount, signupDiscountEnabled: false })
+    expect(response).toMatchObject({ signupDiscountCode: 'WELCOME10', signupDiscountEnabled: false })
+    expect(mergePreparedSiteSettingsDraft(draft, previous, response)).toMatchObject({
+      signupDiscountCode: 'WELCOME 10', signupDiscountEnabled: false,
+    })
+  })
+
+  it.each(['', 'WELCOME_10', 'WELCOME 10'])('holds activation for code %j', (code) => {
+    const previous = { ...saved, signupDiscountCode: '', signupDiscountEnabled: false }
+    const draft = { ...previous, signupDiscountCode: code, signupDiscountEnabled: true }
+    const next = draftHoldingInvalidFields(draft, previous)
+
+    expect(next.signupDiscountEnabled).toBe(false)
+    expect(changedSiteSettingsPayload(previous, next)).not.toHaveProperty('signupDiscountEnabled')
+    expect(changedSiteSettingsPayload(previous, next)).not.toHaveProperty('signupDiscountCode')
+    expect(collectSiteSettingsFieldErrors(draft)[0]).toMatchObject({
+      id: SITE_FIELD_IDS.discountCode,
+      message: 'Use 1 to 40 letters, numbers, or hyphens. No spaces or underscores.',
+    })
+  })
+
+  it('accepts hyphens and keeps the saved code in use until a valid edit replaces it', () => {
+    expect(discountCodeFieldError('Welcome-10', true)).toBeNull()
+    const draft = { ...saved, signupDiscountCode: 'SASHA_10' }
+    const next = draftHoldingInvalidFields(draft, saved)
+
+    expect(next.signupDiscountCode).toBe(saved.signupDiscountCode)
+    expect(next.signupDiscountEnabled).toBe(true)
+  })
+
+  it('keeps On and the saved WELCOME10 when autosave returns an incomplete snapshot', () => {
+    const previous = { ...saved, signupDiscountCode: 'WELCOME10', signupDiscountOffer: '10% off' }
+    const draft = { ...previous, signupDiscountCode: 'WELCOME 10', bannerText: 'Updated banner' }
+    const patch = changedSiteSettingsPayload(previous, draftHoldingInvalidFields(draft, previous))
+
+    expect(patch).not.toHaveProperty('signupDiscountCode')
+    expect(patch).not.toHaveProperty('signupDiscountEnabled')
+    const response = completeSiteSettingsSaveSnapshot(previous, { ...savedWithoutDiscount, bannerText: draft.bannerText })
+    expect(response).toMatchObject({ signupDiscountCode: 'WELCOME10', signupDiscountEnabled: true, signupDiscountOffer: '10% off' })
+    const merged = mergePreparedSiteSettingsDraft(draft, previous, response)
+    expect(merged).toMatchObject({ signupDiscountCode: 'WELCOME 10', signupDiscountEnabled: true })
+    expect(collectSiteSettingsFieldErrors(merged)[0]).toMatchObject({
+      id: SITE_FIELD_IDS.discountCode,
+      message: 'Use 1 to 40 letters, numbers, or hyphens. No spaces or underscores.',
+    })
+    expect(mergePreparedSiteSettingsDraft(draft, previous, { ...response, signupDiscountEnabled: false }))
+      .toMatchObject({ signupDiscountCode: 'WELCOME 10', signupDiscountEnabled: true })
   })
 
   it('keeps the video links the server can save', () => {

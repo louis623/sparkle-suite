@@ -38,7 +38,7 @@ describe('/api/nic-nac/join-team-roster/photo', () => {
     getPaidNicNacContextMock.mockReset()
     getTeamOnboardingAccessMock.mockReset()
     uploadPublicSiteMediaMock.mockReset()
-    analyzeTeamPhotoMock.mockReset().mockResolvedValue({ framing: { focusX: 50, focusY: 50, zoom: 1, rotation: 0, fit: 'contain' }, quality: { status: 'review', message: 'Check preview' }, width: 800, height: 1000 })
+    analyzeTeamPhotoMock.mockReset().mockResolvedValue({ framing: { focusX: 50, focusY: 50, zoom: 0.7, rotation: 0 }, quality: { status: 'review', message: 'Check preview' }, width: 800, height: 1000 })
   })
 
   it('uploads a validated image for a Team Management rep', async () => {
@@ -72,7 +72,7 @@ describe('/api/nic-nac/join-team-roster/photo', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       imageUrl: 'https://cdn.example.com/profile.jpg',
-      framing: { focusX: 50, focusY: 50, zoom: 1, rotation: 0, fit: 'contain' },
+      framing: { focusX: 50, focusY: 50, zoom: 0.7, rotation: 0 },
       quality: { status: 'review', message: 'Check preview' }, width: 800, height: 1000,
     })
   })

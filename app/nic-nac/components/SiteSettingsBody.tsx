@@ -16,6 +16,7 @@ import { HomepageMediaSlot } from './HomepageMediaSlot'
 import { PublicSiteVisibility } from './PublicSiteVisibility'
 import { SocialHandlesSettings } from './SocialHandlesSettings'
 import { SocialPhonePreview } from './SocialPhonePreview'
+import { SignupDiscountEditor } from './SignupDiscountEditor'
 import styles from './DashboardPlaceholder.module.css'
 import {
   buildSiteSetupChecklist,
@@ -26,9 +27,6 @@ import {
   type SiteSectionId,
 } from './site-settings-layout'
 import {
-  discountCodeFieldError,
-  discountMessageFieldError,
-  discountOfferFieldError,
   emailFieldError,
   shopLinkFieldError,
   SITE_FIELD_IDS,
@@ -371,6 +369,7 @@ export function SiteSettingsBody({
   shopLinkError,
   discountCodeError,
   discountMessageError,
+  savedDiscountMessage,
   socialErrors,
   mediaUploadKey,
   mediaUploadFeedback,
@@ -408,6 +407,7 @@ export function SiteSettingsBody({
   shopLinkError: string | null
   discountCodeError: string | null
   discountMessageError: string | null
+  savedDiscountMessage?: string | null
   socialErrors: Partial<Record<SocialPlatformKey, string | null>>
   mediaUploadKey?: PublicSiteMediaSlotKey | null
   mediaUploadFeedback?: { key: PublicSiteMediaSlotKey; message: string; tone: 'error' | 'success' } | null
@@ -446,9 +446,6 @@ export function SiteSettingsBody({
     socialHandles: draft.socialHandles,
     socialVisibility: draft.socialVisibility,
   })
-  const discountCode = draft.signupDiscountCode ?? ''
-  const discountMessage = draft.signupDiscountMessage ?? ''
-  const discountOfferError = discountOfferFieldError(draft.signupDiscountOffer)
   const aboutPortrait = slots.find((slot) => slot.key === 'about_1')
 
   const showSection = (id: SiteSectionId) => !sections || sections.includes(id)
@@ -1040,231 +1037,18 @@ export function SiteSettingsBody({
         )}
       </SiteSection>
 
-      <SiteSection plain={plain} hidden={!showSection('signup')}
-        id="signup"
-        number="6"
-        title="Sign-up discount"
-        summary="Customers can choose to join your list and get a one-time code."
-        status={status('signup')}
-        defaultOpen={plain || sectionOpen('signup')}
-        hideHeading={plain}
-      >
-        {plain ? (
-          <div className={styles.signupEditor}>
-            <header>
-              <p className={styles.lookEyebrow}>Sign-up</p>
-              <h2 className={styles.lookTitle}>The card she sees</h2>
-              <p className={styles.lookLede}>Tap the offer or the message on the card. The code sits in one chip.</p>
-            </header>
-            <div className={styles.signupLiveCard} aria-label="Customer sign-up card">
-              <p className={styles.lookEyebrow}>Stay in the loop</p>
-              <h3 className={styles.lookTitle}>Never miss a show.</h3>
-              <p className={styles.lookLede}>Help me build shows around what you love. Share a few details and I'll send you show reminders, new drop alerts and updates, and I'll never share your info.</p>
-              <div data-site-field="discount-offer">
-                <p className={styles.signupLiveOffer}>
-                  Sign up today for a one-time
-                  <label className={styles.signupOfferField}>
-                    <span className={styles.visuallyHidden}>What they get</span>
-                    <textarea
-                      id={SITE_FIELD_IDS.discountOffer}
-                      className={styles.signupLiveOfferInput}
-                      data-site-control="discount-offer"
-                      value={draft.signupDiscountOffer ?? ''}
-                      maxLength={40}
-                      rows={2}
-                      placeholder="10% off"
-                      aria-invalid={discountOfferError ? 'true' : 'false'}
-                      aria-describedby={describedBy(
-                        discountOfferError ? `${SITE_FIELD_IDS.discountOffer}-error` : null,
-                        'discount-offer-shows',
-                      )}
-                      onBlur={() => onFieldBlur(SITE_FIELD_IDS.discountOffer, 'What they get', discountOfferFieldError(draft.signupDiscountOffer))}
-                      onChange={(event) => onDraftChange?.({ signupDiscountOffer: event.target.value })}
-                    />
-                  </label>
-                </p>
-                <ShowsOn id="discount-offer-shows" legend caption="The offer on the sign-up card">{SHOWS_ON.discountOffer}</ShowsOn>
-              </div>
-              {discountOfferError ? <span id={`${SITE_FIELD_IDS.discountOffer}-error`} className={styles.fieldError} role="status">{discountOfferError}</span> : null}
-              <label className={styles.signupMessage} data-site-field="discount-message">
-                <span className={styles.visuallyHidden}>Message shown with your code</span>
-                <textarea
-                  id={SITE_FIELD_IDS.discountMessage}
-                  className={styles.signupLiveMessage}
-                  data-site-control="discount-message"
-                  value={discountMessage}
-                  maxLength={140}
-                  rows={2}
-                  placeholder="Thanks for joining"
-                  aria-invalid={discountMessageError ? 'true' : 'false'}
-                  aria-describedby={describedBy(discountMessageError ? `${SITE_FIELD_IDS.discountMessage}-error` : null, 'discount-message-shows')}
-                  onBlur={() => onFieldBlur(SITE_FIELD_IDS.discountMessage, 'Discount message', discountMessageFieldError(discountMessage))}
-                  onChange={(event) => onDraftChange?.({ signupDiscountMessage: event.target.value })}
-                />
-                <ShowsOn id="discount-message-shows" legend caption="The note customers read with the code">{SHOWS_ON.discountMessage}</ShowsOn>
-              </label>
-              {discountMessageError ? <span id={`${SITE_FIELD_IDS.discountMessage}-error`} className={styles.fieldError} role="status">{discountMessageError}</span> : null}
-              <label className={styles.signupCodeChip} data-site-field="discount-code">
-                <span className={styles.signupCodeRow}>
-                <span>Code</span>
-                <input
-                  id={SITE_FIELD_IDS.discountCode}
-                  data-site-control="discount-code"
-                  value={discountCode}
-                  maxLength={40}
-                  placeholder="WELCOME10"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  aria-invalid={discountCodeError ? 'true' : 'false'}
-                  aria-describedby={describedBy(discountCodeError ? `${SITE_FIELD_IDS.discountCode}-error` : null, 'discount-code-shows')}
-                  onBlur={() => onFieldBlur(SITE_FIELD_IDS.discountCode, 'Discount code', discountCodeFieldError(discountCode, draft.signupDiscountEnabled))}
-                  onChange={(event) => onDraftChange?.({ signupDiscountCode: event.target.value })}
-                />
-                </span>
-                <ShowsOn id="discount-code-shows" legend caption="The code, after she joins">{SHOWS_ON.discountCode}</ShowsOn>
-              </label>
-              {discountCodeError ? <span id={`${SITE_FIELD_IDS.discountCode}-error`} className={styles.fieldError} role="status">{discountCodeError}</span> : null}
-            </div>
-            <div className={styles.signupSwitchRow} data-site-field="signup-switch">
-              <span>
-                <span className={styles.searchLabel}>Sign-up discount</span>
-                <ShowsOn id="signup-switch-shows" legend caption="On when the card offers a one-time code">{SHOWS_ON.signupSwitch}</ShowsOn>
-              </span>
-              <input
-                type="checkbox"
-                role="switch"
-                className={styles.signupSwitch}
-                data-site-control="signup-switch"
-                checked={draft.signupDiscountEnabled === true}
-                aria-describedby="signup-switch-shows"
-                onChange={(event) => onDraftChange?.({ signupDiscountEnabled: event.target.checked })}
-                {...{ switch: '' }}
-              />
-            </div>
-            <p className={styles.helperNote}>Suite only shows this code. Set up the code itself in Bomb Party first.</p>
-          </div>
-        ) : (
-        <>
-        <label className={styles.walletToggleRow} data-site-field="signup-switch">
-          <span>
-            <span className={styles.searchLabel}>Show a discount code after customers sign up for updates</span>
-            <ShowsOn id="signup-switch-shows">{SHOWS_ON.signupSwitch}</ShowsOn>
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            data-site-control="signup-switch"
-            checked={draft.signupDiscountEnabled === true}
-            aria-describedby="signup-switch-shows"
-            onChange={(event) => onDraftChange?.({ signupDiscountEnabled: event.target.checked })}
+      {sections?.includes('signup') ? (
+        <section id="site-section-signup" data-site-section="signup">
+          <SignupDiscountEditor
+            draft={draft}
+            savedMessage={savedDiscountMessage}
+            codeError={discountCodeError}
+            messageError={discountMessageError}
+            onDraftChange={onDraftChange}
+            onFieldBlur={onFieldBlur}
           />
-        </label>
-        <div className={styles.siteSettingsGrid}>
-          <label className={styles.searchField} data-site-field="discount-code">
-            <span className={styles.searchLabel}>Code</span>
-            <input
-              id={SITE_FIELD_IDS.discountCode}
-              className={styles.searchInput}
-              data-site-control="discount-code"
-              value={discountCode}
-              maxLength={40}
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              aria-invalid={discountCodeError ? 'true' : 'false'}
-              aria-describedby={describedBy(
-                discountCodeError ? `${SITE_FIELD_IDS.discountCode}-error` : null,
-                'discount-code-shows',
-              )}
-              onBlur={() =>
-                onFieldBlur(
-                  SITE_FIELD_IDS.discountCode,
-                  'Discount code',
-                  discountCodeFieldError(discountCode, draft.signupDiscountEnabled),
-                )
-              }
-              onChange={(event) => onDraftChange?.({ signupDiscountCode: event.target.value })}
-            />
-            {discountCodeError ? (
-              <span id={`${SITE_FIELD_IDS.discountCode}-error`} className={styles.fieldError}>
-                <span role="img" aria-label="Error">!</span> {discountCodeError}
-              </span>
-            ) : null}
-            <ShowsOn id="discount-code-shows">{SHOWS_ON.discountCode}</ShowsOn>
-          </label>
-          <label className={styles.searchField} data-site-field="discount-offer">
-            <span className={styles.searchLabel}>What they get</span>
-            <input
-              id={SITE_FIELD_IDS.discountOffer}
-              className={styles.searchInput}
-              data-site-control="discount-offer"
-              value={draft.signupDiscountOffer ?? ''}
-              maxLength={40}
-              placeholder="Free shipping"
-              aria-invalid={discountOfferError ? 'true' : 'false'}
-              aria-describedby={describedBy(
-                'discount-offer-example',
-                discountOfferError ? `${SITE_FIELD_IDS.discountOffer}-error` : null,
-                'discount-offer-shows',
-              )}
-              onBlur={() =>
-                onFieldBlur(
-                  SITE_FIELD_IDS.discountOffer,
-                  'What they get',
-                  discountOfferFieldError(draft.signupDiscountOffer),
-                )
-              }
-              onChange={(event) => onDraftChange?.({ signupDiscountOffer: event.target.value })}
-            />
-            <span id="discount-offer-example" className={styles.helperNote}>
-              For example, 15% off your next order.
-            </span>
-            {discountOfferError ? (
-              <span id={`${SITE_FIELD_IDS.discountOffer}-error`} className={styles.fieldError}>
-                <span role="img" aria-label="Error">!</span> {discountOfferError}
-              </span>
-            ) : null}
-            <ShowsOn id="discount-offer-shows">{SHOWS_ON.discountOffer}</ShowsOn>
-          </label>
-          <label className={styles.searchField} data-site-field="discount-message">
-            <span className={styles.searchLabel}>Message shown with your code</span>
-            <input
-              id={SITE_FIELD_IDS.discountMessage}
-              className={styles.searchInput}
-              data-site-control="discount-message"
-              value={discountMessage}
-              maxLength={140}
-              aria-invalid={discountMessageError ? 'true' : 'false'}
-              aria-describedby={describedBy(
-                'signup-discount-message-count',
-                discountMessageError ? `${SITE_FIELD_IDS.discountMessage}-error` : null,
-                'discount-message-shows',
-              )}
-              onBlur={() =>
-                onFieldBlur(
-                  SITE_FIELD_IDS.discountMessage,
-                  'Discount message',
-                  discountMessageFieldError(discountMessage),
-                )
-              }
-              onChange={(event) => onDraftChange?.({ signupDiscountMessage: event.target.value })}
-            />
-            <span id="signup-discount-message-count" className={styles.helperNote}>
-              {discountMessage.length}/140 · Plain text
-            </span>
-            {discountMessageError ? (
-              <span id={`${SITE_FIELD_IDS.discountMessage}-error`} className={styles.fieldError}>
-                <span role="img" aria-label="Error">!</span> {discountMessageError}
-              </span>
-            ) : null}
-            <ShowsOn id="discount-message-shows">{SHOWS_ON.discountMessage}</ShowsOn>
-          </label>
-        </div>
-        <p className={styles.helperNote}>Suite only shows this code. Set up the code itself in Bomb Party first.</p>
-        </>
-        )}
-      </SiteSection>
+        </section>
+      ) : null}
 
       <SiteSection plain={plain} hidden={!showSection('footer')}
         id="footer"

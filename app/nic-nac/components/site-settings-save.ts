@@ -25,7 +25,7 @@ export const SITE_FIELD_IDS = {
 export const SHOP_LINK_ERROR =
   'Bomb Party rep store link needs a complete https:// or http:// URL.'
 export const EMAIL_ERROR = 'Enter an email address in the format you@example.com.'
-export const DISCOUNT_CODE_ERROR = 'Use 1 to 40 letters, numbers, or hyphens.'
+export const DISCOUNT_CODE_ERROR = 'Use 1 to 40 letters, numbers, or hyphens. No spaces or underscores.'
 export const DISCOUNT_MESSAGE_ERROR =
   'Use up to 140 characters of plain text, without < or >.'
 export const DISCOUNT_OFFER_ERROR =
@@ -74,7 +74,7 @@ export function draftHoldingInvalidFields(
   if (emailFieldError(draft.email)) next.email = saved.email
   if (discountCodeFieldError(draft.signupDiscountCode, draft.signupDiscountEnabled)) {
     next.signupDiscountCode = saved.signupDiscountCode
-    next.signupDiscountEnabled = saved.signupDiscountEnabled
+    next.signupDiscountEnabled = draft.signupDiscountEnabled === false ? false : saved.signupDiscountEnabled
   }
   if (discountMessageFieldError(draft.signupDiscountMessage)) {
     next.signupDiscountMessage = saved.signupDiscountMessage
@@ -121,6 +121,20 @@ export function changedSiteSettingsPayload(
     if (JSON.stringify(before) !== JSON.stringify(after)) patch[key] = after
   }
   return patch
+}
+
+/** Save responses may omit discount fields that were already stored. */
+export function completeSiteSettingsSaveSnapshot(
+  previousSaved: SiteSettingsDraft,
+  response: SiteSettingsDraft,
+): SiteSettingsDraft {
+  return {
+    signupDiscountEnabled: previousSaved.signupDiscountEnabled,
+    signupDiscountCode: previousSaved.signupDiscountCode,
+    signupDiscountOffer: previousSaved.signupDiscountOffer,
+    signupDiscountMessage: previousSaved.signupDiscountMessage,
+    ...response,
+  }
 }
 
 const HTML_EMAIL =
@@ -211,7 +225,7 @@ export function collectSiteSettingsFieldErrors(draft: SiteSettingsDraft): SiteSe
   if (discountOffer) {
     errors.push({
       id: SITE_FIELD_IDS.discountOffer,
-      label: 'What they get',
+      label: 'Discount offer',
       message: discountOffer,
     })
   }
@@ -391,7 +405,12 @@ export function mergePreparedSiteSettingsDraft(
   previousSaved: SiteSettingsDraft,
   nextSaved: SiteSettingsDraft,
 ): SiteSettingsDraft {
-  return mergeDirty(draft, previousSaved, nextSaved) as SiteSettingsDraft
+  const merged = mergeDirty(draft, previousSaved, nextSaved) as SiteSettingsDraft
+  if (discountCodeFieldError(draft.signupDiscountCode, draft.signupDiscountEnabled)) {
+    merged.signupDiscountCode = draft.signupDiscountCode
+    merged.signupDiscountEnabled = draft.signupDiscountEnabled
+  }
+  return merged
 }
 
 function mergeDirty(draft: unknown, previous: unknown, next: unknown): unknown {

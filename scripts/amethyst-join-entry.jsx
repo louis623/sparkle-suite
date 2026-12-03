@@ -5,5 +5,5 @@ window.React = React
 window.ReactDOM = { createRoot }
 
 Promise.resolve()
-  .then(() => import('../public/amethyst/tweaks-panel.jsx'))
-  .then(() => import('../public/amethyst/join.jsx'))
+  .then(() => import('amethyst-join-tweaks'))
+  .then(() => import('amethyst-join-page'))

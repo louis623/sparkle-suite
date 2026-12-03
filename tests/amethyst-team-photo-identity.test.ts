@@ -11,7 +11,7 @@ import {
   defaultAmethystJoinTemplateData,
   type AmethystJoinTeamMember,
 } from '@/lib/amethyst/join-template-data'
-import { parseTeamPhotoFraming, teamPhotoFramingStyle } from '@/lib/amethyst/team-photo-framing'
+import { LEAD_PHOTO_PANEL_ASPECT_RATIO, parseTeamPhotoFraming, teamPhotoFramingStyle } from '@/lib/amethyst/team-photo-framing'
 import { applyBrittWithBlingJoin } from '@/lib/britt-with-bling/profile'
 
 const source = readFileSync(resolve(process.cwd(), 'public/amethyst/join.jsx'), 'utf8')
@@ -21,7 +21,7 @@ const cardSource = source.slice(source.indexOf('function TeamCard('), source.ind
 const TeamCard = runInNewContext(
   transformSync(`${imageHelper}\n${cardSource}\nTeamCard;`, { loader: 'jsx', target: 'es2020' }).code,
   {
-    React, useState: React.useState, parseTeamPhotoFraming, teamPhotoFramingStyle, window: {},
+    React, useState: React.useState, LEAD_PHOTO_PANEL_ASPECT_RATIO, parseTeamPhotoFraming, teamPhotoFramingStyle, window: {},
     PinIcon: () => null, TeamConnect: () => null,
   },
 ) as React.ComponentType<{ member: AmethystJoinTeamMember; isLeader?: boolean }>
@@ -45,8 +45,8 @@ describe('public team photo identity', () => {
   it('keeps every original photo and frame with its member through Brittany styling, bootstrap, reorder, and card rendering', () => {
     const members: AmethystJoinTeamMember[] = [
       { id: 'brittany-card', name: 'Brittany', business: 'Britt With Bling', state: 'Florida', socialLinks: {}, imageUrl: 'https://example.test/originals/brittany-card.jpg', imageClassName: 'ss-frame:31,22,1.08,0' },
-      { id: 'amanda-one', name: 'Amanda', business: 'Amanda Sparkle', state: 'Texas', socialLinks: {}, imageUrl: 'https://example.test/originals/amanda-one.jpg', imageClassName: 'ss-frame:62,41,1.00,0 ss-fit:contain' },
-      { id: 'amanda-two', name: 'Amanda', business: 'Other Boutique', state: 'Georgia', socialLinks: {}, imageUrl: 'https://example.test/originals/amanda-two.jpg', imageClassName: 'ss-frame:48,35,1.12,-3' },
+      { id: 'amanda-one', name: 'Amanda', business: 'Amanda Sparkle', state: 'Texas', socialLinks: {}, imageUrl: 'https://example.test/originals/amanda-one.jpg', imageClassName: 'ss-frame:28,27,1.00,0 ss-fit:contain' },
+      { id: 'amanda-two', name: 'Amanda', business: 'Other Boutique', state: 'Georgia', socialLinks: {}, imageUrl: 'https://example.test/originals/amanda-two.jpg', imageClassName: 'ss-frame:20,50,0.70,0' },
       { id: 'no-photo', name: 'Casey', business: 'Casey Fizz', state: 'Ohio', socialLinks: {} },
     ]
     const originals = structuredClone(members)
@@ -63,9 +63,12 @@ describe('public team photo identity', () => {
         expect(html).toContain(original.name)
         if (original.imageUrl) {
           expect(html).toContain(`src="${original.imageUrl}"`)
-          for (const [property, value] of Object.entries(teamPhotoFramingStyle(parseTeamPhotoFraming(original.imageClassName)))) {
+          const framing = parseTeamPhotoFraming(original.imageClassName)
+          for (const [property, value] of Object.entries(teamPhotoFramingStyle(framing))) {
             expect(html).toContain(`${property}:${value}`)
           }
+          expect(html).not.toContain('jp-team-avatar-backdrop')
+          expect(html.match(/<img /g)).toHaveLength(1)
         } else {
           expect(html).not.toContain('<img')
         }
@@ -76,6 +79,22 @@ describe('public team photo identity', () => {
     }
     expect(members).toEqual(originals)
     expect(source).toContain('key={member.id || `${member.name}-${index}`}')
+  })
+
+  it('renders ordinary member photos at cover and standalone lead photos with their saved framing', () => {
+    const member = { name: 'Brittany', business: 'Britt With Bling', state: 'Florida', socialLinks: {}, imageUrl: 'https://example.test/lead.jpg' }
+    const rosterHtml = renderToStaticMarkup(React.createElement(TeamCard, { member }))
+    expect(rosterHtml).toContain('--jp-team-photo-fit:cover')
+    const leadHtml = renderToStaticMarkup(React.createElement(TeamCard, {
+      member: { ...member, photoFraming: { focusX: 30, focusY: 50, zoom: 0.7, rotation: 0 } },
+      isLeader: true,
+    }))
+    expect(leadHtml).toContain('jp-team-card is-leader')
+    expect(leadHtml).toContain('--jp-team-photo-fit:cover')
+    expect(leadHtml).toContain('--jp-team-photo-zoom:0.7')
+    expect(leadHtml).toContain('--jp-team-photo-focus-x:30%')
+    expect(leadHtml).not.toContain('jp-team-avatar-backdrop')
+    expect(leadHtml.match(/<img /g)).toHaveLength(1)
   })
 
   it('does not inject sample members into an empty targeted roster', () => {
