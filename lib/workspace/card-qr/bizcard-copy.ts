@@ -36,7 +36,7 @@ export function bizcardSocial(
   return { handle: '', platform: '' }
 }
 
-function socialPlatformLabel(platform: string) {
+export function socialPlatformLabel(platform: string) {
   if (platform in CARD_QR_SOCIAL_PLATFORM_LABELS) {
     return CARD_QR_SOCIAL_PLATFORM_LABELS[platform as keyof typeof CARD_QR_SOCIAL_PLATFORM_LABELS]
   }

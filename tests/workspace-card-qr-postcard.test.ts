@@ -129,12 +129,32 @@ describe('postcard proofs', () => {
     const qrUrl = requireCardQrShortUrl(ORIGIN, REP)
     expect(qrUrl).toMatch(/^https:\/\/sparkle-suite-smoke\.vercel\.app\/q\/[A-Za-z0-9]{6}\?src=qr$/)
     const portrait = await sharp({ create: { width: 242, height: 242, channels: 4, background: '#c47272' } }).png().toBuffer()
+    const warnings: string[] = []
+    const crowdedBack = {
+      theme, qrUrl, portrait, name: 'Test Rep', email: 'rep@example.test',
+      website: `${'w'.repeat(63)}.${'w'.repeat(63)}.${'w'.repeat(63)}.example.test`,
+      social: { handle: '@rep', platform: 'facebook' },
+      design: {
+        ...DEFAULT_CARD_QR_DESIGN,
+        qrIcon: 'cowgirl-boot' as const,
+        textLinkNumber: '(555) 201-4410',
+        fields: { ...DEFAULT_CARD_QR_DESIGN.fields, textLink: true, discount: true },
+      },
+    }
     const [front, thanks, back] = await Promise.all([
       renderPostcardFront({ theme, ...renderInput }),
       renderPostcardFront({ theme, ...renderInput, thankYou: true }),
-      renderPostcardBack({ theme, design: { ...DEFAULT_CARD_QR_DESIGN, qrIcon: 'cowgirl-boot' },
-        qrUrl, portrait, name: 'Test Rep', email: 'rep@example.test', website: '', social: { handle: '@rep', platform: 'instagram' } }),
+      renderPostcardBack(crowdedBack, warning => { warnings.push(warning) }),
     ])
+    expect(warnings).toEqual([
+      'Your Facebook VIP line was left off so everything fits.',
+      'Your website line was left off so everything fits.',
+    ])
+    const withoutOmittedLines = await renderPostcardBack({
+      ...crowdedBack,
+      design: { ...crowdedBack.design, fields: { ...crowdedBack.design.fields, social: false, website: false } },
+    })
+    expect(back.equals(withoutOmittedLines)).toBe(true)
     expect(thanks.equals(front)).toBe(false)
     for (const png of [front, thanks, back]) {
       expect(await sharp(png).metadata()).toMatchObject({ width: 1875, height: 1275, density: 300 })
