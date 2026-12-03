@@ -5,7 +5,7 @@ export const sparkleSuitePricingExplainedArticle: SuiteArticle = {
   "slug": "sparkle-suite-pricing-explained",
   "status": "published",
   "title": "Sparkle Suite Pricing",
-  "description": "Sparkle Suite is $49.99 a month, with no setup fee and no later price increase. The first month is paid before build work begins. See what is included.",
+  "description": "Sparkle Suite is $49.99 a month, with no setup fee and no later price increase. See what is included.",
   "publishedAt": "2026-10-16T23:59:45Z",
   "body": [
     {
@@ -14,11 +14,11 @@ export const sparkleSuitePricingExplainedArticle: SuiteArticle = {
     },
     {
       "type": "paragraph",
-      "text": "Sparkle Suite is $49.99 a month. There is no setup fee, and your price stays $49.99. Your first checkout is $49.99 before tax."
+      "text": "Sparkle Suite is $49.99 a month. There is no setup fee, and your price stays $49.99."
     },
     {
       "type": "paragraph",
-      "text": "Joining the build queue is free. You pay for your first month after our call."
+      "text": "Joining the build queue is free."
     },
     {
       "type": "heading",
@@ -64,7 +64,7 @@ export const sparkleSuitePricingExplainedArticle: SuiteArticle = {
     },
     {
       "type": "paragraph",
-      "text": "3. **I’ll email you a payment link.** Your account is created after your payment goes through. Your build starts once your first month is paid."
+      "text": "3. **I’ll email you a payment link.** Your account is created after your payment goes through."
     },
     {
       "type": "paragraph",
@@ -84,7 +84,7 @@ export const sparkleSuitePricingExplainedArticle: SuiteArticle = {
     },
     {
       "type": "paragraph",
-      "text": "**When is the account created?**\nAfter your payment goes through. I’ll email you a payment link after our call."
+      "text": "**When is the account created?**\nAfter your payment goes through. I’ll email you a payment link after we talk."
     },
     {
       "type": "paragraph",
@@ -96,7 +96,7 @@ export const sparkleSuitePricingExplainedArticle: SuiteArticle = {
     },
     {
       "type": "paragraph",
-      "text": "**When do I pay?**\nYour first month is paid after our call, before your build begins."
+      "text": "**When do I pay?**\nThere is no payment when you join the queue. I’ll email you a payment link if you decide to move forward."
     },
     {
       "type": "paragraph",

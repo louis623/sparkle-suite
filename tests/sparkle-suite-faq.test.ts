@@ -40,10 +40,10 @@ describe('Sparkle Suite marketing FAQ', () => {
   it('states the approved price and call sequence without a queue reservation or promised launch date', () => {
     const plain = sparkleSuiteFaqQuestions().map(sparkleSuiteFaqPlainText).join('\n')
     expect(sparkleSuiteFaqQuestions().find((item) => item.id === 'cost')?.question).toBe('How much does Sparkle Suite cost?')
-    expect(plain).toContain('Sparkle Suite is $49.99 a month. There is no setup fee, and the price does not go up later. Your first month is $49.99 and is paid before your build begins. Tax is not included.')
+    expect(plain).toContain('Sparkle Suite is $49.99 a month. There is no setup fee, and the price does not go up later. Tax is not included.')
     expect(plain.replace('There is no setup fee,', '')).not.toMatch(/setup fee|\$74\.99|\$99\.98|\$124\.98|month 13|founder pricing/i)
     expect(plain).toContain('quick 30-minute call')
-    expect(plain).toContain('Your build starts once your first month is paid.')
+    expect(plain).toContain("There is no payment when you join the build queue. I'll email you a payment link if you decide to move forward.")
     expect(plain).toContain('Email and SMS updates are coming soon.')
     expect(plain).not.toMatch(/eligibility is confirmed at checkout|spots remaining|Bomb Party|Live queue|Ask Nic-Nac/i)
     expect(plain).not.toMatch(/\bfirst 20\b|\blimited to 20\b|\b20 reps\b|spots left/i)

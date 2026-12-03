@@ -20,6 +20,8 @@ export const sparkleSuitePublicLandingSafety = {
     'Sparkle Suite is built for reps who want a more polished customer experience, smoother live shows, and less patchwork behind the scenes.',
 } as const
 
+const pricingAmount = '$49.99'
+
 export const sparkleSuitePublicLandingContent = {
   brand: 'Sparkle Suite',
   sections: [
@@ -71,24 +73,25 @@ export const sparkleSuitePublicLandingContent = {
   },
   pricing: {
     eyebrow: 'Pricing',
-    heading: 'Time to level up.',
-    body:
-      'If you have been waiting for a sign to stop piecing it together, this is it.',
+    heading: 'Your site and tools, one price.',
+    body: 'No payment to join the queue. Applicable tax is additional.',
+    comingSoon: 'Email and SMS updates for your customers are coming soon, included on every plan.',
     plan: {
       label: 'Sparkle Suite monthly',
       badge: 'No setup fee',
-      price: '$49.99/month',
-      term: 'Monthly subscription. The price stays $49.99.',
-      firstCheckout: '$49.99 first checkout. Tax is not included in this price.',
+      amount: pricingAmount,
+      price: `${pricingAmount}/month`,
+      term: 'per month. Monthly subscription, no setup fee.',
+      taxNote: 'Applicable tax is additional.',
     },
     included: [
-      'Customer site',
+      'Your website and themes',
       'Dance Floor',
-      'Live queue',
-      'Live event calendar',
-      'Email updates',
-      'SMS updates',
-      'Nic-Nac',
+      'Live Lineup',
+      'Live Show Calendar',
+      'Team Management',
+      'New Rep Onboarding',
+      'Nic-Nac rep assistant',
     ],
     primaryCta: { label: 'Join the build queue', href: '/prelaunch#waitlist' },
     sectionCta: { label: 'Join the build queue', href: '/prelaunch#waitlist' },

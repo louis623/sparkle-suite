@@ -8,7 +8,7 @@ import { LandingHero } from './landing-hero'
 import { QueueLink } from './queue-link'
 import { SparkleSuitePublicAccountAction } from './SparkleSuitePublicAccountAction'
 import { SparkleMarketingFooter, sparkleMarketingTikTokUrl, sparkleMarketingYouTubeUrl } from './sparkle-marketing-footer/SparkleMarketingFooter'
-import { IncludedFeatures, SparkleSuitePricingCard } from './landing-interactions'
+import { SparkleSuitePricingCard } from './landing-interactions'
 import type { LandingDemo } from '@/lib/sparkle-suite/landing-demo-model'
 import { sparkleSuitePortfolioContent } from '@/lib/sparkle-suite/portfolio-content'
 import styles from './landing-experience.module.css'
@@ -35,7 +35,7 @@ export function MarketingFooter(_props: { current?: 'home' | 'portfolio' | 'demo
 }
 
 const questions = [
-  ['What happens after I join the queue?', 'I’ll email you to book a quick 30-minute call. Your build starts once your first month is paid. No payment when you join the queue.'],
+  ['What happens after I join the queue?', 'I’ll email you to book a quick 30-minute call. No payment when you join the queue.'],
   ['Can I keep my domain?', 'Tell us what you already have. We’ll review the right way to connect your domain and plan your site together. Joining the queue does not move your website or email.'],
 ] as const
 
@@ -79,12 +79,11 @@ export function LandingExperience({ demo = null }: { demo?: LandingDemo | null }
         </div>
       </div>
     </div></section>
-    <section className={styles.pricingSection} id="pricing" aria-labelledby="pricing-title"><div className={styles.container}>
-      <h2 id="pricing-title">Get in at the <em>start.</em></h2>
-      <SparkleSuitePricingCard />
-      <IncludedFeatures />
-      <p className={styles.finePrint}>Email and SMS updates: coming soon (included on every plan).</p>
-    </div></section>
+    <section className={styles.pricingSection} id="pricing" aria-labelledby="pricing-title">
+      <div className={styles.container}>
+        <SparkleSuitePricingCard />
+      </div>
+    </section>
     <section className={styles.faqSection} id="questions" aria-labelledby="questions-title"><div className={styles.container}>
       <h2 id="questions-title">A few things you might be <em>wondering.</em></h2>
       <div className={styles.questions}>{questions.map(([question, answer]) => <details key={question}><summary>{question}<ChevronDown size={19} aria-hidden="true" /></summary><p>{answer}</p></details>)}</div>

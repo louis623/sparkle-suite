@@ -172,7 +172,7 @@ export const whySeriousBpRepArticle: SuiteArticle = {
     },
     {
       "type": "paragraph",
-      "text": "No payment when you join. I’ll email you to book a quick 30-minute call. Your build starts once your first month is paid."
+      "text": "No payment when you join. I’ll email you to book a quick 30-minute call."
     },
     {
       "type": "paragraph",

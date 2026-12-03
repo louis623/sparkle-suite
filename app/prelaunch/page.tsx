@@ -111,7 +111,7 @@ export default function PrelaunchPage() {
       <MarketingHeader intake />
       <section className={styles.intakeIntro}>
         <h1>Let’s talk about your site.</h1>
-        <p>Join the build queue and I’ll email you to book a quick 30-minute call. Your build starts once your first month is paid.</p>
+        <p>Join the build queue and I’ll email you to book a quick 30-minute call.</p>
         <p><strong>No payment when you join the queue.</strong></p>
       </section>
       <div className={styles.intakeLayout}>

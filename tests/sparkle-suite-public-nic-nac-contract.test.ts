@@ -43,7 +43,6 @@ describe('public Nic-Nac contract', () => {
 
 describe('public Nic-Nac knowledge pack', () => {
   it('contains approved public sales and support facts', () => {
-    expect(PUBLIC_NIC_NAC_KNOWLEDGE.pricing.firstCheckout).toBe('$49.99')
     expect(PUBLIC_NIC_NAC_KNOWLEDGE.pricing.monthly).toBe('$49.99/month')
     expect(PUBLIC_NIC_NAC_KNOWLEDGE.setup).toContain('built-in support from Nic-Nac')
     expect(PUBLIC_NIC_NAC_KNOWLEDGE.tools).toContain('LiveQ')
@@ -184,8 +183,8 @@ describe('public Nic-Nac knowledge pack', () => {
   it('contains public waitlist form and next-step guidance', () => {
     const pricing = PUBLIC_NIC_NAC_KNOWLEDGE.pricing
     expect(pricing.summary).toContain('There is no setup fee, and the price stays $49.99.')
-    expect(pricing.summary).toContain('We email a payment link for the first month.')
-    expect(pricing.summary).toContain('build work begins after that payment. Tax is not included.')
+    expect(pricing.summary).toContain('We email a payment link. The account is created after the payment goes through. Tax is not included.')
+    expect(pricing.summary).not.toMatch(/first month|first checkout|build work begins/i)
     expect(buildPublicNicNacPrompt().replace('There is no setup fee,', ''))
       .not.toMatch(/\bsetup fee\b|\$74\.99|\$99\.98|\$124\.98|month 13|founder reservation|spots left/i)
     expect(buildPublicNicNacPrompt()).toContain('Never invent availability or promise an exception.')
