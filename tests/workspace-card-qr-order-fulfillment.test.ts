@@ -20,6 +20,7 @@ function fakeDb() {
     }],
     reps: [{ id: REP, display_name: 'Louis Chapman', email: 'louis@example.com' }],
     card_order_ledger: [],
+    rep_print_orders: [],
   }
   const query = (table: string) => {
     const filters: Array<[string, unknown]> = []
@@ -374,7 +375,7 @@ describe('send claims, resend and daily check', () => {
     expect(r).toMatchObject({ checked: 1, stillUnsent: 1, alert: 'sent' })
     const alert = send.mock.calls.at(-1)![0] as { to: string; subject: string; text: string }
     expect(alert.to).toBe('louis@neonrabbit.net')
-    expect(alert.subject).toMatch(/1 paid business card order missing/)
+    expect(alert.subject).toMatch(/1 paid print order missing/)
     expect(alert.text).toContain('SS-CARD-000123')
 
     const ok2 = vi.fn(async () => ({ id: 'b' }))

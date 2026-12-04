@@ -1,3 +1,4 @@
+import { finishPrintOrder, PRINT_ORDER_PRODUCT } from '@/lib/workspace/card-qr/print-order'
 import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import {
@@ -36,6 +37,16 @@ export async function GET(request: Request) {
       typescript: true,
     })
     const session = await stripe.checkout.sessions.retrieve(sessionId)
+    if (session.metadata?.sparkle_product === PRINT_ORDER_PRODUCT) {
+      const result = session.metadata.rep_id === context.repId ? await finishPrintOrder(session, 'success_page') : null
+      if (result?.status !== 'paid' && result?.status !== 'already_paid') {
+        throw new ServiceError({ code: 'PRINT_ORDER_NOT_PAID', message: 'Paid print order not found.', userMessage: 'That paid print order could not be found for this workspace.', statusCode: 409 })
+      }
+      return NextResponse.json({
+        ok: true, orderNumber: result.orderNumber, itemCount: result.itemCount, amountCents: result.amountCents,
+        message: 'Payment confirmed. Order ' + result.orderNumber + ' · ' + result.itemCount + ' print packs.',
+      })
+    }
     const postcard = session.metadata?.sparkle_product === POSTCARD_STRIPE_PRODUCT
     if (postcard) assertPaidPostcardSession(session, context.repId)
     else readPaidCardQrOrder(session, context.repId)
