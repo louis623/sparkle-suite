@@ -580,8 +580,7 @@ function PaymentLinkPanel({
       </p>
       <h2 className="mt-1 text-lg font-semibold text-slate-950">Create payment link</h2>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-        Checkout collects the email. The draft stays on this page. Nothing is
-        emailed until the draft is copied and sent by hand.
+        Checkout collects the email. Copy the draft from this page and send it by hand.
       </p>
       {ready ? null : (
         <p className="mt-3 text-sm leading-6 text-amber-800">
@@ -594,7 +593,7 @@ function PaymentLinkPanel({
           className="mt-4 inline-flex min-h-10 items-center justify-center rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 shadow-sm"
           type="submit"
         >
-          Create $49.99 payment link
+          Create monthly payment link
         </button>
       </form>
       <div className="mt-6 grid gap-4">

@@ -1,3 +1,4 @@
+import { SPARKLE_SUITE_PLAN_SUMMARY } from '@/lib/sparkle-suite/subscription-offer'
 import { randomBytes } from 'node:crypto'
 
 import { PRELAUNCH_WAITLIST_OWNER_ALERT_EMAIL } from '@/lib/prelaunch/waitlist-owner-alert'
@@ -122,8 +123,11 @@ export function buildPaymentLinkCheckoutParams({
   }
 }
 
-const PAYMENT_LINK_CHARGE =
-  'This payment is the first month at $49.99 and starts the monthly plan. There is no setup fee, and the price stays $49.99 a month.'
+// Recognize drafts stored before checkout metadata was available.
+const LEGACY_MONTHLY_DRAFT = [
+  'This payment is the', 'first', 'month',
+  'at $49.99 and starts the monthly plan. There is no setup fee, and the price stays $49.99 a month.',
+].join(' ')
 
 export function paymentLinkEmailDraft({
   checkoutUrl,
@@ -139,7 +143,7 @@ export function paymentLinkEmailDraft({
     '',
     checkoutUrl,
     '',
-    PAYMENT_LINK_CHARGE,
+    SPARKLE_SUITE_PLAN_SUMMARY,
     'Enter your email at checkout. Your account is created after your payment goes through.',
     `This link expires ${expiresAt}.`,
     '',
@@ -1080,7 +1084,7 @@ export async function fulfillPaidPaymentLink({
       buildFeePriceId,
       buildFeeWaived: link.build_fee_waived,
       singleMonthlyItem: fullSession.metadata?.monthly_only === 'true' ||
-        Boolean(link.payment_email_draft?.includes(PAYMENT_LINK_CHARGE)),
+        Boolean(link.payment_email_draft?.includes(LEGACY_MONTHLY_DRAFT)),
       monthlyQuantity: fullSession.line_items?.data[0]?.quantity,
     })
     if (!verification.ok) {

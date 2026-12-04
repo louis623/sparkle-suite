@@ -510,3 +510,5 @@ Louis approved a small code fix on `cursor/fix-duplicate-sb-01-theme-code-86cd` 
 2026-12-03 — `codex/cards-qr-shop-chunk2` has a temporary Smoke preview registration. Remove the registration before merge.
 
 2026-12-03 — `codex/cards-qr-shop-chunk3` has a temporary Smoke preview registration. Remove the registration before merge.
+
+2026-12-03 — `codex/pricing-4999-no-setup` has a temporary Smoke preview registration. Remove the registration before merge.
