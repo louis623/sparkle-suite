@@ -29,9 +29,14 @@ interface ProfileRow {
   show_text_link?: boolean | null
   text_link_number?: string | null
   social_platform?: string | null
+  social_platforms?: string[] | null
+  facebook_vip_label?: string | null
+  front_message?: string | null
+  front_message_custom?: string | null
   show_flyer_text_link?: boolean | null
 }
 
+const PRINT_COLUMNS = 'social_platforms, facebook_vip_label, front_message, front_message_custom'
 const CARD_COLUMNS = 'qr_icon, show_website, show_text_link, text_link_number, social_platform, show_flyer_text_link'
 
 /** The 2026-10-09 business card columns are missing (migration not applied yet). */
@@ -85,6 +90,10 @@ function rowToProfile(row: ProfileRow): CardQrProfileRecord {
       qrIcon: row.qr_icon,
       textLinkNumber: row.text_link_number ?? '',
       socialPlatform: row.social_platform ?? undefined,
+      socialPlatforms: row.social_platforms,
+      facebookVipLabel: row.facebook_vip_label,
+      frontMessage: row.front_message,
+      frontMessageCustom: row.front_message_custom,
     }),
     updatedAt: row.updated_at,
     persistence: 'database',
@@ -97,7 +106,7 @@ export async function readCardQrProfile(
 ): Promise<{ profile: CardQrProfileRecord | null; persistence: 'database' | 'unavailable' }> {
   const full = await supabase
     .from('rep_card_qr_profiles')
-    .select(`${PROFILE_COLUMNS}, ${CARD_COLUMNS}`)
+    .select(`${PROFILE_COLUMNS}, ${CARD_COLUMNS}, ${PRINT_COLUMNS}`)
     .eq('rep_id', repId)
     .maybeSingle()
   const first = isMissingCardColumn(full.error)
@@ -168,11 +177,15 @@ export async function saveCardQrProfile(
         show_text_link: input.design.fields.textLink,
         show_flyer_text_link: input.design.fields.flyerTextLink,
         text_link_number: input.design.textLinkNumber || null,
-        social_platform: input.design.socialPlatform,
+        social_platform: input.design.socialPlatform === 'whatnot' ? 'tiktok' : input.design.socialPlatform,
+        social_platforms: input.design.socialPlatforms ?? null,
+        facebook_vip_label: input.design.facebookVipLabel || null,
+        front_message: input.design.frontMessage ?? null,
+        front_message_custom: input.design.frontMessageCustom || null,
       },
       { onConflict: 'rep_id' },
     )
-    .select(`${PROFILE_COLUMNS}, ${CARD_COLUMNS}`)
+    .select(`${PROFILE_COLUMNS}, ${CARD_COLUMNS}, ${PRINT_COLUMNS}`)
     .single()
   const cardStored = !isMissingCardColumn(withCard.error)
   const withIcon = cardStored

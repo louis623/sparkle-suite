@@ -1,4 +1,5 @@
 import { SOCIAL_HERO_LABELS, SOCIAL_HERO_ORDER } from '@/lib/public-site/social-hero'
+import { cleanPrintText, FRONT_MESSAGE_LIMIT, parseFrontMessage, type FrontMessageOptions } from './front-message'
 import { ServiceError } from '@/lib/services/errors'
 
 export const CARD_QR_TEMPLATE_IDS = [
@@ -112,19 +113,20 @@ const LEGACY_CARD_QR_ICONS: Record<string, CardQrIcon> = {
 }
 
 /** Platforms the card back can show a brand mark for (Louis, Oct 11). */
-export const CARD_QR_SOCIAL_PLATFORMS = ['tiktok', 'instagram', 'facebook', 'youtube'] as const
+export const CARD_QR_SOCIAL_PLATFORMS = ['tiktok', 'instagram', 'facebook', 'whatnot', 'youtube'] as const
 export type CardQrSocialPlatform = (typeof CARD_QR_SOCIAL_PLATFORMS)[number]
 export const CARD_QR_SOCIAL_PLATFORM_LABELS: Record<CardQrSocialPlatform, string> = {
   tiktok: 'TikTok',
   instagram: 'Instagram',
-  facebook: 'Facebook',
+  facebook: 'Facebook VIP',
+  whatnot: 'Whatnot',
   youtube: 'YouTube',
 }
 export function parseCardQrSocialPlatform(value: unknown): CardQrSocialPlatform | null {
   return CARD_QR_SOCIAL_PLATFORMS.includes(value as CardQrSocialPlatform) ? (value as CardQrSocialPlatform) : null
 }
 
-export interface CardQrDesign {
+export interface CardQrDesign extends FrontMessageOptions {
   templateId: CardQrTemplateId
   fields: CardQrFields
   discountCode: string
@@ -133,6 +135,8 @@ export interface CardQrDesign {
   textLinkNumber: string
   /** Which handle (and brand mark) the card back shows. */
   socialPlatform: CardQrSocialPlatform
+  socialPlatforms?: CardQrSocialPlatform[]
+  facebookVipLabel?: string
 }
 
 export const DEFAULT_CARD_QR_DESIGN: CardQrDesign = {
@@ -222,6 +226,11 @@ export function parseCardQrDesign(value: unknown): CardQrDesign {
   const readFlag = (key: keyof CardQrFields, fallback: boolean) =>
     typeof fields[key] === 'boolean' ? fields[key] : fallback
 
+  const legacyPlatform = parseCardQrSocialPlatform(record.socialPlatform) ?? DEFAULT_CARD_QR_DESIGN.socialPlatform
+  const platforms = Array.isArray(record.socialPlatforms)
+    ? [...new Set(record.socialPlatforms.map(parseCardQrSocialPlatform).filter(platform => platform !== null))].slice(0, 3)
+    : undefined
+
   return {
     templateId,
     fields: {
@@ -237,7 +246,13 @@ export function parseCardQrDesign(value: unknown): CardQrDesign {
     discountCode: cleanDiscountCode(record.discountCode),
     qrIcon: parseCardQrIcon(record.qrIcon) ?? DEFAULT_CARD_QR_DESIGN.qrIcon,
     textLinkNumber: cleanTextLinkNumber(record.textLinkNumber),
-    socialPlatform: parseCardQrSocialPlatform(record.socialPlatform) ?? DEFAULT_CARD_QR_DESIGN.socialPlatform,
+    socialPlatform: platforms?.[0] ?? legacyPlatform,
+    ...(platforms ? { socialPlatforms: platforms } : {}),
+    ...(typeof record.facebookVipLabel === 'string' ? { facebookVipLabel: cleanPrintText(record.facebookVipLabel, 32) } : {}),
+    ...(parseFrontMessage(record.frontMessage) ? {
+      frontMessage: parseFrontMessage(record.frontMessage),
+      frontMessageCustom: cleanPrintText(record.frontMessageCustom, FRONT_MESSAGE_LIMIT),
+    } : {}),
   }
 }
 

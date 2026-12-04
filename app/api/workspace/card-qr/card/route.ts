@@ -9,10 +9,10 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-type Output = 'front' | 'back' | 'pdf'
+type Output = 'front' | 'plain-front' | 'back' | 'pdf'
 
 function readOutput(value: unknown): Output {
-  if (value === 'front' || value === 'back' || value === 'pdf') return value
+  if (value === 'front' || value === 'plain-front' || value === 'back' || value === 'pdf') return value
   throw new ServiceError({
     code: 'CARD_QR_CARD_OUTPUT_INVALID',
     message: 'Card output must be front, back, or pdf.',

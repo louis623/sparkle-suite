@@ -107,7 +107,7 @@ it('keeps every listed Cards & QR control available through the existing workspa
   let postcardError = true
   let flyerState: 'ready' | 'pending' | 'error' = 'ready'
   let cardState: typeof flyerState = 'ready'
-  let fullDigest = 'proof'
+  const fullDigest = 'proof'
   const fullRequests: string[] = []
   const cardRequests: string[] = []
   const proofOptions: Array<{ thankYouFront: boolean; showProfilePhoto: boolean }> = []
@@ -159,6 +159,17 @@ it('keeps every listed Cards & QR control available through the existing workspa
   vi.stubGlobal('React', React)
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('fetch', fetchMock)
+  let decodeBack: (() => void) | undefined
+  let deferBack = false
+  vi.stubGlobal('Image', class {
+    src = ''
+    fetchPriority = ''
+    decode() {
+      if (!deferBack) return Promise.resolve()
+      deferBack = false
+      return new Promise<void>(resolve => { decodeBack = resolve })
+    }
+  })
   let nextUrl = 0
   const revokeObjectUrl = vi.fn()
   vi.stubGlobal('URL', class extends URL {
@@ -321,10 +332,11 @@ it('keeps every listed Cards & QR control available through the existing workspa
     await click(findButton(print, 'Discount code line'))
     check(27, () => contains(print, 'The discount code is a blank line so you can write a code in by hand.'))
     check(28, () => {
-      const select = required(print.querySelector('select'), 'Social platform')
-      expect(select.closest('label')?.textContent).toContain('Social platform')
-      expect([...select.options].map(option => option.textContent)).toEqual(['TikTok', 'Instagram', 'Facebook', 'YouTube'])
-      contains(print, 'Your TikTok handle shows on the back with the TikTok icon.')
+      contains(print, 'Social accounts')
+      for (const label of ['TikTok', 'Instagram', 'Facebook VIP', 'Whatnot', 'YouTube']) {
+        expect(findButton(print, label).hasAttribute('aria-pressed')).toBe(true)
+      }
+      contains(print, 'Not set yet.')
     })
     contains(print, 'Making your card…')
     await flushProofs()
@@ -401,12 +413,13 @@ it('keeps every listed Cards & QR control available through the existing workspa
       expect(labeledInput(print, 'Postcards').type).toBe('radio')
     })
     await click(labeledInput(print, 'Postcards'))
-    const thankYou = labeledInput(print, 'Thank You on the front')
+    const thankYou = findButton(print, 'Thank You')
     const portrait = labeledInput(print, 'Your photo on the back')
-    check(42, () => expect(thankYou.type).toBe('checkbox'))
+    check(42, () => expect(thankYou.getAttribute('aria-pressed')).toBe('false'))
     await click(thankYou)
     await click(portrait)
-    expect(thankYou.checked && portrait.checked).toBe(true)
+    expect(thankYou.getAttribute('aria-pressed')).toBe('true')
+    expect(portrait.checked).toBe(true)
     expect(proofOptions.at(-1)).toMatchObject({ thankYouFront: true, showProfilePhoto: true })
     expect(labeledInput(print, DETAILS).disabled).toBe(true)
     expect(labeledInput(print, POSTCARD_SCAN).disabled).toBe(true)
@@ -438,22 +451,38 @@ it('keeps every listed Cards & QR control available through the existing workspa
     expect(fullRequests).toEqual([])
     await click(findButton(print, 'Full size: Postcard thank you front'))
     dialog = openDialog()
-    expect(fullRequests).toEqual(['thank-you'])
+    expect(fullRequests).toEqual(['thank-you', 'back'])
     const fullFront = previewImage(dialog, 'Postcard front full size')
     expect([fullFront.width, fullFront.height]).toEqual([1875, 1275])
-    fullDigest = 'changed proof'
     await click(findButton(dialog, 'Back'))
-    contains(dialog, 'The postcard proof changed.')
-    fullDigest = 'proof'
-    await click(findButton(dialog, 'Retry full size'))
     const fullBack = previewImage(dialog, 'Postcard back full size').src
     findButton(dialog, 'Download print PDF')
     await act(async () => { dialog.close() })
     await click(findButton(print, 'Full size: Postcard back'))
     dialog = openDialog()
+    expect(document.activeElement).toBe(findButton(dialog, 'Close preview'))
+    await click(findButton(dialog, 'Actual size'))
+    expect(document.activeElement).toBe(findButton(dialog, 'Actual size'))
+    expect(dialog.dispatchEvent(new Event('cancel', { cancelable: true }))).toBe(true)
     expect(previewImage(dialog, 'Postcard back full size').src).toBe(fullBack)
-    expect(fullRequests).toEqual(['thank-you', 'back', 'back'])
+    expect(fullRequests).toEqual(['thank-you', 'back'])
     await act(async () => { dialog.close() })
+    await click(findButton(print, 'Happy Holidays'))
+    await flushProofs()
+    const backThumbnail = findButton(print, 'Full size: Postcard back')
+    deferBack = true
+    await act(async () => { backThumbnail.focus() })
+    expect(fullRequests.at(-1)).toBe('back')
+    await click(findButton(print, 'Full size: Postcard happy holidays front'))
+    dialog = openDialog()
+    await click(findButton(dialog, 'Back'))
+    contains(dialog, 'Loading full-size preview')
+    expect(dialog.querySelector('.lightboxImage img')).toBeNull()
+    expect(dialog.querySelector('img[alt="Postcard front full size"]')).toBeNull()
+    await act(async () => { decodeBack?.() })
+    previewImage(dialog, 'Postcard back full size')
+    await act(async () => { dialog.close() })
+
 
     window.history.replaceState(null, '', '/')
     photo = false
