@@ -144,7 +144,7 @@ export function LandingHero({ demo }: { demo: LandingDemo | null }) {
       <div className={styles.conversion}>
         <QueueLink className={styles.cta}>Join the build queue <span aria-hidden="true">→</span></QueueLink>
         <p className={styles.noPayment}>No payment when you join the queue</p>
-        <p className={styles.promise}>Join the build queue and I’ll email you to book a quick 30-minute call. Your build starts once your first month and setup fee are paid.</p>
+        <p className={styles.promise}>Join the build queue and I’ll email you to book a quick 30-minute call.</p>
       </div>
     </div>
   </section></>

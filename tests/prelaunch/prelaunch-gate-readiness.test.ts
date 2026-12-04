@@ -79,10 +79,10 @@ describe('prelaunch gate readiness', () => {
       },
       {
         key: 'start_work_fee',
-        label: 'Start work fee',
-        status: 'blocked',
-        displayStatus: 'Stripe price missing',
-        detail: 'Checkout is disabled until the start-work price is configured.',
+        label: 'First month',
+        status: 'disabled',
+        displayStatus: 'Use a monthly payment link',
+        detail: 'Your build starts once your first month is paid.',
       },
       {
         key: 'launch_fee',
@@ -121,10 +121,10 @@ describe('prelaunch gate readiness', () => {
       },
       {
         key: 'start_work_fee',
-        label: 'Start work fee',
+        label: 'First month',
         status: 'disabled',
-        displayStatus: 'Checkout not enabled',
-        detail: 'Checkout is waiting for final Stripe price review.',
+        displayStatus: 'Use a monthly payment link',
+        detail: 'Your build starts once your first month is paid.',
       },
       {
         key: 'launch_fee',

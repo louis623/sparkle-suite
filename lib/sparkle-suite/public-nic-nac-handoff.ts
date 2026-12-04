@@ -28,7 +28,7 @@ export function buildPublicNicNacHandoffInsert(
     welcome_email_status: 'skipped',
     welcome_email_error: 'Inquiry only; no marketing enrollment or welcome email.',
     operator_notes: [
-      'PUBLIC NIC-NAC QUESTION — not a build-queue signup or founder reservation.',
+      'PUBLIC NIC-NAC QUESTION — not a build-queue signup.',
       'Visitor agreed to an email reply about this question only. No marketing consent.',
       '',
       input.question,

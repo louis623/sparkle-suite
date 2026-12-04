@@ -73,9 +73,7 @@ export function getSparkleSuitePriceIds(): {
 } {
   const config = getStripeConfig()
   return {
-    buildFee: config?.STRIPE_PRICE_BUILD_FEE,
     founderMonthly: config?.STRIPE_PRICE_FOUNDER_MONTHLY,
-    standardMonthly: config?.STRIPE_PRICE_STANDARD_MONTHLY,
   }
 }
 

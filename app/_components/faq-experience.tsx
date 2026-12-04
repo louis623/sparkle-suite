@@ -41,7 +41,7 @@ export function FaqExperience() {
           <h2 id="faq-close-title">{copy.close.heading}</h2>
           <QueueLink className={styles.primaryButton}>{sparkleSuiteFaqCta.label} <ArrowRight size={18} aria-hidden="true" /></QueueLink>
           <p className={styles.noPayment}>{sparkleSuiteFaqCta.note}</p>
-          <p className={styles.promise}>Join the build queue and I&apos;ll email you to book a quick 30-minute call. Your build starts once your first month and setup fee are paid.</p>
+          <p className={styles.promise}>Join the build queue and I&apos;ll email you to book a quick 30-minute call.</p>
         </div>
       </section>
       <MarketingFooter current="faq" />

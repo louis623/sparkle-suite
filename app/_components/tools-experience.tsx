@@ -64,7 +64,7 @@ export function ToolsExperience() {
         </section>
       </div>
     </div>
-    <section className={styles.close} aria-labelledby="tools-close-title"><h2 id="tools-close-title">Make room for <em>your show.</em></h2><QueueLink className={styles.primaryButton}>Join the build queue <ArrowRight size={18} aria-hidden="true" /></QueueLink><p><strong>No payment when you join the queue.</strong></p><p>Join the build queue and I’ll email you to book a quick 30-minute call. Your build starts once your first month and setup fee are paid.</p><QueueLink href="/#pricing" className={styles.pricingLink}>See pricing and what’s included</QueueLink></section>
+    <section className={styles.close} aria-labelledby="tools-close-title"><h2 id="tools-close-title">Make room for <em>your show.</em></h2><QueueLink className={styles.primaryButton}>Join the build queue <ArrowRight size={18} aria-hidden="true" /></QueueLink><p><strong>No payment when you join the queue.</strong></p><p>Join the build queue and I’ll email you to book a quick 30-minute call.</p><QueueLink href="/#pricing" className={styles.pricingLink}>See pricing and what’s included</QueueLink></section>
     <MarketingFooter current="tools" />
   </main>
 }

@@ -2,7 +2,6 @@ import { readLandingDemo } from '@/lib/sparkle-suite/landing-demo'
 import type { Metadata } from 'next'
 
 import { SparkleSuitePublicLanding } from '@/app/_components/sparkle-suite-public-landing'
-import { readLandingFounderAvailability } from '@/lib/sparkle-suite/live-founder-availability'
 import { sparkleSuitePublicLandingContent } from '@/lib/sparkle-suite/public-landing-content'
 
 const suiteHomeTitle = 'Sparkle Suite | Websites and tools for independent Bomb Party reps'
@@ -97,7 +96,7 @@ const sparkleSuiteJsonLd = {
 }
 
 export default async function HomePage() {
-  const [initialAvailability, demo] = await Promise.all([readLandingFounderAvailability(), readLandingDemo()])
+  const demo = await readLandingDemo()
   return (
     <>
       <script
@@ -106,7 +105,7 @@ export default async function HomePage() {
           __html: JSON.stringify(sparkleSuiteJsonLd).replace(/</g, '\\u003c'),
         }}
       />
-      <SparkleSuitePublicLanding initialAvailability={initialAvailability} demo={demo} />
+      <SparkleSuitePublicLanding demo={demo} />
     </>
   )
 }

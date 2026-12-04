@@ -40,11 +40,11 @@ The demo account's saved theme drives the default, including seasonal, custom, o
 
 Use **Join the build queue** everywhere. Adjacent promise:
 
-> Join the build queue and I'll email you to book a quick 30-minute call. Your build starts once your first month and setup fee are paid.
+> Join the build queue and I'll email you to book a quick 30-minute call. Your build starts once your first month is paid.
 
 > No payment when you join the queue.
 
-The form and success message must match. Joining does not reserve founder pricing. Founder offer is $49.99/month for 12 paid months, then $74.99/month, plus $49.99 setup. First payment total is $99.98. Founder pricing is available after the call when both agree to proceed, while spots last. Display the live confirmed remaining count only; never “X of 20.” Unknown availability keeps founder pricing without invented scarcity; confirmed zero shows standard pricing. Render the initial offer on the server.
+The form and success message must match. Show one $49.99/month plan on the server with no setup fee or later price increase. Your first month is $49.99 before tax, paid after the call.
 
 Preserve source/campaign attribution from outreach through navigation and signup, with minimal data and free tooling. Keep the sign-in utility secondary. Retain consent defaults and legal disclosures when restyling the form.
 

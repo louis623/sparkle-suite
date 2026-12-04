@@ -276,7 +276,7 @@ describe('PrelaunchIntakeReviewPageContent', () => {
     expect(html).toContain('Gate readiness')
     expect(html).toContain('Agreement gate')
     expect(html).toContain('SignWell not configured')
-    expect(html).toContain('Start work fee')
+    expect(html).toContain('Use a monthly payment link')
     expect(html).toContain('Stripe price missing')
     expect(html).toContain('Launch fee')
     expect(html).toContain('No live send or payment action is enabled here yet.')
@@ -1037,9 +1037,8 @@ describe('PrelaunchIntakeReviewPageContent', () => {
       'action="/api/control-center/intake/production-roster"',
     )
     expect(html).toContain('Existing rep ID')
-    expect(html).toContain('Create payment link')
-    expect(html).toContain('Waive setup fee')
-    expect(html).toContain('name="pricingTier"')
+    expect(html).toContain('Create $49.99 payment link')
+    expect(html).not.toMatch(/Waive setup fee|name="pricingTier"|Send Stripe test checkout/)
     expect(html).toContain('Nothing on this page sends email')
     expect(html).toContain('Save roster connection')
     expect(html).not.toContain('Create five-day trial account')
@@ -1066,6 +1065,7 @@ describe('PrelaunchIntakeReviewPageContent', () => {
             leadEmail: null,
             status: 'open',
             buildFeeWaived: true,
+            historicalPricing: true,
             pricingTier: 'founder',
             expiresAt: null,
             repId: null,
@@ -1080,10 +1080,9 @@ describe('PrelaunchIntakeReviewPageContent', () => {
 
     expect(html).toContain('Link ready')
     expect(html).toContain('setup fee waived')
-    expect(html).toContain('founder pricing')
     expect(html).toContain('https://checkout.stripe.test/cs_test')
-    expect(html).toContain('name="pricingTier"')
-    expect(html).toContain('name="waiveSetupFee"')
+    expect(html).not.toContain('name="pricingTier"')
+    expect(html).not.toContain('name="waiveSetupFee"')
     expect(html).not.toContain('name="leadEmail"')
     expect(html).not.toContain('name="launchBuildId"')
     expect(html).not.toMatch(/spots remaining|five-day|trial|founder first/i)
@@ -1106,6 +1105,7 @@ describe('PrelaunchIntakeReviewPageContent', () => {
             leadEmail: 'returning.rep@example.com',
             status: 'needs_attention',
             buildFeeWaived: false,
+            historicalPricing: true,
             pricingTier: 'standard',
             expiresAt: null,
             repId: null,
@@ -1123,6 +1123,7 @@ describe('PrelaunchIntakeReviewPageContent', () => {
             leadEmail: 'returning.rep@example.com',
             status: 'paid',
             buildFeeWaived: false,
+            historicalPricing: true,
             pricingTier: 'standard',
             expiresAt: null,
             repId: 'rep-returning',
@@ -1140,6 +1141,7 @@ describe('PrelaunchIntakeReviewPageContent', () => {
             leadEmail: 'paying@example.com',
             status: 'duplicate',
             buildFeeWaived: true,
+            historicalPricing: true,
             pricingTier: 'founder',
             expiresAt: null,
             repId: 'rep-paying',

@@ -40,7 +40,7 @@ Hero default always follows the official demo account's saved theme, even season
 1. Inspect current approved references and real assets before designing. Do not redo concept exploration when an approved direction already exists.
 2. If the task is a new visual exploration, create screenshot-style concepts before code and include a below-hero transition. Use image generation for concepts, not fabricated product proof.
 3. Compose the actual layout around real desktop/mobile copy and captures. Large alternating rows and distinct section roles should replace generic repeated cards.
-4. Preserve the queue/call/payment promise, non-reservation statement, server-first founder offer, and live-counter rules from 08. Keep source attribution through navigation and signup.
+4. Preserve the queue/call/payment promise and render the single $49.99/month offer on the server. Keep source attribution through navigation and signup.
 5. Use correct Watch channels, real assets, approved founder likeness/story, and a price-free social card. Show names/domains only for rep-site labels.
 6. Verify rendered desktop and 390px layouts, header fit, keyboard/focus, contrast, reduced motion, slow first load, poster fallback, and interactive controls. Use appropriate frontend/browser verification skills.
 

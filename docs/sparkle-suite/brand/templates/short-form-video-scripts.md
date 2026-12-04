@@ -1,5 +1,7 @@
 # Short-Form Video Scripts
 
+When quoting the offer, say: “Sparkle Suite is $49.99 a month, with no setup fee. Your build starts once your first month is paid.”
+
 Short-form video is a primary Sparkle Suite brand channel.
 
 ## Use this when

@@ -32,9 +32,9 @@ Keep features distinct and explain them through real customer-facing examples. R
 
 ## Conversion contract
 
-The CTA is **Join the build queue**. No payment when joining. Louis emails to book a quick 30-minute call; the build starts after first month and setup are paid. Joining does not reserve founder pricing.
+The CTA is **Join the build queue**. No payment when you join. Louis emails you to book a quick 30-minute call. Your build starts once your first month is paid.
 
-Founder pricing is $49.99/month for 12 paid months, then $74.99/month, plus $49.99 setup; first month and setup total $99.98. It applies after Louis and the rep agree to move forward on their call, while spots last. The cap is 20. Show only the live confirmed remaining count, using “X founder spots remaining.” Unknown availability must not flash the standard rate or invent urgency. Full details and first-render rules are in 08.
+Sparkle Suite is **$49.99/month** with no setup fee or later price increase. Your first checkout is **$49.99** before tax. See 08 for the pricing card copy.
 
 ## Visual identity and change scope
 

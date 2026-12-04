@@ -25,7 +25,7 @@ export function buildPrelaunchWaitlistWelcomeEmailContent(
       'Thanks for joining the Sparkle Suite build queue. Your details are saved.',
       'We are building Sparkle Suite sites now to help reps create a better customer experience with less patchwork behind the scenes.',
       'Next, we will be in touch about your site, your current setup, and the steps to get started. We will confirm pricing and payment details with you before any paid setup begins.',
-      'Joining the build queue does not reserve a founder rate. Founder pricing is confirmed separately for qualifying paid signups.',
+      'Sparkle Suite is $49.99 a month with no setup fee. Your build starts once your first month is paid.',
       consultUrl
         ? `If you are ready to book the first consult, use this link: ${consultUrl}`
         : 'We will email you with the next step. You can also reply here any time.',
@@ -49,7 +49,7 @@ export function buildPrelaunchConsultOutreachEmailContent(
       consultUrl
         ? `Please choose a consult time here: ${consultUrl}`
         : 'Reply with a couple of times that work for you and we will get the consult scheduled.',
-      'On the consult, we will confirm your setup, pricing path, agreement, payment, and launch checklist before build work starts.',
+      'On the consult, we will confirm your site setup, agreement, first-month payment, and launch checklist before build work starts.',
       'Sparkle Suite',
     ]),
   }
@@ -81,21 +81,15 @@ export function buildPrelaunchConsultScheduledEmailContent(input: {
 export function buildPrelaunchPaymentCheckoutEmailContent(input: {
   name: string
   checkoutUrl: string
-  pricingTier?: string | null
 }): SparkleSuitePrelaunchEmailContent {
   const recipientName = normalizeRecipientName(input.name)
-  const tierLine =
-    input.pricingTier === 'founder'
-      ? 'This checkout uses the founding-rep pricing path.'
-      : 'This checkout uses the current Sparkle Suite pricing path.'
 
   return {
     subject: 'Your Sparkle Suite checkout link',
     text: buildPlainTextEmail([
       `Hi ${recipientName},`,
       'Your Sparkle Suite checkout link is ready.',
-      tierLine,
-      input.checkoutUrl,
+        input.checkoutUrl,
       'After checkout, we will finish the agreement/build checks and move your account toward launch.',
       'Sparkle Suite',
     ]),

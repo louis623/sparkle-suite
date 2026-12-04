@@ -1,24 +1,21 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createElement } from 'react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
-const { readAvailability } = vi.hoisted(() => ({ readAvailability: vi.fn() }))
-vi.mock('@/lib/sparkle-suite/live-founder-availability', () => ({ readLandingFounderAvailability: readAvailability }))
 import PrelaunchPage, { metadata } from '@/app/prelaunch/page'
 import { PrelaunchWaitlistForm } from '@/app/prelaunch/_components/PrelaunchWaitlistForm'
 import { prelaunchContent } from '@/lib/prelaunch/content'
 
 const renderIntake = async () => renderToStaticMarkup(await PrelaunchPage())
-beforeEach(() => readAvailability.mockResolvedValue({ status: 'unavailable', checkedAt: null }))
 
 describe('Sparkle Suite build-queue intake', () => {
-  it('explains the call and payment sequence before the form', async () => {
+  it('explains the call and free queue signup before the form', async () => {
     const html = await renderIntake()
     expect(html).toContain('Let’s talk about your site.')
     expect(html).toContain('Join the build queue')
     expect(html).toContain('quick 30-minute call')
-    expect(html).toContain('Your build starts once your first month and setup fee are paid.')
+    expect(html).not.toContain('Your build starts once your first month is paid.')
     expect(html).toContain('No payment when you join the queue.')
     expect(html).toContain('application/ld+json')
     for (const phrase of ['Coming Soon', 'Join the Waitlist', 'V1 preview', 'backend', 'Thank you, Louis Chapman', 'Your spot in line starts here.']) expect(html).not.toContain(phrase)
@@ -41,26 +38,13 @@ describe('Sparkle Suite build-queue intake', () => {
     expect(formSource.indexOf('if (!response.ok)')).toBeLessThan(formSource.indexOf('setIsSubmitted(true)'))
   })
 
-  it('server-renders founder pricing without fabricated availability and keeps consent disclosures', async () => {
+  it('server-renders the monthly price and keeps consent disclosures', async () => {
     const html = await renderIntake()
-    expect(readAvailability).toHaveBeenCalled()
-    expect(html).toContain('aria-label="Sparkle Suite founding rep pricing"')
-    expect(html).toContain('$49.99')
-    expect(html).toContain('$99.98')
-    expect(html).toContain('first 12 paid months')
-    expect(html).not.toContain('$124.98')
-    expect(html).not.toContain('founder spots remaining')
-    expect(prelaunchContent.pricing.body).toContain('A limited number of founding reps')
-    expect(prelaunchContent.pricing.note).toContain('a limited number of founding reps')
-    expect(prelaunchContent.pricing.founder.badge).toBe('A limited number of founding reps')
-    expect(prelaunchContent.pricing.standard.badge).toBe('Standard rate')
-    expect([
-      prelaunchContent.pricing.body,
-      prelaunchContent.pricing.note,
-      prelaunchContent.pricing.founder.badge,
-      prelaunchContent.pricing.standard.badge,
-    ].join('\n')).not.toMatch(/\bfirst 20\b|\b20 paid\b|\bRep 21\b|spots left/)
-    expect(html).toContain('Joining the queue does not reserve founder pricing.')
+    expect(html).toContain('aria-label="Sparkle Suite pricing"')
+    expect(html.match(/\$49\.99/g)).toHaveLength(1)
+    expect(html).toContain('per month. Monthly subscription, no setup fee.')
+    expect(html).toContain('Applicable tax is additional.')
+    expect(html).not.toMatch(/\$74\.99|\$99\.98|\$124\.98|founder spots|spots left/i)
     expect(html).toContain('Message frequency may vary')
     expect(html).toContain('Reply STOP to')
     expect(html).toContain('HELP for help')
@@ -86,7 +70,7 @@ describe('Sparkle Suite build-queue intake', () => {
     expect(html).toContain('Consent is not a condition of purchase.')
     expect(prelaunchContent.waitlistSuccessBody).toContain('quick 30-minute call')
     expect(prelaunchContent.waitlistSuccessBody).toContain('No payment has been taken.')
-    expect(prelaunchContent.waitlistSuccessBody).toContain('does not reserve founder pricing')
-    expect(prelaunchContent.waitlistSuccessBody).toContain('first month and setup fee are paid')
+    expect(prelaunchContent.waitlistSuccessBody).toContain('Your details are saved.')
+    expect(prelaunchContent.waitlistSuccessBody).not.toMatch(/first month/i)
   })
 })

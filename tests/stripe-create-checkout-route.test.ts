@@ -234,7 +234,6 @@ describe('POST /api/stripe/create-checkout', () => {
     expect(createMock).toHaveBeenCalledWith(
       expect.objectContaining({
         line_items: [
-          { price: 'price_build_fee', quantity: 1 },
           { price: 'price_founder_monthly', quantity: 1 },
         ],
         success_url:
@@ -248,10 +247,8 @@ describe('POST /api/stripe/create-checkout', () => {
           plan_type: 'monthly',
           first_run_setup: 'required_nic_nac',
           light_box_required: 'true',
-          pricing_tier: 'founder',
-          founder_sequence: '1',
-          build_fee_charged: 'true',
-          founder_rate_months: '12',
+          pricing_tier: 'standard',
+          build_fee_charged: 'false',
           agreement_provider: 'clickwrap',
           agreement_version: 'sparkle-suite-terms-2026-05-09',
           signwell_required: 'false',
@@ -587,6 +584,9 @@ describe('POST /api/stripe/create-checkout', () => {
         payment_method_types: ['card', 'link'],
       }),
     )
+    expect(createParams).not.toHaveProperty('discounts')
+    expect(createParams).not.toHaveProperty('allow_promotion_codes')
+    expect(createParams.subscription_data.metadata).not.toHaveProperty('founder_rate_months')
     expect(createParams.payment_method_types).not.toEqual(
       expect.arrayContaining([
         'affirm',
@@ -599,111 +599,7 @@ describe('POST /api/stripe/create-checkout', () => {
     expect(response.status).toBe(200)
   })
 
-  it('uses standard monthly pricing once 20 paid subscriptions have started', async () => {
-    stripeEnabledMock.mockReturnValue(true)
-    getAuthenticatedRepMock.mockResolvedValueOnce({
-      repId: 'rep-21',
-      rep: { id: 'rep-21' },
-    })
-    createAdminClientMock.mockReturnValue(createCheckoutAdminMock(20))
-    getSparkleSuitePriceIdsMock.mockReturnValue({
-      buildFee: 'price_build_fee',
-      founderMonthly: 'price_founder_monthly',
-      standardMonthly: 'price_standard_monthly',
-    })
-    getAppUrlMock.mockReturnValue('https://sparkle-suite.example')
-    getOrCreateStripeCustomerMock.mockResolvedValueOnce('cus_standard')
-
-    const createMock = vi.fn().mockResolvedValue({
-      id: 'cs_standard',
-      url: 'https://checkout.stripe.test/cs_standard',
-    })
-    getStripeMock.mockReturnValue({
-      checkout: {
-        sessions: {
-          create: createMock,
-        },
-      },
-    })
-
-    const response = await POST(
-      new Request('http://localhost/api/stripe/create-checkout', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ agreementAccepted: true }),
-      }),
-    )
-
-    expect(createMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        line_items: [
-          { price: 'price_build_fee', quantity: 1 },
-          { price: 'price_standard_monthly', quantity: 1 },
-        ],
-        metadata: expect.objectContaining({
-          pricing_tier: 'standard',
-          founder_sequence: '',
-          build_fee_charged: 'true',
-          founder_rate_months: '',
-        }),
-      }),
-    )
-    expect(response.status).toBe(200)
-  })
-
-  it('still uses founder monthly pricing for the twentieth paid subscription start', async () => {
-    stripeEnabledMock.mockReturnValue(true)
-    getAuthenticatedRepMock.mockResolvedValueOnce({
-      repId: 'rep-20',
-      rep: { id: 'rep-20' },
-    })
-    createAdminClientMock.mockReturnValue(createCheckoutAdminMock(19))
-    getSparkleSuitePriceIdsMock.mockReturnValue({
-      buildFee: 'price_build_fee',
-      founderMonthly: 'price_founder_monthly',
-      standardMonthly: 'price_standard_monthly',
-    })
-    getAppUrlMock.mockReturnValue('https://sparkle-suite.example')
-    getOrCreateStripeCustomerMock.mockResolvedValueOnce('cus_founder_20')
-
-    const createMock = vi.fn().mockResolvedValue({
-      id: 'cs_founder_20',
-      url: 'https://checkout.stripe.test/cs_founder_20',
-    })
-    getStripeMock.mockReturnValue({
-      checkout: {
-        sessions: {
-          create: createMock,
-        },
-      },
-    })
-
-    const response = await POST(
-      new Request('http://localhost/api/stripe/create-checkout', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ agreementAccepted: true }),
-      }),
-    )
-
-    expect(createMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        line_items: [
-          { price: 'price_build_fee', quantity: 1 },
-          { price: 'price_founder_monthly', quantity: 1 },
-        ],
-        metadata: expect.objectContaining({
-          pricing_tier: 'founder',
-          founder_sequence: '20',
-          build_fee_charged: 'true',
-          founder_rate_months: '12',
-        }),
-      }),
-    )
-    expect(response.status).toBe(200)
-  })
-
-  it('uses the database-reserved pricing assignment when available', async () => {
+  it('charges the monthly price without consulting the old pricing RPC', async () => {
     stripeEnabledMock.mockReturnValue(true)
     getAuthenticatedRepMock.mockResolvedValueOnce({
       repId: 'rep-reserved-standard',
@@ -745,27 +641,21 @@ describe('POST /api/stripe/create-checkout', () => {
       }),
     )
 
-    expect(admin.rpc).toHaveBeenCalledWith(
-      'assign_sparkle_suite_checkout_pricing',
-      { p_rep_id: 'rep-reserved-standard' },
-    )
+    expect(admin.rpc).not.toHaveBeenCalled()
     expect(createMock).toHaveBeenCalledWith(
       expect.objectContaining({
         line_items: [
-          { price: 'price_build_fee', quantity: 1 },
-          { price: 'price_standard_monthly', quantity: 1 },
+          { price: 'price_founder_monthly', quantity: 1 },
         ],
         metadata: expect.objectContaining({
           pricing_tier: 'standard',
-          founder_sequence: '',
-          founder_rate_months: '',
         }),
       }),
     )
     expect(response.status).toBe(200)
   })
 
-  it('does not reserve founder pricing when checkout prices are not configured', async () => {
+  it('requires the configured monthly price before checkout', async () => {
     stripeEnabledMock.mockReturnValue(true)
     getAuthenticatedRepMock.mockResolvedValueOnce({
       repId: 'rep-missing-prices',
@@ -796,15 +686,11 @@ describe('POST /api/stripe/create-checkout', () => {
     )
     await expect(response.json()).resolves.toMatchObject({
       error: 'Sparkle Suite checkout prices are not configured.',
-      missingEnv: [
-        'STRIPE_PRICE_BUILD_FEE',
-        'STRIPE_PRICE_FOUNDER_MONTHLY',
-        'STRIPE_PRICE_STANDARD_MONTHLY',
-      ],
+      missingEnv: ['STRIPE_PRICE_FOUNDER_MONTHLY'],
     })
   })
 
-  it('releases a founder pricing reservation when customer creation fails before checkout is created', async () => {
+  it('fails before checkout when Stripe customer creation fails', async () => {
     stripeEnabledMock.mockReturnValue(true)
     getAuthenticatedRepMock.mockResolvedValueOnce({
       repId: 'rep-customer-failure',
@@ -840,20 +726,10 @@ describe('POST /api/stripe/create-checkout', () => {
 
     expect(response.status).toBe(500)
     expect(createMock).not.toHaveBeenCalled()
-    expect(admin.rpc).toHaveBeenCalledWith(
-      'assign_sparkle_suite_checkout_pricing',
-      { p_rep_id: 'rep-customer-failure' },
-    )
-    expect(admin.rpc).toHaveBeenCalledWith(
-      'release_sparkle_suite_checkout_pricing',
-      {
-        p_rep_id: 'rep-customer-failure',
-        p_founder_sequence: 5,
-      },
-    )
+    expect(admin.rpc).not.toHaveBeenCalled()
   })
 
-  it('releases a founder pricing reservation when Stripe checkout creation fails', async () => {
+  it('fails without reserving pricing when Stripe checkout creation fails', async () => {
     stripeEnabledMock.mockReturnValue(true)
     getAuthenticatedRepMock.mockResolvedValueOnce({
       repId: 'rep-checkout-failure',
@@ -889,13 +765,7 @@ describe('POST /api/stripe/create-checkout', () => {
 
     expect(response.status).toBe(500)
     expect(createMock).toHaveBeenCalled()
-    expect(admin.rpc).toHaveBeenCalledWith(
-      'release_sparkle_suite_checkout_pricing',
-      {
-        p_rep_id: 'rep-checkout-failure',
-        p_founder_sequence: 6,
-      },
-    )
+    expect(admin.rpc).not.toHaveBeenCalled()
   })
 
   it('refuses checkout with an actionable error when Stripe env is missing', async () => {
@@ -916,7 +786,7 @@ describe('POST /api/stripe/create-checkout', () => {
       code: 'STRIPE_CONFIGURATION_MISSING',
       error: 'Stripe is not configured.',
       action:
-        'Set STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, NEXT_PUBLIC_APP_URL, STRIPE_PRICE_BUILD_FEE, STRIPE_PRICE_FOUNDER_MONTHLY, and STRIPE_PRICE_STANDARD_MONTHLY before starting checkout.',
+        'Set STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, NEXT_PUBLIC_APP_URL, and STRIPE_PRICE_FOUNDER_MONTHLY before starting checkout.',
     })
   })
 
@@ -1187,7 +1057,7 @@ describe('POST /api/stripe/create-checkout', () => {
     expect(getStripeMock).not.toHaveBeenCalled()
   })
 
-  it('creates founder checkout for a customer converting an internal no-Stripe entitlement', async () => {
+  it('creates monthly checkout for a customer converting an internal no-Stripe entitlement', async () => {
     stripeEnabledMock.mockReturnValue(true)
     getAuthenticatedRepMock.mockResolvedValueOnce({
       repId: 'rep-kelly',
@@ -1241,7 +1111,6 @@ describe('POST /api/stripe/create-checkout', () => {
     expect(createMock).toHaveBeenCalledWith(
       expect.objectContaining({
         line_items: [
-          { price: 'price_1ThAmIQYwdFOcEdvyAlTox0V', quantity: 1 },
           { price: 'price_1ThAmIQYwdFOcEdvWmNm96yG', quantity: 1 },
         ],
         success_url:
@@ -1252,11 +1121,8 @@ describe('POST /api/stripe/create-checkout', () => {
           rep_id: 'rep-kelly',
           first_run_setup: 'operator_trial_conversion',
           light_box_required: 'false',
-          pricing_tier: 'founder',
-          founder_sequence: '2',
-          build_fee_charged: 'true',
-          founder_rate_months: '12',
-          build_fee_price_id: 'price_1ThAmIQYwdFOcEdvyAlTox0V',
+          pricing_tier: 'standard',
+          build_fee_charged: 'false',
           monthly_price_id: 'price_1ThAmIQYwdFOcEdvWmNm96yG',
         }),
       }),

@@ -67,11 +67,10 @@ describe('GET /api/prelaunch/health', () => {
           },
           {
             key: 'start_work_fee',
-            label: 'Start work fee',
-            status: 'blocked',
-            displayStatus: 'Stripe price missing',
-            detail:
-              'Checkout is disabled until the start-work price is configured.',
+            label: 'First month',
+        status: 'disabled',
+        displayStatus: 'Use a monthly payment link',
+        detail: 'Your build starts once your first month is paid.',
           },
           {
             key: 'launch_fee',
@@ -121,7 +120,7 @@ describe('GET /api/prelaunch/health', () => {
       expect.objectContaining({
         key: 'start_work_fee',
         status: 'disabled',
-        displayStatus: 'Checkout not enabled',
+        displayStatus: 'Use a monthly payment link',
       }),
       expect.objectContaining({
         key: 'launch_fee',

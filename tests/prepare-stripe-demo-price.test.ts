@@ -28,15 +28,9 @@ describe('Stripe demo price setup', () => {
     expect(validateStripeDemoPriceOptions(options)).toEqual([])
     expect(options.prices).toEqual(DEFAULT_STRIPE_DEMO_PRICES)
     expect(options.prices.map((price) => price.envName)).toEqual([
-      'STRIPE_PRICE_BUILD_FEE',
       'STRIPE_PRICE_FOUNDER_MONTHLY',
-      'STRIPE_PRICE_STANDARD_MONTHLY',
     ])
-    expect(options.prices.map((price) => price.amountCents)).toEqual([
-      4999,
-      4999,
-      7499,
-    ])
+    expect(options.prices.map((price) => price.amountCents)).toEqual([4999])
   })
 
   it('finds existing active prices before creating new ones', async () => {
@@ -47,9 +41,7 @@ describe('Stripe demo price setup', () => {
           lookup_key: lookup_keys[0],
           unit_amount: 4999,
           currency: 'usd',
-          recurring: lookup_keys[0].includes('build_fee')
-            ? null
-            : { interval: 'month' },
+          recurring: { interval: 'month' },
         },
       ],
     }))
@@ -63,9 +55,7 @@ describe('Stripe demo price setup', () => {
     expect(create).not.toHaveBeenCalled()
     expect(result.prices.every((price) => price.action === 'found')).toBe(true)
     expect(result.envLines).toEqual([
-      'STRIPE_PRICE_BUILD_FEE=price_sparkle_suite_launch_demo_build_fee_test',
       'STRIPE_PRICE_FOUNDER_MONTHLY=price_sparkle_suite_launch_demo_founder_monthly_test',
-      'STRIPE_PRICE_STANDARD_MONTHLY=price_sparkle_suite_launch_demo_standard_monthly_test',
     ])
   })
 
@@ -84,42 +74,24 @@ describe('Stripe demo price setup', () => {
       parseStripeDemoPriceOptions([], { STRIPE_SECRET_KEY: 'sk_test_secret' }),
     )
 
-    expect(create).toHaveBeenCalledTimes(3)
+    expect(create).toHaveBeenCalledTimes(1)
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         currency: 'usd',
         unit_amount: 4999,
-        product_data: { name: 'Sparkle Suite setup fee (test only)' },
+        recurring: { interval: 'month' },
+        product_data: { name: 'Sparkle Suite Monthly (test only)' },
         metadata: expect.objectContaining({
-          sparkle_suite_launch: 'demo_smoke',
           production_pricing: 'false',
-          sparkle_suite_price_role: 'buildFee',
+          sparkle_suite_price_role: 'founderMonthly',
         }),
       }),
       expect.objectContaining({
-        idempotencyKey: expect.stringContaining('sparkle-suite-demo-price'),
+        idempotencyKey: 'sparkle-suite-demo-price-sparkle_suite_launch_demo_founder_monthly_test',
       }),
-    )
-    expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        unit_amount: 4999,
-        recurring: { interval: 'month' },
-        product_data: { name: 'Sparkle Suite Founding Rep Monthly (test only)' },
-      }),
-      expect.anything(),
-    )
-    expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        unit_amount: 7499,
-        recurring: { interval: 'month' },
-        product_data: { name: 'Sparkle Suite Standard Monthly (test only)' },
-      }),
-      expect.anything(),
     )
     expect(result.envLines).toEqual([
-      'STRIPE_PRICE_BUILD_FEE=price_created_sparkle_suite_launch_demo_build_fee_test',
       'STRIPE_PRICE_FOUNDER_MONTHLY=price_created_sparkle_suite_launch_demo_founder_monthly_test',
-      'STRIPE_PRICE_STANDARD_MONTHLY=price_created_sparkle_suite_launch_demo_standard_monthly_test',
     ])
   })
 })

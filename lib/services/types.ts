@@ -856,7 +856,7 @@ export interface AccountBillingPricingSummary {
   founderSequence: number | null
   setupFeeCents: number
   monthlyAmountCents: number
-  founderRateMonths: number
+  founderRateMonths: number | null
   standardMonthlyAmountCents: number
 }
 

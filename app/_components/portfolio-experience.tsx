@@ -22,7 +22,7 @@ export function PortfolioExperience() {
           <h2 id="portfolio-close-title">Make room for <em>your</em> show.</h2>
           <QueueLink className={styles.primaryButton}>Join the build queue <ArrowRight size={18} aria-hidden="true" /></QueueLink>
           <p className={styles.noPayment}>No payment when you join the queue.</p>
-          <p className={styles.promise}>Join the build queue and I&apos;ll email you to book a quick 30-minute call. Your build starts once your first month and setup fee are paid.</p>
+          <p className={styles.promise}>Join the build queue and I&apos;ll email you to book a quick 30-minute call.</p>
         </div>
       </section>
       <MarketingFooter />

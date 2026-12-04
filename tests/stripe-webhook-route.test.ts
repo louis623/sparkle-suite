@@ -697,7 +697,8 @@ describe('POST /api/stripe/webhook', () => {
         pricing_tier: 'founder',
         founder_sequence: 7,
         build_fee_charged: true,
-        founder_rate_months: 12,
+        founder_rate_months: null,
+        stripe_subscription_schedule_id: null,
         build_fee_price_id: 'price_build_fee',
         monthly_price_id: 'price_founder_monthly',
       }),
@@ -1501,7 +1502,7 @@ describe('POST /api/stripe/webhook', () => {
     })
   })
 
-  it('schedules founder subscriptions to step up to standard monthly pricing after 12 paid months', async () => {
+  it('fulfills new monthly checkout without creating or updating a schedule', async () => {
     const repsUpdateEq = vi.fn().mockResolvedValue({ error: null })
     const repsUpdateMock = vi.fn(() => ({ eq: repsUpdateEq }))
     const repsSelectMock = vi.fn(() => ({
@@ -1581,11 +1582,8 @@ describe('POST /api/stripe/webhook', () => {
             plan_type: 'monthly',
             first_run_setup: 'required_nic_nac',
             light_box_required: 'true',
-            pricing_tier: 'founder',
-            founder_sequence: '3',
-            build_fee_charged: 'true',
-            founder_rate_months: '12',
-            build_fee_price_id: 'price_build_fee',
+            pricing_tier: 'standard',
+            build_fee_charged: 'false',
             monthly_price_id: 'price_founder_monthly',
           },
         },
@@ -1639,37 +1637,15 @@ describe('POST /api/stripe/webhook', () => {
     )
 
     expect(response.status).toBe(200)
-    expect(createScheduleMock).toHaveBeenCalledWith({
-      from_subscription: 'sub_founder_schedule',
-    })
-    expect(updateScheduleMock).toHaveBeenCalledWith(
-      'sched_founder',
-      expect.objectContaining({
-        end_behavior: 'release',
-        metadata: expect.objectContaining({
-          rep_id: 'rep-founder',
-          pricing_tier: 'founder',
-          founder_sequence: '3',
-        }),
-        phases: [
-          expect.objectContaining({
-            start_date: 1_779_120_000,
-            duration: {
-              interval: 'month',
-              interval_count: 12,
-            },
-            items: [{ price: 'price_founder_monthly', quantity: 1 }],
-          }),
-          expect.objectContaining({
-            items: [{ price: 'price_standard_monthly', quantity: 1 }],
-          }),
-        ],
-      }),
-    )
+    expect(createScheduleMock).not.toHaveBeenCalled()
+    expect(updateScheduleMock).not.toHaveBeenCalled()
     expect(subscriptionsUpsertMock).toHaveBeenCalledWith(
       expect.objectContaining({
         stripe_subscription_id: 'sub_founder_schedule',
-        stripe_subscription_schedule_id: 'sched_founder',
+        stripe_subscription_schedule_id: null,
+        founder_rate_months: null,
+        build_fee_charged: false,
+        build_fee_price_id: null,
       }),
       { onConflict: 'rep_id' },
     )

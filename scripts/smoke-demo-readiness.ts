@@ -65,14 +65,10 @@ export type LaunchSmokeTarget = 'local' | 'preview'
 
 export const DEFAULT_DEMO_SMOKE_CATEGORY: DemoSmokeCategory = 'local_static'
 export const STRIPE_LIVE_SMOKE_CONFIRM_ENV = 'STRIPE_LIVE_SMOKE_CONFIRMED'
-export const STRIPE_LIVE_APPROVED_BUILD_FEE_PRICE_ID_ENV =
-  'STRIPE_LIVE_APPROVED_BUILD_FEE_PRICE_ID'
 export const STRIPE_LIVE_APPROVED_FOUNDER_MONTHLY_PRICE_ID_ENV =
   'STRIPE_LIVE_APPROVED_FOUNDER_MONTHLY_PRICE_ID'
-export const STRIPE_LIVE_APPROVED_STANDARD_MONTHLY_PRICE_ID_ENV =
-  'STRIPE_LIVE_APPROVED_STANDARD_MONTHLY_PRICE_ID'
 export const STRIPE_LIVE_APPROVED_PRICE_ID_ENV =
-  STRIPE_LIVE_APPROVED_STANDARD_MONTHLY_PRICE_ID_ENV
+  STRIPE_LIVE_APPROVED_FOUNDER_MONTHLY_PRICE_ID_ENV
 export const STRIPE_LIVE_APPROVED_SMOKE_PATH_ENV =
   'STRIPE_LIVE_APPROVED_SMOKE_PATH'
 export const STRIPE_LIVE_APPROVED_AT_ENV = 'STRIPE_LIVE_APPROVED_AT'
@@ -265,14 +261,10 @@ const BASE_EXCLUDED_LIVE_ACTIONS = [
 
 const DEMO_EMAIL_ENV = 'DEMO_REP_EMAIL'
 const STRIPE_SPARKLE_SUITE_PRICE_ENVS = [
-  'STRIPE_PRICE_BUILD_FEE',
   'STRIPE_PRICE_FOUNDER_MONTHLY',
-  'STRIPE_PRICE_STANDARD_MONTHLY',
 ] as const
 const STRIPE_LIVE_APPROVED_PRICE_ENVS = [
-  STRIPE_LIVE_APPROVED_BUILD_FEE_PRICE_ID_ENV,
   STRIPE_LIVE_APPROVED_FOUNDER_MONTHLY_PRICE_ID_ENV,
-  STRIPE_LIVE_APPROVED_STANDARD_MONTHLY_PRICE_ID_ENV,
 ] as const
 const STRIPE_REQUIRED_WEBHOOK_EVENTS = [
   'checkout.session.completed',
@@ -955,23 +947,9 @@ function missingEnvNames(
 function stripeLiveApprovedPricesMatch(
   env: Record<string, string | undefined>,
 ): boolean {
-  const pairs = [
-    ['STRIPE_PRICE_BUILD_FEE', STRIPE_LIVE_APPROVED_BUILD_FEE_PRICE_ID_ENV],
-    [
-      'STRIPE_PRICE_FOUNDER_MONTHLY',
-      STRIPE_LIVE_APPROVED_FOUNDER_MONTHLY_PRICE_ID_ENV,
-    ],
-    [
-      'STRIPE_PRICE_STANDARD_MONTHLY',
-      STRIPE_LIVE_APPROVED_STANDARD_MONTHLY_PRICE_ID_ENV,
-    ],
-  ] as const
-
-  return pairs.every(([actualName, approvedName]) => {
-    const actual = env[actualName]?.trim()
-    const approved = env[approvedName]?.trim()
-    return !actual || !approved || actual === approved
-  })
+  const actual = env.STRIPE_PRICE_FOUNDER_MONTHLY?.trim()
+  const approved = env[STRIPE_LIVE_APPROVED_FOUNDER_MONTHLY_PRICE_ID_ENV]?.trim()
+  return !actual || !approved || actual === approved
 }
 
 function getStripeSecretKeyMode(secretKey: string | undefined): 'missing' | 'test' | 'live' | 'unknown' {

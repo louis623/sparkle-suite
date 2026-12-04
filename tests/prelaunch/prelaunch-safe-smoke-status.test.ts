@@ -21,7 +21,7 @@ describe('prelaunch safe smoke status', () => {
         label: 'Stripe test mode',
         status: 'blocked',
         detail:
-          'Missing STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_BUILD_FEE, STRIPE_PRICE_FOUNDER_MONTHLY, STRIPE_PRICE_STANDARD_MONTHLY.',
+          'Missing STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_FOUNDER_MONTHLY.',
       },
       {
         key: 'signwell_sandbox',

@@ -227,7 +227,7 @@ describe('payment link attention', () => {
       ['trial_present', 'includes a trial'],
       ['missing_monthly_price', 'missing the monthly price'],
       ['setup_fee_present', 'still charged it'],
-      ['missing_setup_fee', 'missing the setup fee'],
+      ['missing_setup_fee', 'missing its recorded setup fee'],
       ['fulfillment_error', 'could not be created'],
     ] as const
     for (const [code, snippet] of sentences) {
@@ -268,12 +268,9 @@ describe('payment link attention', () => {
 describe('payment link checkout', () => {
   const now = new Date('2026-10-18T12:00:00.000Z')
 
-  it('charges the setup fee and monthly price without collecting an email up front', () => {
+  it('charges only the monthly price without collecting an email up front', () => {
     const params = buildPaymentLinkCheckoutParams({
       paymentLinkId: 'link-1',
-      tier: 'founder',
-      founderSequence: 4,
-      waiveSetupFee: false,
       priceIds: PRICE_IDS,
       origin: 'https://smoke.example',
       now,
@@ -283,34 +280,19 @@ describe('payment link checkout', () => {
     expect(params.payment_method_types).toEqual(['card'])
     expect(params).not.toHaveProperty('customer_email')
     expect(params.line_items).toEqual([
-      { price: 'price_build', quantity: 1 },
       { price: 'price_founder', quantity: 1 },
     ])
     expect(params.expires_at).toBe(
       Math.floor(now.getTime() / 1000) + PAYMENT_LINK_MAX_EXPIRY_SECONDS,
     )
-    expect(params.metadata.build_fee_waived).toBe('false')
-    expect(params.metadata.build_fee_charged).toBe('true')
-    expect(params.subscription_data.metadata.pricing_tier).toBe('founder')
-    expect(JSON.stringify(params)).not.toContain('trial_period')
-    expect(params.name_collection.individual.enabled).toBe(true)
-  })
-
-  it('omits the setup fee when the operator waives it', () => {
-    const params = buildPaymentLinkCheckoutParams({
-      paymentLinkId: 'link-1',
-      tier: 'standard',
-      founderSequence: null,
-      waiveSetupFee: true,
-      priceIds: PRICE_IDS,
-      origin: 'https://smoke.example',
-      now,
-    })
-
-    expect(params.line_items).toEqual([{ price: 'price_standard', quantity: 1 }])
     expect(params.metadata.build_fee_waived).toBe('true')
     expect(params.metadata.build_fee_charged).toBe('false')
-    expect(params.metadata.monthly_price_id).toBe('price_standard')
+    expect(params.subscription_data.metadata).toMatchObject({ pricing_tier: 'standard', monthly_only: 'true' })
+    expect(params).not.toHaveProperty('discounts')
+    expect(params).not.toHaveProperty('allow_promotion_codes')
+    expect(params.subscription_data.metadata).not.toHaveProperty('founder_rate_months')
+    expect(JSON.stringify(params)).not.toContain('trial_period')
+    expect(params.name_collection.individual.enabled).toBe(true)
   })
 
   it('reads the email and name Stripe collected', () => {
@@ -368,10 +350,6 @@ describe('operator payment links', () => {
       data: openLink(),
       error: null,
     })
-    admin.rpc.mockResolvedValueOnce({
-      data: [{ pricing_tier: 'standard', founder_sequence: null }],
-      error: null,
-    })
     stripe.checkout.sessions.create.mockResolvedValueOnce({
       id: 'cs_123',
       url: 'https://checkout.stripe.test/cs_123',
@@ -379,8 +357,6 @@ describe('operator payment links', () => {
 
     const link = await createOperatorPaymentLink({
       operatorRepId: 'operator-1',
-      pricingTier: 'standard',
-      waiveSetupFee: false,
       origin: 'https://smoke.example',
       now: new Date('2026-10-18T12:00:00.000Z'),
       admin: admin as never,
@@ -395,17 +371,17 @@ describe('operator payment links', () => {
       payload: {
         operator_rep_id: 'operator-1',
         status: 'open',
-        build_fee_waived: false,
+        build_fee_waived: true,
+        pricing_tier: 'standard',
+        monthly_price_id: 'price_founder',
         welcome_email_status: 'not_queued',
       },
     })
-    expect(admin.rpc).toHaveBeenCalledWith('assign_sparkle_suite_payment_link_pricing', {
-      p_payment_link_id: 'link-1',
-      p_pricing_tier: 'standard',
-    })
+    expect(admin.rpc).not.toHaveBeenCalled()
     const created = stripe.checkout.sessions.create.mock.calls[0][0]
     expect(created.customer_email).toBeUndefined()
     expect(created.mode).toBe('subscription')
+    expect(created.line_items).toEqual([{ price: 'price_founder', quantity: 1 }])
     expect(JSON.stringify(created)).not.toContain('trial_period')
     const savedDraft = admin.calls.find((call) => call.action === 'update')?.payload as {
       payment_email_draft?: string
@@ -413,7 +389,8 @@ describe('operator payment links', () => {
     }
     expect(savedDraft.stripe_checkout_session_id).toBe('cs_123')
     expect(savedDraft.payment_email_draft).toContain('https://checkout.stripe.test/cs_123')
-    expect(savedDraft.payment_email_draft).not.toMatch(/trial|Louis/i)
+    expect(savedDraft.payment_email_draft).toContain('This payment is the first month at $49.99 and starts the monthly plan. There is no setup fee, and the price stays $49.99 a month.')
+    expect(savedDraft.payment_email_draft).not.toMatch(/trial|Louis|founder pricing|standard pricing/i)
     expect(link.checkoutUrl).toBe('https://checkout.stripe.test/cs_123')
   })
 
@@ -487,7 +464,7 @@ describe('paid payment link fulfillment', () => {
     }
   }
 
-  it('creates one account from the email Stripe collected', async () => {
+  it('honors an old link with the recorded setup fee and creates one account using the Stripe email', async () => {
     const admin = createAdminDouble()
     const stripe = stripeDouble()
     admin.queue('sparkle_suite_payment_links', 'select', { data: openLink(), error: null })
@@ -563,16 +540,16 @@ describe('paid payment link fulfillment', () => {
     expect(JSON.stringify(admin.calls)).not.toContain('workspace_trials')
   })
 
-  it('creates the account for a waived setup fee only when that price is absent', async () => {
+  it('creates the account for a new monthly-only payment with no schedule', async () => {
     const admin = createAdminDouble()
-    const stripe = stripeDouble()
+    const stripe = stripeWithSchedules()
     admin.queue('sparkle_suite_payment_links', 'select', {
       data: openLink({
         build_fee_waived: true,
         build_fee_price_id: null,
         pricing_tier: 'standard',
         founder_sequence: null,
-        monthly_price_id: 'price_standard',
+        monthly_price_id: 'price_founder',
       }),
       error: null,
     })
@@ -586,7 +563,7 @@ describe('paid payment link fulfillment', () => {
     admin.queue('self_serve_setup_sessions', 'upsert', { error: null })
     admin.queue('reps', 'update', { error: null })
     admin.queue('sparkle_suite_payment_links', 'update', { error: null })
-    stripe.checkout.sessions.retrieve.mockResolvedValueOnce(paidSession(['price_standard']))
+    stripe.checkout.sessions.retrieve.mockResolvedValueOnce({ ...paidSession(['price_founder']), metadata: { monthly_only: 'true' } })
     stripe.subscriptions.retrieve.mockResolvedValueOnce(activeSubscription())
     admin.auth.admin.listUsers.mockResolvedValueOnce({ data: { users: [] }, error: null })
     admin.auth.admin.createUser.mockResolvedValueOnce({
@@ -599,8 +576,8 @@ describe('paid payment link fulfillment', () => {
         metadata: {
           sparkle_suite_payment_first: 'true',
           payment_link_id: 'link-1',
-          monthly_price_id: 'price_standard',
-          build_fee_price_id: '',
+          monthly_price_id: 'price_founder',
+          monthly_only: 'true',
         },
       },
       livemode: false,
@@ -610,9 +587,11 @@ describe('paid payment link fulfillment', () => {
     })
 
     expect(result.created).toBe(true)
+    expect(stripe.subscriptionSchedules.create).not.toHaveBeenCalled()
+    expect(stripe.subscriptionSchedules.update).not.toHaveBeenCalled()
     expect(
       admin.calls.find((call) => call.table === 'subscriptions' && call.action === 'upsert')?.payload,
-    ).toEqual(expect.objectContaining({ build_fee_charged: false, status: 'active' }))
+    ).toEqual(expect.objectContaining({ build_fee_charged: false, stripe_subscription_schedule_id: null, founder_rate_months: null, status: 'active' }))
   })
 
   it('does not create an account for a trialing subscription', async () => {
@@ -1771,89 +1750,28 @@ describe('paid payment link fulfillment', () => {
     )
   })
 
-  it('resolves test lookup keys when price env vars are absent', async () => {
+  it('rejects a link without an explicit monthly ID before Stripe or the database is called', async () => {
     const admin = createAdminDouble()
-    const stripe = stripeDouble()
-    stripe.prices = {
-      list: vi.fn(async () => ({
-        data: [
-          { id: 'price_build_lookup', lookup_key: 'sparkle_suite_launch_demo_build_fee_test' },
-          { id: 'price_founder_lookup', lookup_key: 'sparkle_suite_launch_demo_founder_monthly_test' },
-          { id: 'price_standard_lookup', lookup_key: 'sparkle_suite_launch_demo_standard_monthly_test' },
-        ],
-      })),
-    }
-    admin.queue('sparkle_suite_payment_links', 'insert', {
-      data: openLink({ stripe_checkout_session_id: null, pricing_tier: null }),
-      error: null,
-    })
-    admin.queue('sparkle_suite_payment_links', 'update', { data: openLink(), error: null })
-    admin.rpc.mockResolvedValueOnce({
-      data: [{ pricing_tier: 'standard', founder_sequence: null }],
-      error: null,
-    })
-    stripe.checkout.sessions.create.mockResolvedValueOnce({
-      id: 'cs_lookup',
-      url: 'https://checkout.stripe.test/cs_lookup',
-    })
-
-    await createOperatorPaymentLink({
+    const stripe = stripeWithSchedules()
+    await expect(createOperatorPaymentLink({
       operatorRepId: 'operator-1',
-      pricingTier: 'standard',
-      waiveSetupFee: false,
-      origin: 'https://smoke.example',
-      secretKey: 'sk_test_prices',
       priceIds: {},
       admin: admin as never,
       stripe: stripe as never,
-    })
-
-    expect(stripe.prices.list).toHaveBeenCalledWith({
-      lookup_keys: [
-        'sparkle_suite_launch_demo_build_fee_test',
-        'sparkle_suite_launch_demo_founder_monthly_test',
-        'sparkle_suite_launch_demo_standard_monthly_test',
-      ],
-      active: true,
-      limit: 10,
-    })
-    expect(stripe.checkout.sessions.create.mock.calls[0][0].line_items).toEqual([
-      { price: 'price_build_lookup', quantity: 1 },
-      { price: 'price_standard_lookup', quantity: 1 },
-    ])
+    })).rejects.toMatchObject({ statusCode: 503 })
+    expect(stripe.checkout.sessions.create).not.toHaveBeenCalled()
+    expect(admin.calls).toEqual([])
   })
 
-  function founderScheduleStripe() {
-    const stripe = stripeDouble() as ReturnType<typeof stripeDouble> & {
+  function stripeWithSchedules() {
+    return {
+      ...stripeDouble(),
       subscriptionSchedules: {
-        create: ReturnType<typeof vi.fn>
-        retrieve: ReturnType<typeof vi.fn>
-        update: ReturnType<typeof vi.fn>
-      }
-      prices: { list: ReturnType<typeof vi.fn> }
+        create: vi.fn(),
+        retrieve: vi.fn(),
+        update: vi.fn(),
+      },
     }
-    stripe.subscriptionSchedules = {
-      create: vi.fn(async (params: { from_subscription?: string; metadata?: unknown }) => {
-        if (params.from_subscription && params.metadata !== undefined) {
-          throw new Error('You cannot set `metadata` if `from_subscription` is set.')
-        }
-        return { id: 'sched_founder', current_phase: { start_date: 1_700_000_000 } }
-      }),
-      retrieve: vi.fn(async (id: string) => ({
-        id,
-        current_phase: { start_date: 1_700_000_000 },
-      })),
-      update: vi.fn(async () => ({ id: 'sched_founder' })),
-    }
-    stripe.prices = {
-      list: vi.fn(async () => ({
-        data: [
-          { id: 'price_standard_step', lookup_key: 'sparkle_suite_standard_monthly_live' },
-          { id: 'price_standard_step', lookup_key: 'sparkle_suite_launch_demo_standard_monthly_test' },
-        ],
-      })),
-    }
-    return stripe
   }
 
   function queueFounderAccount(admin: ReturnType<typeof createAdminDouble>, repId: string) {
@@ -1881,10 +1799,10 @@ describe('paid payment link fulfillment', () => {
       linePriceIds: ['price_build', 'price_founder'],
     },
   ])(
-    'fulfills a $title when Stripe rejects metadata together with from_subscription',
+    'fulfills a historical $title without creating a schedule',
     async ({ waived, linePriceIds }) => {
       const admin = createAdminDouble()
-      const stripe = founderScheduleStripe()
+      const stripe = stripeWithSchedules()
       admin.queue('sparkle_suite_payment_links', 'select', {
         data: openLink({
           build_fee_waived: waived,
@@ -1933,47 +1851,16 @@ describe('paid payment link fulfillment', () => {
       expect(admin.calls.find((call) => call.table === 'reps' && call.action === 'insert')?.payload).toEqual(
         expect.objectContaining({ status: 'inactive' }),
       )
-      expect(stripe.subscriptionSchedules.create).toHaveBeenCalledTimes(1)
-      expect(stripe.subscriptionSchedules.create).toHaveBeenCalledWith({
-        from_subscription: 'sub_123',
-      })
-      expect(stripe.subscriptionSchedules.create.mock.invocationCallOrder[0]).toBeLessThan(
-        admin.auth.admin.createUser.mock.invocationCallOrder[0],
-      )
-      expect(stripe.subscriptionSchedules.update.mock.invocationCallOrder[0]).toBeLessThan(
-        admin.auth.admin.createUser.mock.invocationCallOrder[0],
-      )
-      expect(stripe.subscriptionSchedules.update.mock.calls.at(-1)?.[1]).toEqual(
-        expect.objectContaining({
-          metadata: expect.objectContaining({
-            rep_id: waived ? 'rep-waived' : 'rep-unwaived',
-          }),
-        }),
-      )
-      expect(stripe.subscriptionSchedules.update).toHaveBeenCalledWith(
-        'sched_founder',
-        expect.objectContaining({
-          metadata: expect.objectContaining({
-            pricing_tier: 'founder',
-            founder_sequence: '4',
-          }),
-          phases: [
-            expect.objectContaining({
-              items: [{ price: 'price_founder', quantity: 1 }],
-            }),
-            expect.objectContaining({
-              items: [{ price: expect.any(String), quantity: 1 }],
-              metadata: expect.objectContaining({ pricing_tier: 'standard' }),
-            }),
-          ],
-        }),
-      )
+      expect(stripe.subscriptionSchedules.create).not.toHaveBeenCalled()
+      expect(stripe.subscriptionSchedules.retrieve).not.toHaveBeenCalled()
+      expect(stripe.subscriptionSchedules.update).not.toHaveBeenCalled()
       expect(
         admin.calls.find((call) => call.table === 'subscriptions' && call.action === 'upsert')?.payload,
       ).toEqual(
         expect.objectContaining({
           build_fee_charged: !waived,
-          stripe_subscription_schedule_id: 'sched_founder',
+          stripe_subscription_schedule_id: null,
+          founder_rate_months: null,
           status: 'active',
         }),
       )
@@ -1982,7 +1869,7 @@ describe('paid payment link fulfillment', () => {
 
   it('retries an already-paid needs_attention link without a second account', async () => {
     const admin = createAdminDouble()
-    const stripe = founderScheduleStripe()
+    const stripe = stripeWithSchedules()
     const attentionLink = openLink({
       status: 'needs_attention',
       attention_reason: 'You cannot set `metadata` if `from_subscription` is set.',
@@ -2063,9 +1950,8 @@ describe('paid payment link fulfillment', () => {
     ).toEqual(expect.objectContaining({ returning_rep: false, rep_id: 'rep-partial' }))
     expect(admin.auth.admin.createUser).not.toHaveBeenCalled()
     expect(admin.calls.filter((call) => call.table === 'reps' && call.action === 'insert')).toHaveLength(0)
-    expect(stripe.subscriptionSchedules.create).toHaveBeenCalledWith({
-      from_subscription: 'sub_123',
-    })
+    expect(stripe.subscriptionSchedules.create).not.toHaveBeenCalled()
+    expect(stripe.subscriptionSchedules.update).not.toHaveBeenCalled()
 
     admin.queue('sparkle_suite_payment_links', 'select', {
       data: { ...attentionLink, status: 'paid', rep_id: 'rep-partial' },
@@ -2086,12 +1972,9 @@ describe('paid payment link fulfillment', () => {
     expect(admin.calls.filter((call) => call.table === 'reps' && call.action === 'insert')).toHaveLength(0)
   })
 
-  it('does not create a login when the founder schedule step fails', async () => {
+  it('does not create a login when a new monthly Checkout has unexpected items', async () => {
     const admin = createAdminDouble()
-    const stripe = founderScheduleStripe()
-    stripe.subscriptionSchedules.create.mockRejectedValueOnce(
-      new Error('You cannot set `metadata` if `from_subscription` is set.'),
-    )
+    const stripe = stripeWithSchedules()
     admin.queue('sparkle_suite_payment_links', 'select', {
       data: openLink({
         build_fee_waived: true,
@@ -2104,7 +1987,7 @@ describe('paid payment link fulfillment', () => {
     })
     admin.queue('reps', 'select', { data: null, error: null })
     admin.queue('sparkle_suite_payment_links', 'update', { error: null })
-    stripe.checkout.sessions.retrieve.mockResolvedValueOnce(paidSession(['price_founder']))
+    stripe.checkout.sessions.retrieve.mockResolvedValueOnce({ ...paidSession(['price_founder', 'price_unexpected']), metadata: { monthly_only: 'true' } })
     stripe.subscriptions.retrieve.mockResolvedValueOnce(activeSubscription('sub_123'))
 
     await expect(
@@ -2116,7 +1999,7 @@ describe('paid payment link fulfillment', () => {
         admin: admin as never,
         stripe: stripe as never,
       }),
-    ).rejects.toThrow('from_subscription')
+    ).resolves.toMatchObject({ created: false, reason: 'unexpected_checkout_items' })
 
     expect(admin.auth.admin.createUser).not.toHaveBeenCalled()
     expect(admin.calls.some((call) => call.table === 'reps' && call.action === 'insert')).toBe(false)
@@ -2126,12 +2009,9 @@ describe('paid payment link fulfillment', () => {
     )
   })
 
-  it('keeps a new rep inactive when fulfillment fails after the schedule', async () => {
+  it('keeps a new rep inactive when the paid subscription cannot be recorded', async () => {
     const admin = createAdminDouble()
-    const stripe = founderScheduleStripe()
-    stripe.subscriptionSchedules.update
-      .mockResolvedValueOnce({ id: 'sched_founder' })
-      .mockRejectedValueOnce(new Error('schedule metadata failed'))
+    const stripe = stripeWithSchedules()
     admin.queue('sparkle_suite_payment_links', 'select', {
       data: openLink({
         build_fee_waived: false,
@@ -2148,6 +2028,7 @@ describe('paid payment link fulfillment', () => {
     admin.queue('onboarding_status', 'upsert', { error: null })
     admin.queue('self_serve_setup_sessions', 'upsert', { error: null })
     admin.queue('sparkle_suite_payment_links', 'update', { error: null })
+    admin.queue('subscriptions', 'upsert', { error: new Error('subscription write failed') })
     admin.queue('sparkle_suite_payment_links', 'update', { error: null })
     stripe.checkout.sessions.retrieve.mockResolvedValueOnce(
       paidSession(['price_build', 'price_founder']),
@@ -2168,16 +2049,14 @@ describe('paid payment link fulfillment', () => {
         admin: admin as never,
         stripe: stripe as never,
       }),
-    ).rejects.toThrow('schedule metadata failed')
+    ).rejects.toThrow('subscription write failed')
 
-    expect(stripe.subscriptionSchedules.create.mock.invocationCallOrder[0]).toBeLessThan(
-      admin.auth.admin.createUser.mock.invocationCallOrder[0],
-    )
+    expect(stripe.subscriptionSchedules.create).not.toHaveBeenCalled()
     expect(admin.calls.find((call) => call.table === 'reps' && call.action === 'insert')?.payload).toEqual(
       expect.objectContaining({ status: 'inactive' }),
     )
     expect(admin.calls.some((call) => call.table === 'reps' && call.action === 'update')).toBe(false)
-    expect(admin.calls.some((call) => call.table === 'subscriptions')).toBe(false)
+    expect(admin.calls.some((call) => call.table === 'subscriptions')).toBe(true)
     const setupCalls = admin.calls.filter((call) => call.table === 'self_serve_setup_sessions')
     expect(setupCalls).toHaveLength(1)
     expect(setupCalls[0]?.payload).toEqual(expect.objectContaining({ status: 'payment_pending' }))

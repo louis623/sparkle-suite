@@ -4139,12 +4139,12 @@ describe('DashboardPlaceholder', () => {
       }),
     )
 
-    expect(html).toContain('Setup fee + monthly plan')
+    expect(html).toContain('$49.99 monthly plan - no setup fee. Cancel anytime.')
     expect(html).toContain('Before checkout')
     expect(html).toContain('Review your Sparkle Suite plan')
-    expect(html).toContain('$49.99 setup fee + $74.99 first month = $124.98')
-    expect(html).toContain('This payment is the setup fee and the first month. The monthly plan starts when it goes through.')
-    expect(html).toContain('$74.99/month after the first checkout until cancelled.')
+    expect(html).toContain('First month: $49.99 before taxes or Stripe-calculated extras.')
+    expect(html).toContain('This payment is the first month. The monthly plan starts when it goes through.')
+    expect(html).toContain('$49.99/month after the first checkout until cancelled.')
     expect(html).toContain('Cancel anytime from billing.')
     expect(html).toContain('After checkout unlocks')
     expect(html).toContain('Customer-facing site')
@@ -4190,7 +4190,7 @@ describe('DashboardPlaceholder', () => {
     expect(html.match(/disabled=""/g)?.length).toBeGreaterThanOrEqual(2)
   })
 
-  it('renders the assigned founder rate for twelve months before the standard step-up', () => {
+  it('shows the same permanent price for a founding rep', () => {
     const html = renderToStaticMarkup(
       createElement(AccountBillingCard, {
         state: {
@@ -4203,25 +4203,25 @@ describe('DashboardPlaceholder', () => {
             pricing: {
               tier: 'founder',
               founderSequence: 1,
-              setupFeeCents: 4999,
+              setupFeeCents: 0,
               monthlyAmountCents: 4999,
-              founderRateMonths: 12,
-              standardMonthlyAmountCents: 7499,
+              founderRateMonths: null,
+              standardMonthlyAmountCents: 4999,
             },
           },
         },
       }),
     )
 
-    expect(html).toContain('Founding rep #1')
-    expect(html).toContain('$49.99 setup fee + $49.99 first month = $99.98')
-    expect(html).toContain('Months 2–12: $49.99/month')
-    expect(html).toContain('Month 13 onward: $74.99/month')
+    expect(html).not.toContain('Founding rep #1')
+    expect(html).toContain('First month: $49.99 before taxes or Stripe-calculated extras.')
+    expect(html).toContain('$49.99/month after the first checkout until cancelled.')
+    expect(html).not.toMatch(/Month 13|\$74\.99|\$99\.98/)
     expect(html).toContain('At checkout')
     expect(html).not.toContain('Due today')
   })
 
-  it('shows founder checkout for an unlocked internal no-Stripe entitlement', () => {
+  it('shows monthly checkout for an unlocked internal no-Stripe entitlement', () => {
     const html = renderToStaticMarkup(
       createElement(AccountBillingCard, {
         state: {
@@ -4243,10 +4243,10 @@ describe('DashboardPlaceholder', () => {
             pricing: {
               tier: 'founder',
               founderSequence: 2,
-              setupFeeCents: 4999,
+              setupFeeCents: 0,
               monthlyAmountCents: 4999,
-              founderRateMonths: 12,
-              standardMonthlyAmountCents: 7499,
+              founderRateMonths: null,
+              standardMonthlyAmountCents: 4999,
             },
           },
         },
@@ -4255,8 +4255,8 @@ describe('DashboardPlaceholder', () => {
     )
 
     expect(html).toContain('Billing not started')
-    expect(html).toContain('Founding rep #2')
-    expect(html).toContain('$49.99 setup fee + $49.99 first month = $99.98')
+    expect(html).toContain('Start Stripe checkout to pay your first month.')
+    expect(html).toContain('First month: $49.99 before taxes or Stripe-calculated extras.')
     expect(html).toContain('Your workspace is already unlocked.')
     expect(html).toContain('You do not need a Stripe merchant login.')
     expect(html).toContain('Stripe Billing and Payments')

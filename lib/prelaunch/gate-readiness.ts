@@ -65,10 +65,6 @@ export function getPrelaunchGateReadiness(
   env: EnvLike = process.env,
 ): PrelaunchGateReadinessItem[] {
   const signWellConfig = getPrelaunchSignWellConfig(env)
-  const startWorkPriceId = getPrelaunchPaymentGatePriceId(
-    'start_work_fee',
-    env,
-  )
   const launchPriceId = getPrelaunchPaymentGatePriceId('launch_fee', env)
 
   return [
@@ -90,22 +86,13 @@ export function getPrelaunchGateReadiness(
           detail:
             'Agreement sending is disabled until SignWell config is complete.',
         },
-    startWorkPriceId
-      ? {
-          key: 'start_work_fee',
-          label: 'Start work fee',
-          status: 'disabled',
-          displayStatus: 'Checkout not enabled',
-          detail: 'Checkout is waiting for final Stripe price review.',
-        }
-      : {
-          key: 'start_work_fee',
-          label: 'Start work fee',
-          status: 'blocked',
-          displayStatus: 'Stripe price missing',
-          detail:
-            'Checkout is disabled until the start-work price is configured.',
-        },
+    {
+      key: 'start_work_fee',
+      label: 'First month',
+      status: 'disabled',
+      displayStatus: 'Use a monthly payment link',
+      detail: 'Your build starts once your first month is paid.',
+    },
     launchPriceId
       ? {
           key: 'launch_fee',

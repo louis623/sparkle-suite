@@ -13714,35 +13714,20 @@ function getSparkleSuiteCheckoutReview(
   const testBuyerPreview =
     checkoutMode === 'test_buyer' ||
     (checkoutMode === undefined && isSparkleSuiteTestBuyerPreview())
-  const pricing = pricingSummary ?? {
-    tier: 'standard' as const,
-    founderSequence: null,
-    setupFeeCents: 4999,
-    monthlyAmountCents: 7499,
-    founderRateMonths: 12,
-    standardMonthlyAmountCents: 7499,
-  }
-  const setupFee = formatCalculatorMoney(pricing.setupFeeCents / 100)
-  const monthlyAmount = formatCalculatorMoney(pricing.monthlyAmountCents / 100)
-  const standardMonthlyAmount = formatCalculatorMoney(
-    pricing.standardMonthlyAmountCents / 100,
-  )
-  const firstCheckoutTotal = formatCalculatorMoney(
-    (pricing.setupFeeCents + pricing.monthlyAmountCents) / 100,
-  )
+  const monthlyAmount = pricingSummary
+    ? formatCalculatorMoney(pricingSummary.monthlyAmountCents / 100)
+    : publicPricing.plan.price.replace('/month', '')
 
   return {
     dueToday: testBuyerPreview
       ? '50 cents in Stripe test mode. No real money moves.'
-      : `${setupFee} setup fee + ${monthlyAmount} first month = ${firstCheckoutTotal} before taxes or Stripe-calculated extras.`,
+      : `First month: ${monthlyAmount} before taxes or Stripe-calculated extras.`,
     dueTodayNote: testBuyerPreview
       ? 'Use this local-only path to feel the buyer flow before real checkout is turned on.'
-      : 'This payment is the setup fee and the first month. The monthly plan starts when it goes through. Stripe itemizes both before you pay.',
+      : 'This payment is the first month. The monthly plan starts when it goes through. Stripe itemizes it before you pay.',
     renewal: testBuyerPreview
       ? '50 cents per month in Stripe test mode until cancelled.'
-      : pricing.tier === 'founder'
-        ? `Months 2–${pricing.founderRateMonths}: ${monthlyAmount}/month. Month ${pricing.founderRateMonths + 1} onward: ${standardMonthlyAmount}/month until cancelled.`
-        : `${monthlyAmount}/month after the first checkout until cancelled.`,
+      : `${monthlyAmount}/month after the first checkout until cancelled.`,
     cancellation: 'Cancel anytime from billing. Access continues through the paid billing period.',
     included: [
       'Customer-facing site',
@@ -13820,9 +13805,7 @@ export function AccountBillingCard({
             {grandfatheredCheckout
               ? '$39/month grandfathered plan - no setup fee'
               : summary.canStartSubscription
-                ? summary.pricing?.tier === 'founder'
-                  ? `Founding rep #${summary.pricing.founderSequence ?? '—'} · setup fee + founder monthly plan`
-                  : 'Setup fee + monthly plan - cancel anytime'
+                ? '$49.99 monthly plan - no setup fee. Cancel anytime.'
                 : 'Billing, payment methods, invoices, and cancellations are managed in Stripe.'}
           </div>
         </div>
@@ -13835,9 +13818,8 @@ export function AccountBillingCard({
         </div>
       ) : convertingInternalEntitlement ? (
         <div className={styles.helperMessage} role="status">
-          Your workspace is already unlocked. Start Stripe checkout to pay the
-          founder setup fee and first month. You do not need a Stripe merchant
-          login.
+          Your workspace is already unlocked. Start Stripe checkout to pay your first month.
+          You do not need a Stripe merchant login.
         </div>
       ) : null}
 

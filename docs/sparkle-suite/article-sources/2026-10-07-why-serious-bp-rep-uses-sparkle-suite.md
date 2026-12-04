@@ -1,6 +1,6 @@
 # Why a serious Bomb Party rep needs more than a Linktree
 Date: 2026-10-07
-Status: Louis liked; ready for FAQ/landing blog. Soft CTA only. Not auto-published. Soft CTA only. No founder pricing numbers. No income promises.
+Status: Louis liked; ready for FAQ/landing blog. Soft CTA only. Not auto-published. Soft CTA only. No pricing numbers in this article. No income promises.
 Voice: Louis
 Placement idea: FAQ / landing blog / inside Suite (Suite or Codex later)
 Research: /home/box/copy-desk/research/2026-10-07-why-serious-bp-rep-uses-sparkle-suite.md
@@ -85,7 +85,7 @@ It’s a website and show toolkit so your brand has a proper home, and your live
 
 Join the build queue at [yoursparklesuite.com](https://www.yoursparklesuite.com/).
 
-No payment when you join. I’ll email you to book a quick 30-minute call. Your build starts once your first month and setup fee are paid.
+No payment when you join. I’ll email you to book a quick 30-minute call. Your build starts once your first month is paid.
 
 Want to see real rep sites first? Peek the [Portfolio](https://www.yoursparklesuite.com/portfolio).
 
