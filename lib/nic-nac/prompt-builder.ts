@@ -209,7 +209,7 @@ export function buildNicNacSystemPrompt({
     surfacePrompt,
     buildRepGreetingPrompt(repDisplayName),
     SHARED_KNOWLEDGE_PROMPT,
-    `Sparkle Suite offer. ${SPARKLE_SUITE_PRICING_KNOWLEDGE}`,
+    !productContext || productContext.product === 'sparkle_suite' ? `Sparkle Suite offer. ${SPARKLE_SUITE_PRICING_KNOWLEDGE}` : '',
     memoryContextPrompt,
     `Active tools for this turn:
 ${toolList}
