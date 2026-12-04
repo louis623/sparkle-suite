@@ -1,9 +1,10 @@
 .bubble {
+  --nic-nac-launcher-size: 48px;
   position: fixed;
   bottom: calc(max(86px, env(safe-area-inset-bottom) + 82px) + var(--site-save-bar-block, 0px));
   right: max(14px, calc(env(safe-area-inset-right) + 14px));
-  width: 48px;
-  height: 48px;
+  width: var(--nic-nac-launcher-size);
+  height: var(--nic-nac-launcher-size);
   border-radius: 999px;
   border: 0;
   background: var(--nic-nac-accent);
@@ -28,6 +29,12 @@
   :global(html[data-site-save-bar='open']) .bubble,
   :global(html[data-site-field-focus='true']) .bubble {
     display: none;
+  }
+}
+
+@media (max-width: 840px) {
+  :global(html:has([data-card-qr-order-bar])) .bubble {
+    bottom: max(0px, calc((var(--card-qr-tab-clearance) + env(safe-area-inset-bottom, 0px) - var(--nic-nac-launcher-size)) / 2));
   }
 }
 
