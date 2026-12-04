@@ -19,6 +19,12 @@ describe('workspace Nic-Nac shared knowledge', () => {
     expect(prompt).toContain('not affiliated')
   })
 
+  it('answers subscription questions with the published offer', () => {
+    const prompt = buildNicNacSystemPrompt({ intents: [], activeToolNames: [] })
+    expect(prompt).toContain('Sparkle Suite is $49.99/month with no setup fee.')
+    expect(prompt).toContain('We email a payment link. The account is created after the payment goes through.')
+  })
+
   it('keeps workspace tool permissions separate from shared knowledge', () => {
     const prompt = buildNicNacSystemPrompt({
       intents: [],

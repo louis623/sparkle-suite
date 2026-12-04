@@ -1,3 +1,4 @@
+import { SPARKLE_SUITE_PRICING_KNOWLEDGE } from '@/lib/sparkle-suite/subscription-offer'
 import { buildNicNacCoreKnowledgeText } from '@/lib/nic-nac/knowledge'
 import type { NicNacProductContext } from '@/lib/nic-nac/core/product-context'
 import type { NicNacBlockedToolIntent } from '@/lib/nic-nac/core/tool-policy'
@@ -208,6 +209,7 @@ export function buildNicNacSystemPrompt({
     surfacePrompt,
     buildRepGreetingPrompt(repDisplayName),
     SHARED_KNOWLEDGE_PROMPT,
+    !productContext || productContext.product === 'sparkle_suite' ? `Sparkle Suite offer. ${SPARKLE_SUITE_PRICING_KNOWLEDGE}` : '',
     memoryContextPrompt,
     `Active tools for this turn:
 ${toolList}

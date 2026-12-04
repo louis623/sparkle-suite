@@ -28,6 +28,7 @@
   ],
   "policy": "deny-unlisted",
   "activeBranches": [
+    "codex/pricing-4999-no-setup",
     "codex/suite-dance-floor-phase2-editable-floor",
     "codex/suite-dance-floor-phase1-page-frame",
     "codex/suite-swap-request-redesign-rebased",
@@ -100,6 +101,7 @@
     "codex/live-lineup-208-reporting"
   ],
   "previewBranches": {
+    "codex/pricing-4999-no-setup": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
     "codex/suite-dance-floor-phase2-editable-floor": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
     "codex/suite-dance-floor-phase1-page-frame": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
     "codex/suite-swap-request-redesign-rebased": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
@@ -360,6 +362,7 @@
   "temporaryDeploymentUrls": "provenance-only",
   "lastReviewed": "2026-10-18",
   "branchBases": {
+    "codex/pricing-4999-no-setup": "codex/nic-nac-trade-hardening",
     "codex/suite-dance-floor-phase2-editable-floor": "codex/suite-dance-floor-phase1-page-frame",
     "codex/suite-dance-floor-phase1-page-frame": "codex/suite-swap-request-redesign-rebased",
     "codex/suite-swap-request-redesign-rebased": "codex/nic-nac-trade-hardening",
