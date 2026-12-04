@@ -1578,6 +1578,19 @@
 
 .orderBar button { white-space: nowrap; }
 
+@media (max-width: 840px) {
+  :global(html):has(.orderBar) {
+    /* The measured border box includes the safe area. The fallback uses the tab row and wrapper padding. */
+    --card-qr-tab-clearance: var(--workspace-tab-bar-height, calc(80px + env(safe-area-inset-bottom, 0px)));
+    scroll-padding-block-end: calc(var(--card-qr-tab-clearance) + var(--card-qr-order-bar-height, 5rem));
+  }
+
+  .orderBar {
+    bottom: var(--card-qr-tab-clearance);
+    padding-block-end: 10px;
+  }
+}
+
 .orderDrawer {
   --order-transition: 210ms;
   position: fixed;

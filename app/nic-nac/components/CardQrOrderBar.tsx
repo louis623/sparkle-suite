@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 import { frontMessageText } from '@/lib/workspace/card-qr/front-message'
 import { cardQrShipAddressSummary, type CardQrShipAddress } from '@/lib/workspace/card-qr/ship-address'
 import type { PrintCartItem } from '@/lib/workspace/card-qr/print-cart-types'
@@ -18,12 +18,35 @@ export function CardQrOrderBar({ items, address, busy, error, onEdit, onRemove, 
   onAddress: () => void
   onCheckout: () => void
 }) {
+  const orderBar = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const outside = useRef(false)
   const title = useId()
   const total = money(items.reduce((sum, item) => sum + item.amountCents, 0))
   const count = items.length + (items.length === 1 ? ' item' : ' items')
+
+  useLayoutEffect(() => {
+    const bar = orderBar.current
+    const tabs = document.querySelector('[data-workspace-tab-bar]')
+    if (!bar || !tabs || typeof ResizeObserver === 'undefined') return
+
+    const root = document.documentElement
+    const measure = () => {
+      root.style.setProperty('--workspace-tab-bar-height', `${tabs.getBoundingClientRect().height}px`)
+      root.style.setProperty('--card-qr-order-bar-height', `${bar.getBoundingClientRect().height}px`)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(tabs, { box: 'border-box' })
+    observer.observe(bar, { box: 'border-box' })
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--workspace-tab-bar-height')
+      root.style.removeProperty('--card-qr-order-bar-height')
+    }
+  }, [])
+
   function dismissThen(action: () => void) {
     dialog.current?.close()
     action()
@@ -35,7 +58,7 @@ export function CardQrOrderBar({ items, address, busy, error, onEdit, onRemove, 
   }
   return (
     <>
-      <div className={styles.orderBar} aria-label="Your order">
+      <div ref={orderBar} className={styles.orderBar} data-card-qr-order-bar="" aria-label="Your order">
         <div aria-live="polite"><strong>Your order · {count}</strong><span>{total} all-in</span></div>
         <button type="button" className={styles.button + ' ' + styles.buttonPrimary} aria-haspopup="dialog"
           onClick={() => { dialog.current?.showModal(); closeButton.current?.focus() }}>Review order</button>
