@@ -1,3 +1,5 @@
+import { SPARKLE_SUITE_MONTHLY_AMOUNT, SPARKLE_SUITE_MONTHLY_PRICE } from './subscription-offer'
+
 /**
  * Official YouTube profile for icons and footer social.
  * Louis confirmed https://youtube.com/@sparklesuite (2026-09-28). That short
@@ -19,8 +21,6 @@ export const sparkleSuitePublicLandingSafety = {
   audienceClarifier:
     'Sparkle Suite is built for reps who want a more polished customer experience, smoother live shows, and less patchwork behind the scenes.',
 } as const
-
-const pricingAmount = '$49.99'
 
 export const sparkleSuitePublicLandingContent = {
   brand: 'Sparkle Suite',
@@ -79,8 +79,8 @@ export const sparkleSuitePublicLandingContent = {
     plan: {
       label: 'Sparkle Suite monthly',
       badge: 'No setup fee',
-      amount: pricingAmount,
-      price: `${pricingAmount}/month`,
+      amount: SPARKLE_SUITE_MONTHLY_AMOUNT,
+      price: SPARKLE_SUITE_MONTHLY_PRICE,
       term: 'per month. Monthly subscription, no setup fee.',
       taxNote: 'Applicable tax is additional.',
     },
