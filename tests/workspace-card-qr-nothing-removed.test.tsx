@@ -56,6 +56,7 @@ export const CARD_QR_NOTHING_REMOVED = Object.freeze({
   44: 'Plain Front PNG and Thank You front PNG',
   45: 'Postcard previews, Retry preview, and print spec hint',
   46: 'Both postcard pack quantities and prices',
+  48: 'Add to order',
   47: 'Postcard proof gating while loading and editing the address',
 } as const)
 
@@ -107,7 +108,8 @@ it('keeps every listed Cards & QR control available through the existing workspa
   let postcardError = true
   let flyerState: 'ready' | 'pending' | 'error' = 'ready'
   let cardState: typeof flyerState = 'ready'
-  let fullDigest = 'proof'
+  const fullDigest = 'proof'
+  let cart: Array<Record<string, unknown>> = []
   const fullRequests: string[] = []
   const cardRequests: string[] = []
   const proofOptions: Array<{ thankYouFront: boolean; showProfilePhoto: boolean }> = []
@@ -151,6 +153,16 @@ it('keeps every listed Cards & QR control available through the existing workspa
         ...(body.output === 'back' ? { 'X-Postcard-Warnings': encodeURIComponent(JSON.stringify([warning])) } : {}),
       })
     }
+    if (path === ENDPOINT + '/cart') {
+      if (!init?.method) return Response.json({ items: cart })
+      const item = {
+        id: 'print-line', product: 'business_cards', quantity: 500, amountCents: 10000, theme: 'site',
+        themeLabel: 'Your site', design: DEFAULT_CARD_QR_DESIGN, postcardOptions: null, socials: [],
+        approvedAt: '2026-12-03T00:00:00Z', thumbnail: 'blob:saved-proof',
+      }
+      cart = [item]
+      return Response.json({ item })
+    }
     if (path === ENDPOINT + '/checkout') return Response.json({ error: 'Test checkout error' }, { status: 409 })
     throw new Error(`Unexpected workspace request: ${path}`)
   })
@@ -159,6 +171,17 @@ it('keeps every listed Cards & QR control available through the existing workspa
   vi.stubGlobal('React', React)
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('fetch', fetchMock)
+  let decodeBack: (() => void) | undefined
+  let deferBack = false
+  vi.stubGlobal('Image', class {
+    src = ''
+    fetchPriority = ''
+    decode() {
+      if (!deferBack) return Promise.resolve()
+      deferBack = false
+      return new Promise<void>(resolve => { decodeBack = resolve })
+    }
+  })
   let nextUrl = 0
   const revokeObjectUrl = vi.fn()
   vi.stubGlobal('URL', class extends URL {
@@ -321,10 +344,11 @@ it('keeps every listed Cards & QR control available through the existing workspa
     await click(findButton(print, 'Discount code line'))
     check(27, () => contains(print, 'The discount code is a blank line so you can write a code in by hand.'))
     check(28, () => {
-      const select = required(print.querySelector('select'), 'Social platform')
-      expect(select.closest('label')?.textContent).toContain('Social platform')
-      expect([...select.options].map(option => option.textContent)).toEqual(['TikTok', 'Instagram', 'Facebook', 'YouTube'])
-      contains(print, 'Your TikTok handle shows on the back with the TikTok icon.')
+      contains(print, 'Social accounts')
+      for (const label of ['TikTok', 'Instagram', 'Facebook VIP', 'Whatnot', 'YouTube']) {
+        expect(findButton(print, label).hasAttribute('aria-pressed')).toBe(true)
+      }
+      contains(print, 'Not set yet.')
     })
     contains(print, 'Making your card…')
     await flushProofs()
@@ -372,22 +396,27 @@ it('keeps every listed Cards & QR control available through the existing workspa
     check(35, () => expect(labeledInput(print, DETAILS).type).toBe('checkbox'))
     check(36, () => expect(labeledInput(print, CARD_SCAN).type).toBe('checkbox'))
     check(37, () => packs(print, ['500 cards $100', '1,000 cards $120']))
-    expect(findButton(print, 'Checkout $100').disabled).toBe(true)
-    contains(print, 'To order,')
+    const add = findButton(print, 'Add to order · $100')
+    expect(add.disabled).toBe(true)
+    contains(print, 'To add to your order,')
     await click(labeledInput(print, DETAILS))
     await click(labeledInput(print, CARD_SCAN))
-    contains(print, 'Ready to order.')
-    await click(findButton(print, 'Checkout $100'))
-    check(38, () => expect(print.querySelector('[role="alert"]')?.textContent).toBe('Test checkout error'))
+    contains(print, 'Ready to add.')
+    await click(add)
+    check(48, () => contains(host, 'Your order · 1 item'))
+    await click(findButton(host, 'Review order'))
+    const cartDialog = openDialog()
+    await click(findButton(cartDialog, 'Checkout $100'))
+    check(38, () => contains(cartDialog, 'Test checkout error'))
+    check(39, () => contains(cartDialog, 'After payment you get an order number by email. Prints ship in about 14 business days.'))
+    await click(findButton(cartDialog, 'Keep building'))
     check(4, () => {
-      expect(host.querySelector('header')?.parentElement?.textContent).toContain('Test checkout error')
       expect(print.previousElementSibling?.getAttribute('aria-labelledby')).toBe('card-qr-flyer')
-      const banners = [...required(host.firstElementChild, 'Cards & QR page').children].slice(1, 4)
+      const banners = [...required(host.firstElementChild, 'Cards & QR page').children].slice(1, 3)
       expect(banners.map(banner => banner.textContent)).toEqual([
-        'Order received for test proof.', 'Your choices are on the preview. They are not saved on the profile yet.', 'Test checkout error',
+        'Order received for test proof.', 'Proof saved to your order.',
       ])
     })
-    check(39, () => contains(print, 'After payment you get an order number by email. Cards ship in about 14 business days.'))
     check(40, () => expect([...print.querySelectorAll(':scope > div:last-of-type > p')].map(line => line.textContent?.trim())).toEqual([
       expect.stringMatching(/All-in price.*UPS Ground/),
       expect.stringContaining('14 business days'),
@@ -396,17 +425,18 @@ it('keeps every listed Cards & QR control available through the existing workspa
     ]))
 
     check(41, () => {
-      contains(print, 'Print product')
+      contains(print, 'What are you printing?')
       expect(labeledInput(print, 'Business cards').checked).toBe(true)
       expect(labeledInput(print, 'Postcards').type).toBe('radio')
     })
     await click(labeledInput(print, 'Postcards'))
-    const thankYou = labeledInput(print, 'Thank You on the front')
+    const thankYou = findButton(print, 'Thank You')
     const portrait = labeledInput(print, 'Your photo on the back')
-    check(42, () => expect(thankYou.type).toBe('checkbox'))
+    check(42, () => expect(thankYou.getAttribute('aria-pressed')).toBe('false'))
     await click(thankYou)
     await click(portrait)
-    expect(thankYou.checked && portrait.checked).toBe(true)
+    expect(thankYou.getAttribute('aria-pressed')).toBe('true')
+    expect(portrait.checked).toBe(true)
     expect(proofOptions.at(-1)).toMatchObject({ thankYouFront: true, showProfilePhoto: true })
     expect(labeledInput(print, DETAILS).disabled).toBe(true)
     expect(labeledInput(print, POSTCARD_SCAN).disabled).toBe(true)
@@ -438,22 +468,38 @@ it('keeps every listed Cards & QR control available through the existing workspa
     expect(fullRequests).toEqual([])
     await click(findButton(print, 'Full size: Postcard thank you front'))
     dialog = openDialog()
-    expect(fullRequests).toEqual(['thank-you'])
+    expect(fullRequests).toEqual(['thank-you', 'back'])
     const fullFront = previewImage(dialog, 'Postcard front full size')
     expect([fullFront.width, fullFront.height]).toEqual([1875, 1275])
-    fullDigest = 'changed proof'
     await click(findButton(dialog, 'Back'))
-    contains(dialog, 'The postcard proof changed.')
-    fullDigest = 'proof'
-    await click(findButton(dialog, 'Retry full size'))
     const fullBack = previewImage(dialog, 'Postcard back full size').src
     findButton(dialog, 'Download print PDF')
     await act(async () => { dialog.close() })
     await click(findButton(print, 'Full size: Postcard back'))
     dialog = openDialog()
+    expect(document.activeElement).toBe(findButton(dialog, 'Close preview'))
+    await click(findButton(dialog, 'Actual size'))
+    expect(document.activeElement).toBe(findButton(dialog, 'Actual size'))
+    expect(dialog.dispatchEvent(new Event('cancel', { cancelable: true }))).toBe(true)
     expect(previewImage(dialog, 'Postcard back full size').src).toBe(fullBack)
-    expect(fullRequests).toEqual(['thank-you', 'back', 'back'])
+    expect(fullRequests).toEqual(['thank-you', 'back'])
     await act(async () => { dialog.close() })
+    await click(findButton(print, 'Happy Holidays'))
+    await flushProofs()
+    const backThumbnail = findButton(print, 'Full size: Postcard back')
+    deferBack = true
+    await act(async () => { backThumbnail.focus() })
+    expect(fullRequests.at(-1)).toBe('back')
+    await click(findButton(print, 'Full size: Postcard happy holidays front'))
+    dialog = openDialog()
+    await click(findButton(dialog, 'Back'))
+    contains(dialog, 'Loading full-size preview')
+    expect(dialog.querySelector('.lightboxImage img')).toBeNull()
+    expect(dialog.querySelector('img[alt="Postcard front full size"]')).toBeNull()
+    await act(async () => { decodeBack?.() })
+    previewImage(dialog, 'Postcard back full size')
+    await act(async () => { dialog.close() })
+
 
     window.history.replaceState(null, '', '/')
     photo = false

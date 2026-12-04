@@ -1,3 +1,4 @@
+import { socialPlatformLabel } from './bizcard-copy'
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference
 /// <reference path="./opentype-js.d.ts" />
 import { readFileSync } from 'node:fs'
@@ -149,6 +150,7 @@ export interface BizcardFrontInput {
   key: BizcardKey
   showTitle: string
   firstName: string
+  message?: string
 }
 export interface BizcardBox { x: number; y: number; x2: number; y2: number }
 
@@ -156,7 +158,7 @@ function frontPlate(key: BizcardKey) {
   return readFileSync(path.join(PLATE_DIR, `${key}.jpg`))
 }
 
-function layoutSharedFront(c: BizcardTheme, show: string, first: string) {
+function layoutSharedFront(c: BizcardTheme, show: string, first: string, message = '') {
   const script = first ? `with ${first}` : ''
   let maxw: number
   let maxh: number
@@ -165,6 +167,7 @@ function layoutSharedFront(c: BizcardTheme, show: string, first: string) {
   else if (c.align === 'left') { maxw = Math.floor((SX1 - SX0) * (c.tw ?? 0.45)); maxh = SY1 - SY0 - 40; maxl = 3 }
   else if (c.align === 'top') { maxw = SX1 - SX0 - 40; maxh = Math.floor(H * 0.52); maxl = 2 }
   else { maxw = SX1 - SX0 - 140; maxh = c.cmaxh ?? 215; maxl = 2 }
+  const messageSpace = message ? 48 : 0
   type Fit = { ts: number; tf: Face; tl: string[]; sf: Face; lh: number; gap: number; th: number; block: number }
   let found: Fit | null = null
   let last: Fit | null = null
@@ -177,7 +180,7 @@ function layoutSharedFront(c: BizcardTheme, show: string, first: string) {
     const sh = script ? inkHeight(sf, script) : 0
     const gap = script ? Math.floor(ts * 0.16) : 0
     const th = lh * (tl.length - 1) + Math.floor(ts * 0.78)
-    const block = th + gap + sh
+    const block = messageSpace + th + gap + sh
     last = { ts, tf, tl, sf, lh, gap, th, block }
     if (block <= maxh && (!script || tw(sf, script) <= maxw)) { found = last; break }
   }
@@ -190,7 +193,7 @@ function layoutSharedFront(c: BizcardTheme, show: string, first: string) {
     const lh = Math.floor(ts * 1.1)
     const gap = script ? Math.floor(ts * 0.16) : 0
     const th = lh * (tl.length - 1) + Math.floor(ts * 0.78)
-    found = { ts, tf, tl, sf, lh, gap, th, block: th + gap + (script ? inkHeight(sf, script) : 0) }
+    found = { ts, tf, tl, sf, lh, gap, th, block: messageSpace + th + gap + (script ? inkHeight(sf, script) : 0) }
   }
   const { block } = found
   let y0: number
@@ -198,11 +201,11 @@ function layoutSharedFront(c: BizcardTheme, show: string, first: string) {
   else if (c.align === 'top') y0 = SY0 + 20
   else if (c.align === 'center') y0 = Math.floor((H - block) / 2) - 6
   else y0 = Math.floor((H - block) / 2)
-  return { ...found, script, y0 }
+  return { ...found, script, y0, messageSpace }
 }
 
-async function sharedFront(c: BizcardTheme, show: string, first: string) {
-  const L = layoutSharedFront(c, show, first)
+async function sharedFront(c: BizcardTheme, show: string, first: string, message = '') {
+  const L = layoutSharedFront(c, show, first, message)
   const layers: sharp.OverlayOptions[] = []
   const plate = frontPlate(c.key)
   if (c.panel) {
@@ -230,10 +233,20 @@ async function sharedFront(c: BizcardTheme, show: string, first: string) {
   const xFor = (w: number) => (c.align === 'left' ? SX0 + 14 + (c.panel ? 6 : 0) : Math.floor((W - w) / 2))
   let shadows = ''
   let text = ''
+  if (message) {
+    const f = face(c.key, 'body700', 34)
+    const width = tw(f, message)
+    const x = xFor(width)
+    const y = L.y0
+    const d = capPath(f, message, x, y)
+    if (c.shadow) shadows += '<path d="' + d + '" fill="#000" fill-opacity="0.667" filter="url(#ts)"/>'
+    text += '<path d="' + d + '" fill="' + c.title + '"/>'
+    boxes.push({ x, y, x2: x + width, y2: y + 34 })
+  }
   L.tl.forEach((line, i) => {
     const w = tw(L.tf, line)
     const x = xFor(w)
-    const capy = L.y0 + i * L.lh
+    const capy = L.y0 + L.messageSpace + i * L.lh
     const d = capPath(L.tf, line, x, capy)
     if (c.shadow) shadows += `<path d="${d}" fill="#000" fill-opacity="0.667" filter="url(#ts)"/>`
     text += `<path d="${d}" fill="${c.title}"/>`
@@ -242,7 +255,7 @@ async function sharedFront(c: BizcardTheme, show: string, first: string) {
   if (L.script) {
     const w = tw(L.sf, L.script)
     const x = xFor(w)
-    const y = L.y0 + L.th + L.gap
+    const y = L.y0 + L.messageSpace + L.th + L.gap
     const d = inkPath(L.sf, L.script, x, y)
     if (c.shadow) shadows += `<path d="${d}" fill="#000" fill-opacity="0.667" filter="url(#ts)"/>`
     text += `<path d="${d}" fill="${c.script}"/>`
@@ -326,7 +339,20 @@ export async function renderBizcardFront(input: BizcardFrontInput) {
   const c = BIZCARD_THEMES[input.key]
   const show = input.showTitle.trim() || input.firstName.trim() || 'My Bomb Party Shop'
   const first = input.firstName.trim()
-  return c.own ? ownFront(c, show, first) : sharedFront(c, show, first)
+  if (!c.own && input.message !== 'VIP') return sharedFront(c, show, first, input.message)
+  const front = await (c.own ? ownFront(c, show, first) : sharedFront(c, show, first))
+  if (!input.message) return front
+  const font = face(c.key, 'body700', 34)
+  const top = front.boxes.reduce((first, box) => box.y < first.y ? box : first, front.boxes[0])
+  const width = tw(font, input.message)
+  const useBadge = input.message === 'VIP' || top.y - 55 < SY0
+  const x = useBadge ? SX1 - width - 18 : Math.min(Math.max(SX0, top.x), SX1 - width)
+  const y = useBadge ? SY0 + 14 : top.y - 49
+  const background = useBadge ? `<rect x="${x - 12}" y="${y - 10}" width="${width + 24}" height="48" rx="12" fill="#34252f"/>` : ''
+  const color = useBadge ? '#fffaf4' : c.title
+  const markup = background + `<path d="${capPath(font, input.message, x, y)}" fill="${color}"/>`
+  const png = await sharp(front.png).composite([{ input: renderSvg(svgDoc(markup)) }]).png().toBuffer()
+  return { png, boxes: [...front.boxes, { x, y, x2: x + width, y2: y + 34 }] }
 }
 
 // ---------- back ----------
@@ -350,6 +376,7 @@ export interface BizcardBackInput {
   social: string
   /** Platform of the handle; its brand mark replaces the generic @ icon. */
   socialPlatform?: string
+  socials?: Array<{ handle: string; platform: string }>
 }
 
 export type BizcardFieldId = 'name' | 'role' | 'email' | 'website' | 'text' | 'social' | 'discount'
@@ -384,11 +411,20 @@ export type BizcardWarning = string
  * off with a warning.
  */
 export async function renderBizcardBack(input: BizcardBackInput) {
-  const first = await renderBackAttempt(input, false)
-  if (!first.overflow || !(input.fields.social && input.social)) return finishBack(first)
-  const second = await renderBackAttempt(input, true)
-  second.warnings.unshift('Your social handle was left off the card so everything else stays readable.')
-  return finishBack(second)
+  const socials = input.fields.social
+    ? input.socials ?? (input.social ? [{ handle: input.social, platform: input.socialPlatform ?? '' }] : [])
+    : []
+  const warnings: string[] = []
+  let result = await renderBackAttempt(input, socials)
+  for (let remaining = socials.length; result.overflow && remaining > 0; remaining -= 1) {
+    const label = socialPlatformLabel(socials[remaining - 1].platform)
+    warnings.push(label && input.socials
+      ? 'Your ' + label + ' line was left off the card so everything else stays readable.'
+      : 'Your social handle was left off the card so everything else stays readable.')
+    result = await renderBackAttempt(input, socials.slice(0, remaining - 1))
+  }
+  result.warnings.unshift(...warnings)
+  return finishBack(result)
 }
 
 function finishBack(r: Awaited<ReturnType<typeof renderBackAttempt>>) {
@@ -396,7 +432,7 @@ function finishBack(r: Awaited<ReturnType<typeof renderBackAttempt>>) {
   return { png: r.png, layout: r.layout, info: r.info, warnings: r.warnings, overflow: r.overflow }
 }
 
-async function renderBackAttempt(input: BizcardBackInput, dropSocial: boolean) {
+async function renderBackAttempt(input: BizcardBackInput, socials: NonNullable<BizcardBackInput['socials']>) {
   const warnings: BizcardWarning[] = []
   const c = BIZCARD_THEMES[input.key]
   const k = input.key
@@ -408,10 +444,9 @@ async function renderBackAttempt(input: BizcardBackInput, dropSocial: boolean) {
     email: input.fields.email && Boolean(input.email),
     web: input.fields.website && Boolean(input.website),
     phone: Boolean(textLine),
-    social: input.fields.social && Boolean(input.social) && !dropSocial,
     code: input.fields.discount,
   }
-  const n = [fields.email, fields.web, fields.phone, fields.social, fields.code].filter(Boolean).length
+  const n = [fields.email, fields.web, fields.phone, fields.code].filter(Boolean).length + socials.length
   const tile = n <= 3 ? 356 : 330
   const capf = BODY(36, 'body700')
   const caplh = 42
@@ -492,7 +527,6 @@ async function renderBackAttempt(input: BizcardBackInput, dropSocial: boolean) {
     items.push({ kind: 'rule', h: 0 })
   }
   const bf = BODY(body)
-  const socialIco = socialIconName(input.socialPlatform)
   const rowh = body
   const line = (yy: number, ico: string, txt: string, x = X0, f = bf) => {
     out += icon(ico, c.name, x, yy + Math.floor((rowh - ic) / 2) - 1, ic)
@@ -557,7 +591,7 @@ async function renderBackAttempt(input: BizcardBackInput, dropSocial: boolean) {
   if (fields.email) addWrapped('email', input.email, 'mail', 'email')
   if (fields.web) addWrapped('website', input.website, 'globe', 'website')
   if (fields.phone) addWrapped('text', textLine, 'msg', 'text-to-link number')
-  if (fields.social) addWrapped('social', input.social, socialIco, 'social handle', true)
+  for (const account of socials) addWrapped('social', account.handle, socialIconName(account.platform), 'social handle', true)
   const CODEH = 78
   if (fields.code) {
     items.push({

@@ -1,3 +1,4 @@
+import { frontMessageText } from './front-message'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -64,14 +65,20 @@ export function cardQrThemeLabel(theme: string | null) {
 }
 
 const COLUMNS =
-  'id, order_number, rep_id, status, livemode, quantity, amount_cents, ship_address, design_theme, proof_pdf_path, printer_approved_at, printer_approved_by, printer_email_sent_at, printer_email_to, fulfillment_email_sent_at'
+  'id, order_number, rep_id, status, livemode, quantity, amount_cents, ship_address, design_theme, proof_pdf_path, printer_approved_at, printer_approved_by, printer_email_sent_at, printer_email_to, fulfillment_email_sent_at, design_snapshot'
 
 export async function loadCardQrOrderFacts(db: SupabaseClient, orderId: string) {
   const { data: order, error } = await db.from('rep_card_print_orders').select(COLUMNS).eq('id', orderId).maybeSingle()
   if (error) throw new Error(`CARD_QR_ORDER_LOAD_FAILED: ${error.message}`)
   if (!order) return null
   const { data: rep } = await db.from('reps').select('display_name, email').eq('id', order.rep_id).maybeSingle()
+  const postcard = isPostcardOrderNumber(order.order_number)
+  const { data: postcardOrder, error: postcardError } = postcard
+    ? await db.from('rep_card_print_orders').select('postcard_options').eq('id', orderId).maybeSingle()
+    : { data: null, error: null }
+  if (postcardError) throw new Error('Could not load the postcard order options.')
   const facts: CardQrOrderEmailFacts = {
+    frontMessage: frontMessageText(postcard ? postcardOrder?.postcard_options ?? {} : order.design_snapshot ?? {}),
     orderNumber: order.order_number as string,
     repName: (rep?.display_name as string | undefined)?.trim() || 'Sparkle Suite rep',
     repEmail: (rep?.email as string | undefined) ?? '',

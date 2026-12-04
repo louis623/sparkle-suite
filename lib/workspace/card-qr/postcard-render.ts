@@ -85,9 +85,13 @@ export async function renderPostcardFront(input: {
   showTitle: string
   firstName: string
   thankYou: boolean
+  frontMessage?: string
+  messageSize?: number
   preferTwo?: boolean
 }) {
-  const { theme, thankYou } = input
+  const { theme } = input
+  const message = input.frontMessage || (input.thankYou ? 'Thank You' : '')
+  const thankYou = Boolean(message)
   const [fonts, art] = await Promise.all([loadPostcardFonts(theme.id), postcardArt(theme)])
   const color = theme.text_colors
   const space = SAFE_RIGHT - SAFE_LEFT
@@ -98,7 +102,7 @@ export async function renderPostcardFront(input: {
   const x = right ? SAFE_RIGHT - col : curtain ? SAFE_LEFT + Math.floor(.30 * space) : centered ? SAFE_LEFT + 40 : SAFE_LEFT
   const textX = x + (centered ? col / 2 : 0)
   const title = fit(fonts.head, input.showTitle, thankYou ? 96 : 200, thankYou ? 56 : 96, col, input.preferTwo ?? true)
-  const thanks = thankYou ? fit(fonts.head, 'Thank You', 200, 120, col) : null
+  const thanks = message ? fit(fonts.head, message, input.messageSize ?? 200, 64, col) : null
   const script = input.firstName ? fit(fonts.script, `with ${input.firstName}`, thankYou ? 88 : 120, thankYou ? 52 : 58, col) : null
   const hook = fit(thankYou ? fonts.body : fonts.bold, 'Join the live jewelry show', thankYou ? 36 : theme.type_sizes.hook_px, 36, col)
   const sub = thankYou ? null : fit(fonts.body, 'Show times are posted on the site each week', theme.type_sizes.sub_px, 36, col)
@@ -127,6 +131,7 @@ export async function renderPostcardFront(input: {
   if (sub) add(sub, color.hook, 1.15, 0)
   const start = SAFE_TOP + (thanks ? 10 : 16)
   const spare = SAFE_BOTTOM - 70 - start - y
+  if (spare < 0 && message && !input.messageSize) return renderPostcardFront({ ...input, messageSize: 108 })
   if (spare < 0) throw tooFull()
   const top = start + (spare > 180 ? Math.min(thanks ? 60 : centered ? 80 : 50, Math.floor(spare / (thanks ? 6 : 5))) : 0)
   const panel = theme.panel_scrim
@@ -156,6 +161,7 @@ export interface PostcardBackInput {
   email: string
   website: string
   social: { handle: string; platform: string }
+  socials?: Array<{ handle: string; platform: string }>
   portrait: Buffer | null
 }
 
@@ -173,7 +179,10 @@ export async function renderPostcardBack(input: PostcardBackInput, onWarning?: (
     { field: 'email', show: design.fields.email, text: input.email, icon: 'mail' },
     { field: 'website', show: design.fields.website, text: input.website, icon: 'globe' },
     { field: 'textLink', show: design.fields.textLink, text: textLinkLabel(design.textLinkNumber, 'postcard'), icon: 'msg' },
-    { field: 'social', show: design.fields.social, text: input.social.handle, icon: socialIconName(input.social.platform) },
+    ...(input.socials ?? [input.social]).map(account => ({
+      field: 'social', show: design.fields.social, text: account.handle,
+      icon: socialIconName(account.platform), platform: account.platform,
+    })),
   ].filter(row => row.show && row.text)
   const name = design.fields.name && input.name ? fit(head, input.name, 54, 36, maxWidth) : null
   const role = wrap(body, 26, 'Live jewelry shows', maxWidth)
@@ -187,14 +196,13 @@ export async function renderPostcardBack(input: PostcardBackInput, onWarning?: (
   const minimumQrSize = 402
   const minimumPhotoHeight = portrait ? 206 + 14 : 0
   const maxContactHeight = available - minimumPhotoHeight - 20 - 38 - minimumQrSize
-  for (const field of ['social', 'website'] as const) {
-    if (contactHeight <= maxContactHeight) break
-    const index = details.findIndex(row => row.field === field)
-    if (index === -1) continue
+  while (contactHeight > maxContactHeight) {
+    const social = details.map(row => row.field).lastIndexOf('social')
+    const index = social >= 0 ? social : details.findIndex(row => row.field === 'website')
+    if (index === -1) break
     const [omitted] = details.splice(index, 1)
     contactHeight -= 32 * omitted.lines.length
-    const label = field === 'website' ? 'website'
-      : input.social.platform === 'facebook' ? 'Facebook VIP' : socialPlatformLabel(input.social.platform) || 'social'
+    const label = omitted.field === 'website' ? 'website' : socialPlatformLabel('platform' in omitted ? omitted.platform ?? '' : '') || 'social'
     onWarning?.(`Your ${label} line was left off so everything fits.`)
   }
   const photo = portrait ? Math.min(258, Math.max(206, available - contactHeight - 14 - 20 - 38 - minimumQrSize)) : 0

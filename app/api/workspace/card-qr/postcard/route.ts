@@ -1,3 +1,4 @@
+import { frontMessageText } from '@/lib/workspace/card-qr/front-message'
 import { NextResponse } from 'next/server'
 import sharp from 'sharp'
 import { cardQrErrorResponse, loadCardQrContext } from '@/lib/workspace/card-qr/context'
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
       data = await buildPostcardPrintPdf(front, back)
     } else {
       data = output === 'back' ? await files.back(warning => { warnings.push(warning) })
-        : await files.front(output === 'thank-you' || (preview && files.snapshot.thankYouFront))
+        : await files.front(output === 'thank-you' || (preview && Boolean(frontMessageText(files.snapshot)), output === 'thank-you' && !files.snapshot.frontMessage))
     }
     const digest = output === 'pdf' ? null : postcardProofDigest(data)
     if (preview) {
