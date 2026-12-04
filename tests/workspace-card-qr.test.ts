@@ -81,9 +81,8 @@ describe('Cards & QR smoke locks', () => {
       includeRecipes: true,
       includeCardQr: true,
     })
-    expect(tools.map((section) => section.label)).toContain(
-      'QR codes, QR flyers, business cards',
-    )
+    const labels = tools.map((section) => section.label)
+    expect(labels[labels.indexOf('Business Calculator') + 1]).toBe('Cards & QR')
     const html = renderToStaticMarkup(
       createElement(ToolsHub, {
         tools,
@@ -91,7 +90,8 @@ describe('Cards & QR smoke locks', () => {
         onSelect: () => undefined,
       }),
     )
-    expect(html).toContain('QR codes, QR flyers, business cards')
+    expect(html).toContain('Cards &amp; QR')
+    expect(html).not.toContain('Build your site QR')
     expect(html).toContain('aria-current="page"')
     expect(html).toContain('Business Calculator')
     expect(html).toContain('Coming Soon')
@@ -354,8 +354,8 @@ describe('Cards & QR smoke locks', () => {
     expect(html).toContain('Shipping address')
     expect(html).toContain('Approve your proof')
     expect(html).toContain('I scanned the QR code with my phone and it opened my site.')
-    expect(html).toMatch(/To order, save your shipping address, confirm your card details and confirm you scanned the QR\./)
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Checkout/)
+    expect(html).toMatch(/To add to your order, confirm your card details and confirm you scanned the QR\./)
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Add to order · /)
     expect(html).toContain('QR flyer')
     expect(html).toContain('Business cards')
     expect(html).toContain('https://sparkle-suite-smoke.vercel.app/fizzfest')

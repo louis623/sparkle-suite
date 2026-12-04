@@ -1,6 +1,7 @@
 import { normalizeAmethystCustomDomainCandidate } from '@/lib/amethyst/host-routing'
 import { SOCIAL_HERO_ORDER } from '@/lib/public-site/social-hero'
-import { CARD_QR_SOCIAL_PLATFORM_LABELS } from '@/lib/workspace/card-qr/design'
+import { cleanPrintText } from './front-message'
+import { CARD_QR_SOCIAL_PLATFORM_LABELS, type CardQrDesign } from '@/lib/workspace/card-qr/design'
 import { flyerFirstName } from '@/lib/workspace/card-qr/flyer-copy'
 
 /** One handle for the card. Instagram, then TikTok, then the rest. Links become @handle. */
@@ -23,6 +24,9 @@ export function bizcardSocial(
   for (const platform of order) {
     const raw = all[platform]?.trim()
     if (!raw) continue
+    if (platform === 'facebook' && /\/groups\//i.test(raw)) {
+      return { handle: facebookVipPrintLabel(raw), platform }
+    }
     const path = raw.replace(/^https?:\/\/(www\.|m\.)?/i, '').replace(/[?#].*$/, '').replace(/\/+$/, '')
     const isUrl = /^[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(path)
     const segs = path.split('/')
@@ -36,7 +40,26 @@ export function bizcardSocial(
   return { handle: '', platform: '' }
 }
 
-function socialPlatformLabel(platform: string) {
+export function facebookVipPrintLabel(link: string, saved?: string) {
+  const group = link.match(/\/groups\/([^/?#]+)/i)?.[1]
+  const label = group && !/^\d+$/.test(group) ? group.replace(/[-_]/g, ' ') : 'Facebook VIP'
+  return cleanPrintText(saved, 32) || cleanPrintText(label, 32)
+}
+
+export function printSocialAccounts(handles: Record<string, string | null | undefined> | null | undefined, design: CardQrDesign) {
+  if (!design.fields.social) return []
+  const platforms = design.socialPlatforms ?? [design.socialPlatform]
+  return platforms.flatMap((platform, index) => {
+    const account = bizcardSocial(index === 0 ? handles : { [platform]: handles?.[platform] }, platform)
+    if (!account.handle) return []
+    if (account.platform === 'facebook') {
+      account.handle = facebookVipPrintLabel(handles?.facebook ?? '', design.facebookVipLabel)
+    }
+    return [account]
+  }).filter((account, index, accounts) => accounts.findIndex(other => other.platform === account.platform) === index)
+}
+
+export function socialPlatformLabel(platform: string) {
   if (platform in CARD_QR_SOCIAL_PLATFORM_LABELS) {
     return CARD_QR_SOCIAL_PLATFORM_LABELS[platform as keyof typeof CARD_QR_SOCIAL_PLATFORM_LABELS]
   }
@@ -48,16 +71,17 @@ function socialPlatformLabel(platform: string) {
 export function bizcardSocialHint(
   handles: Record<string, string | null | undefined> | null | undefined,
   preferred: string,
+  product = 'card',
 ) {
   const chosen = socialPlatformLabel(preferred)
   const shown = bizcardSocial(handles, preferred)
   if (!shown.handle || shown.platform === preferred) {
     return shown.handle
       ? `Your ${chosen} handle shows on the back with the ${chosen} icon.`
-      : `Add your ${chosen} link in Site settings to show it on the card.`
+      : `Add your ${chosen} link in Site settings to show it on the ${product}.`
   }
   const used = socialPlatformLabel(shown.platform)
-  return `Add your ${chosen} link in Site settings to show it. Until then the card uses your ${used} handle, with that app's icon.`
+  return `Add your ${chosen} link in Site settings to show it. Until then the ${product} uses your ${used} handle, with that app's icon.`
 }
 
 /** Custom domain only (Louis, Oct 8): no custom domain means no website line. */

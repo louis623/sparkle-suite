@@ -389,7 +389,7 @@ describe('operator payment links', () => {
     }
     expect(savedDraft.stripe_checkout_session_id).toBe('cs_123')
     expect(savedDraft.payment_email_draft).toContain('https://checkout.stripe.test/cs_123')
-    expect(savedDraft.payment_email_draft).toContain('This payment is the first month at $49.99 and starts the monthly plan. There is no setup fee, and the price stays $49.99 a month.')
+    expect(savedDraft.payment_email_draft).toContain('Sparkle Suite is $49.99/month with no setup fee.')
     expect(savedDraft.payment_email_draft).not.toMatch(/trial|Louis|founder pricing|standard pricing/i)
     expect(link.checkoutUrl).toBe('https://checkout.stripe.test/cs_123')
   })

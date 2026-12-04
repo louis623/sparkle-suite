@@ -1037,7 +1037,7 @@ describe('PrelaunchIntakeReviewPageContent', () => {
       'action="/api/control-center/intake/production-roster"',
     )
     expect(html).toContain('Existing rep ID')
-    expect(html).toContain('Create $49.99 payment link')
+    expect(html).toContain('Create monthly payment link')
     expect(html).not.toMatch(/Waive setup fee|name="pricingTier"|Send Stripe test checkout/)
     expect(html).toContain('Nothing on this page sends email')
     expect(html).toContain('Save roster connection')

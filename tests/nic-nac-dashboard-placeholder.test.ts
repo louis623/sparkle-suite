@@ -4139,12 +4139,12 @@ describe('DashboardPlaceholder', () => {
       }),
     )
 
-    expect(html).toContain('$49.99 monthly plan - no setup fee. Cancel anytime.')
+    expect(html).toContain('Monthly subscription with no setup fee. Cancel anytime.')
     expect(html).toContain('Before checkout')
     expect(html).toContain('Review your Sparkle Suite plan')
-    expect(html).toContain('First month: $49.99 before taxes or Stripe-calculated extras.')
-    expect(html).toContain('This payment is the first month. The monthly plan starts when it goes through.')
-    expect(html).toContain('$49.99/month after the first checkout until cancelled.')
+    expect(html).toContain('$49.99/month before applicable taxes.')
+    expect(html).toContain('Your subscription starts when payment goes through.')
+    expect(html).toContain('Monthly until cancelled.')
     expect(html).toContain('Cancel anytime from billing.')
     expect(html).toContain('After checkout unlocks')
     expect(html).toContain('Customer-facing site')
@@ -4214,8 +4214,8 @@ describe('DashboardPlaceholder', () => {
     )
 
     expect(html).not.toContain('Founding rep #1')
-    expect(html).toContain('First month: $49.99 before taxes or Stripe-calculated extras.')
-    expect(html).toContain('$49.99/month after the first checkout until cancelled.')
+    expect(html).toContain('$49.99/month before applicable taxes.')
+    expect(html).toContain('Monthly until cancelled.')
     expect(html).not.toMatch(/Month 13|\$74\.99|\$99\.98/)
     expect(html).toContain('At checkout')
     expect(html).not.toContain('Due today')
@@ -4255,8 +4255,8 @@ describe('DashboardPlaceholder', () => {
     )
 
     expect(html).toContain('Billing not started')
-    expect(html).toContain('Start Stripe checkout to pay your first month.')
-    expect(html).toContain('First month: $49.99 before taxes or Stripe-calculated extras.')
+    expect(html).toContain('Use Stripe checkout to start your subscription.')
+    expect(html).toContain('$49.99/month before applicable taxes.')
     expect(html).toContain('Your workspace is already unlocked.')
     expect(html).toContain('You do not need a Stripe merchant login.')
     expect(html).toContain('Stripe Billing and Payments')
@@ -4323,7 +4323,7 @@ describe('DashboardPlaceholder', () => {
     expect(html.match(/Photo caption<\/span>/g)).toHaveLength(1)
   })
 
-  it('shows that the workspace opens after the first payment goes through', () => {
+  it('shows that the workspace opens after checkout', () => {
     const activeHtml = renderToStaticMarkup(
       createElement(AccountBillingCard, {
         state: {
@@ -4370,10 +4370,10 @@ describe('DashboardPlaceholder', () => {
     )
 
     expect(activeHtml).toContain('Not active yet')
-    expect(activeHtml).toContain('The workspace opens after the first payment goes through.')
+    expect(activeHtml).toContain('The workspace opens after checkout.')
     expect(activeHtml).not.toMatch(/5-day|five-day|trial/i)
     expect(expiredHtml).toContain('Not active yet')
-    expect(expiredHtml).toContain('The workspace opens after the first payment goes through.')
+    expect(expiredHtml).toContain('The workspace opens after checkout.')
     expect(expiredHtml).not.toMatch(/5-day|five-day|trial/i)
   })
 
@@ -4545,11 +4545,11 @@ describe('DashboardPlaceholder', () => {
       'My Website',
       'Account',
       'Business Calculator',
+      'Cards & QR',
       'Customer List',
       'Jewelry Library',
       'Live Lineup',
       'Message Center',
-      'QR codes, QR flyers, business cards',
       'Recipes',
       'Resources & Help',
       'Team Management',

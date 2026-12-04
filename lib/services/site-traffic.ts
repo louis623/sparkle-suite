@@ -60,7 +60,7 @@ export const SITE_TRAFFIC_INFO = {
     try: 'If many visitors are in another time zone, try a show time that works for them too.',
   },
   qr: {
-    means: 'How many times someone opened your site by scanning a QR code you made in Cards & QR codes.',
+    means: 'How many times someone opened your site by scanning a QR code you made in Cards & QR.',
     matters: 'It shows whether your printed cards and package inserts are being used.',
     try: 'Add a QR card to every package for a week and compare this number to the week before. (Codes printed before tracking started still work but count as regular page views.)',
   },

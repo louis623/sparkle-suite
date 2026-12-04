@@ -30,6 +30,13 @@ describe('Stripe webhook: business card branch', () => {
     expect(fulfill).toHaveBeenCalledWith(cardSession, 'webhook')
   })
 
+  it('routes test-mode postcard sessions to the print fulfillment handler', async () => {
+    const postcard = { ...cardSession, metadata: { ...cardSession.metadata, sparkle_product: 'workspace_postcards' } }
+    event = { id: 'evt_postcard', type: 'checkout.session.completed', livemode: false, data: { object: postcard } }
+    expect((await send()).status).toBe(200)
+    expect(fulfill).toHaveBeenCalledWith(postcard, 'webhook')
+  })
+
   it('refuses live-mode card events without touching the order', async () => {
     event = { id: 'evt_2', type: 'checkout.session.completed', livemode: true, data: { object: cardSession } }
     const res = await send()

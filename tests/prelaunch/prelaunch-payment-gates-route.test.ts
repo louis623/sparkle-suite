@@ -152,7 +152,7 @@ describe('POST /api/prelaunch/payment-gates/checkout', () => {
     expect(response.status).toBe(410)
     await expect(response.json()).resolves.toEqual({
       code: 'START_WORK_FEE_RETIRED',
-      error: 'Use a $49.99 monthly payment link for the first month.',
+      error: 'Use a Sparkle Suite monthly payment link.',
     })
     expect(checkoutCreateMock).not.toHaveBeenCalled()
     expect(sendPrelaunchEmailMock).not.toHaveBeenCalled()

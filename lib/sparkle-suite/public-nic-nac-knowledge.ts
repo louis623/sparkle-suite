@@ -1,3 +1,5 @@
+import { SPARKLE_SUITE_PRICING_KNOWLEDGE } from './subscription-offer'
+
 import {
   NIC_NAC_AFFILIATION,
   NIC_NAC_CORE_KNOWLEDGE,
@@ -28,7 +30,7 @@ export const PUBLIC_NIC_NAC_KNOWLEDGE = {
     safety:
       'Submitting the build-queue form does not create login credentials, charge the rep, post anywhere, change provider settings, or send messages to the rep’s customers.',
     nextSteps:
-      'The team reviews the build queue one person at a time, confirms interest, and schedules a coaching session. We email you a payment link. Your account is created after your payment goes through.',
+      'The team reviews the build queue one person at a time, confirms interest, and schedules a coaching session.',
   },
   tradeBoardRules: [
     NIC_NAC_TRADEBOARD_KNOWLEDGE.summary,
@@ -63,8 +65,7 @@ export const PUBLIC_NIC_NAC_KNOWLEDGE = {
     'Rep-to-customer email and SMS updates are coming soon; do not describe them as a currently available sending tool. Build-queue communications are separate. Updates are for opted-in contacts only. SMS consent is optional and not a condition of purchase. Message frequency may vary. Message and data rates may apply. SMS recipients can reply STOP to opt out and HELP for help. Opted-out customers need to opt back in themselves. Public Nic-Nac cannot send texts or emails from the public page or inspect private customer rosters, wallets, message logs, or consent records.',
   pricing: {
     monthly: sparkleSuitePublicLandingContent.pricing.plan.price,
-    summary:
-      'Sparkle Suite is $49.99 a month. There is no setup fee, and the price stays $49.99. We email a payment link. The account is created after the payment goes through. Tax is not included.',
+    summary: SPARKLE_SUITE_PRICING_KNOWLEDGE,
   },
   tools: NIC_NAC_CORE_KNOWLEDGE.publicToolNames.map((name) =>
     name === 'Email updates' || name === 'SMS updates' ? `${name} (coming soon)` : name,

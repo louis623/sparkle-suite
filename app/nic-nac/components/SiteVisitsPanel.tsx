@@ -755,7 +755,7 @@ export function SiteVisitsPanel({
           <p className={styles.statValue}>{formatCount(summary.qrVisits)}</p>
           {qrShare != null ? <span className={styles.pill}>{qrShare}% of page views</span> : null}
         </div>
-        <p className={styles.why}>Scans of QR codes you made in Cards &amp; QR codes.</p>
+        <p className={styles.why}>Scans of QR codes you made in Cards &amp; QR.</p>
         <a className={styles.trafficCue} href={workspaceSectionHref('card-qr')}>
           <ClickCue />
         </a>

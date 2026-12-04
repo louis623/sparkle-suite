@@ -1,3 +1,5 @@
+import { approvePrintOrder, loadPrintOrder } from '@/lib/workspace/card-qr/print-order-emails'
+import { isPostcardOrderNumber } from '@/lib/workspace/card-qr/postcard-options'
 import { approveCardQrOrderForPrinter, loadCardQrOrderFacts, verifyCardQrApproval } from '@/lib/workspace/card-qr/printer-approval'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -31,12 +33,20 @@ export async function GET(request: Request) {
   const v = verifyCardQrApproval(token)
   if (!v.ok) return page('Link not valid', `<p>${esc(BAD[v.reason])}</p>`, 400)
   const loaded = await loadCardQrOrderFacts(createAdminClient(), v.orderId)
-  if (!loaded) return page('Order not found', '<p>No order matches this link.</p>', 404)
+  if (!loaded) {
+    const order = await loadPrintOrder(createAdminClient(), v.orderId)
+    if (!order) return page('Order not found', '<p>No order matches this link.</p>', 404)
+    if (order.printer_email_sent_at) return sentPage(order.order_number, order.printer_email_sent_at)
+    if (order.status !== 'paid') return page('Payment required', '<p>This print order is awaiting payment.</p>', 409)
+    return page('Approve ' + order.order_number + ' for the printer?', '<p>Approving sends all ' +
+      esc(String(order.item_count)) + ' saved proofs to the printer.</p><form method="post"><input type="hidden" name="token" value="' +
+      esc(token ?? '') + '"><button type="submit">Approve and send to printer</button></form>')
+  }
   const { order, facts } = loaded
   // After the printer send the link is finished: no rep details, just the date.
   if (order.printer_email_sent_at) return sentPage(facts.orderNumber, order.printer_email_sent_at as string)
   const a = facts.address
-  const details = `<dl><dt>Order</dt><dd>${esc(facts.orderNumber)}</dd><dt>Rep</dt><dd>${esc(facts.repName)}</dd><dt>Cards</dt><dd>${facts.quantity}</dd><dt>Ship to</dt><dd>${esc([a.name, a.street1, a.street2, `${a.city}, ${a.state} ${a.zip}`].filter(Boolean).join(', '))}</dd></dl>`
+  const details = `<dl><dt>Order</dt><dd>${esc(facts.orderNumber)}</dd><dt>Rep</dt><dd>${esc(facts.repName)}</dd><dt>${isPostcardOrderNumber(facts.orderNumber) ? 'Postcards' : 'Cards'}</dt><dd>${facts.quantity}</dd><dt>Ship to</dt><dd>${esc([a.name, a.street1, a.street2, `${a.city}, ${a.state} ${a.zip}`].filter(Boolean).join(', '))}</dd></dl>`
   return page(
     `Approve ${facts.orderNumber} for the printer?`,
     `${details}<p>${order.printer_approved_at ? `Already approved by ${esc(String(order.printer_approved_by))}. Click to send now if the printer email is configured.` : 'Approving sends this packet and the proof PDF to the printer, once.'}</p>
@@ -56,7 +66,23 @@ export async function POST(request: Request) {
     approver: v.approver,
     meta: { via: 'signed_link', ip: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null, user_agent: request.headers.get('user-agent')?.slice(0, 200) ?? null },
   })
-  if (result.status === 'not_found') return page('Order not found', '<p>No order matches this link.</p>', 404)
+  if (result.status === 'not_found') {
+    const db = createAdminClient()
+    const order = await loadPrintOrder(db, v.orderId)
+    if (!order) return page('Order not found', '<p>No order matches this link.</p>', 404)
+    if (order.printer_email_sent_at) return sentPage(order.order_number, order.printer_email_sent_at)
+    const outcome = await approvePrintOrder(db, v.orderId, v.approver)
+    const copy = {
+      sent: 'Sent the print order to the printer.',
+      already_sent: 'The print order has already been sent.',
+      not_paid: 'This print order is awaiting payment.',
+      not_configured: 'Approval saved. Set the printer email address before sending.',
+      in_progress: 'A send is already in progress.',
+      unknown: 'Approval saved. The send could not be confirmed.',
+      failed: 'Approval saved. Open this link again to retry sending.',
+    }[outcome.status]
+    return page(order.order_number, '<p>' + esc(copy) + '</p>', outcome.status === 'not_paid' ? 409 : 200)
+  }
   if (result.status === 'not_paid') return page('Not paid', '<p>This order is not paid, so it cannot go to the printer.</p>', 409)
   const printer = {
     sent: `Sent to the printer (${esc(result.printerTo ?? '')}).`,

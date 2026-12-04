@@ -308,6 +308,12 @@ const SECONDARY_WORKSPACE_SECTIONS = [
     comingSoon: true,
   },
   {
+    key: CARD_QR_WORKSPACE_SECTION,
+    label: CARD_QR_ENTRY_TITLE,
+    shortLabel: CARD_QR_ENTRY_TITLE,
+    icon: QrCode,
+  },
+  {
     key: 'customer-list',
     label: 'Customer List',
     shortLabel: 'Customers',
@@ -336,12 +342,6 @@ const SECONDARY_WORKSPACE_SECTIONS = [
     label: 'Message Center',
     shortLabel: 'Messages',
     icon: MessagesSquare,
-  },
-  {
-    key: CARD_QR_WORKSPACE_SECTION,
-    label: CARD_QR_ENTRY_TITLE,
-    shortLabel: CARD_QR_ENTRY_TITLE,
-    icon: QrCode,
   },
   {
     key: 'recipes',
@@ -13721,13 +13721,13 @@ function getSparkleSuiteCheckoutReview(
   return {
     dueToday: testBuyerPreview
       ? '50 cents in Stripe test mode. No real money moves.'
-      : `First month: ${monthlyAmount} before taxes or Stripe-calculated extras.`,
+      : `${monthlyAmount}/month before applicable taxes.`,
     dueTodayNote: testBuyerPreview
       ? 'Use this local-only path to feel the buyer flow before real checkout is turned on.'
-      : 'This payment is the first month. The monthly plan starts when it goes through. Stripe itemizes it before you pay.',
+      : 'Your subscription starts when payment goes through.',
     renewal: testBuyerPreview
       ? '50 cents per month in Stripe test mode until cancelled.'
-      : `${monthlyAmount}/month after the first checkout until cancelled.`,
+      : `Monthly until cancelled.`,
     cancellation: 'Cancel anytime from billing. Access continues through the paid billing period.',
     included: [
       'Customer-facing site',
@@ -13805,7 +13805,7 @@ export function AccountBillingCard({
             {grandfatheredCheckout
               ? '$39/month grandfathered plan - no setup fee'
               : summary.canStartSubscription
-                ? '$49.99 monthly plan - no setup fee. Cancel anytime.'
+                ? 'Monthly subscription with no setup fee. Cancel anytime.'
                 : 'Billing, payment methods, invoices, and cancellations are managed in Stripe.'}
           </div>
         </div>
@@ -13814,11 +13814,11 @@ export function AccountBillingCard({
 
       {!summary.subscription ? (
         <div className={styles.helperMessage} role="status">
-          The workspace opens after the first payment goes through.
+          The workspace opens after checkout.
         </div>
       ) : convertingInternalEntitlement ? (
         <div className={styles.helperMessage} role="status">
-          Your workspace is already unlocked. Start Stripe checkout to pay your first month.
+          Your workspace is already unlocked. Use Stripe checkout to start your subscription.
           You do not need a Stripe merchant login.
         </div>
       ) : null}
