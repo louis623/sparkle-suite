@@ -102,3 +102,25 @@ it('adds an approved business-card pack with the same design', async () => {
   expect(response.status).toBe(200)
   expect(await response.json()).toMatchObject({ item: { product: 'business_cards', quantity: 500 } })
 }, 15_000)
+
+it('stores the approved VIP card front and rejects a changed front message', async () => {
+  const cardDesign = { ...design, frontMessage: 'vip' }
+  const cardProof = await proofFor('card', { design: cardDesign, theme })
+  const preview = await previewCard(request('card', { design: cardDesign, theme, output: 'front', preview: true }))
+  expect(preview.status).toBe(200)
+  const previewPng = Buffer.from(await preview.arrayBuffer())
+  const body = { design: cardDesign, theme, productType: 'business_cards', quantity: 500, approval, cardProof }
+
+  const approved = await addToCart(request('cart', body))
+  expect(approved.status).toBe(200)
+  expect(store).toHaveBeenCalledOnce()
+  const stored = store.mock.calls[0][1]
+  expect(Buffer.isBuffer(stored.front) && stored.front.equals(previewPng)).toBe(true)
+  expect(stored.pdf.subarray(0, 4).toString()).toBe('%PDF')
+
+  const changed = await addToCart(request('cart', { ...body, design: { ...cardDesign, frontMessage: 'none' } }))
+  expect(changed.status).toBe(409)
+  expect(await changed.json()).toMatchObject({ code: 'PRINT_CART_PROOF_CHANGED' })
+  expect(store).toHaveBeenCalledOnce()
+  expect(insert).toHaveBeenCalledOnce()
+}, 15_000)
