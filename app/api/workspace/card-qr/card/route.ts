@@ -1,4 +1,4 @@
-import { postcardProofDigest } from '@/lib/workspace/card-qr/postcard-files'
+import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { ServiceError } from '@/lib/services/errors'
 import { cardQrErrorResponse, loadCardQrContext } from '@/lib/workspace/card-qr/context'
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
     return new NextResponse(new Uint8Array(png), {
       headers: {
         'Content-Type': 'image/png',
-        'X-Card-Qr-Proof': postcardProofDigest(png),
+        'X-Card-Qr-Proof': createHash('sha256').update(png).digest('hex'),
         'Content-Disposition': `attachment; filename="sparkle-business-card-${key}-${output}.png"`,
         // Rep-facing notes (URI-encoded JSON list) when details were wrapped or left off.
         ...(output === 'back' && files.warnings.length ? { 'X-Card-Qr-Card-Warnings': encodeURIComponent(JSON.stringify(files.warnings)) } : {}),
