@@ -149,6 +149,7 @@ export interface BizcardFrontInput {
   key: BizcardKey
   showTitle: string
   firstName: string
+  message?: string
 }
 export interface BizcardBox { x: number; y: number; x2: number; y2: number }
 
@@ -326,7 +327,19 @@ export async function renderBizcardFront(input: BizcardFrontInput) {
   const c = BIZCARD_THEMES[input.key]
   const show = input.showTitle.trim() || input.firstName.trim() || 'My Bomb Party Shop'
   const first = input.firstName.trim()
-  return c.own ? ownFront(c, show, first) : sharedFront(c, show, first)
+  const front = await (c.own ? ownFront(c, show, first) : sharedFront(c, show, first))
+  if (!input.message) return front
+  const font = face(c.key, 'body700', 34)
+  const top = front.boxes.reduce((first, box) => box.y < first.y ? box : first, front.boxes[0])
+  const width = tw(font, input.message)
+  const useBadge = input.message === 'VIP' || top.y - 55 < SY0
+  const x = useBadge ? SX1 - width - 18 : Math.min(Math.max(SX0, top.x), SX1 - width)
+  const y = useBadge ? SY0 + 14 : top.y - 49
+  const background = useBadge ? `<rect x="${x - 12}" y="${y - 10}" width="${width + 24}" height="48" rx="12" fill="#34252f"/>` : ''
+  const color = useBadge ? '#fffaf4' : c.title
+  const markup = background + `<path d="${capPath(font, input.message, x, y)}" fill="${color}"/>`
+  const png = await sharp(front.png).composite([{ input: renderSvg(svgDoc(markup)) }]).png().toBuffer()
+  return { png, boxes: [...front.boxes, { x, y, x2: x + width, y2: y + 34 }] }
 }
 
 // ---------- back ----------
@@ -350,6 +363,7 @@ export interface BizcardBackInput {
   social: string
   /** Platform of the handle; its brand mark replaces the generic @ icon. */
   socialPlatform?: string
+  socials?: Array<{ handle: string; platform: string }>
 }
 
 export type BizcardFieldId = 'name' | 'role' | 'email' | 'website' | 'text' | 'social' | 'discount'
@@ -384,11 +398,17 @@ export type BizcardWarning = string
  * off with a warning.
  */
 export async function renderBizcardBack(input: BizcardBackInput) {
-  const first = await renderBackAttempt(input, false)
-  if (!first.overflow || !(input.fields.social && input.social)) return finishBack(first)
-  const second = await renderBackAttempt(input, true)
-  second.warnings.unshift('Your social handle was left off the card so everything else stays readable.')
-  return finishBack(second)
+  const socials = input.fields.social
+    ? input.socials ?? (input.social ? [{ handle: input.social, platform: input.socialPlatform ?? '' }] : [])
+    : []
+  const warnings: string[] = []
+  let result = await renderBackAttempt(input, socials)
+  for (let remaining = socials.length; result.overflow && remaining > 0; remaining -= 1) {
+    warnings.push('Your social handle was left off the card so everything else stays readable.')
+    result = await renderBackAttempt(input, socials.slice(0, remaining - 1))
+  }
+  result.warnings.unshift(...warnings)
+  return finishBack(result)
 }
 
 function finishBack(r: Awaited<ReturnType<typeof renderBackAttempt>>) {
@@ -396,7 +416,7 @@ function finishBack(r: Awaited<ReturnType<typeof renderBackAttempt>>) {
   return { png: r.png, layout: r.layout, info: r.info, warnings: r.warnings, overflow: r.overflow }
 }
 
-async function renderBackAttempt(input: BizcardBackInput, dropSocial: boolean) {
+async function renderBackAttempt(input: BizcardBackInput, socials: NonNullable<BizcardBackInput['socials']>) {
   const warnings: BizcardWarning[] = []
   const c = BIZCARD_THEMES[input.key]
   const k = input.key
@@ -408,10 +428,9 @@ async function renderBackAttempt(input: BizcardBackInput, dropSocial: boolean) {
     email: input.fields.email && Boolean(input.email),
     web: input.fields.website && Boolean(input.website),
     phone: Boolean(textLine),
-    social: input.fields.social && Boolean(input.social) && !dropSocial,
     code: input.fields.discount,
   }
-  const n = [fields.email, fields.web, fields.phone, fields.social, fields.code].filter(Boolean).length
+  const n = [fields.email, fields.web, fields.phone, fields.code].filter(Boolean).length + socials.length
   const tile = n <= 3 ? 356 : 330
   const capf = BODY(36, 'body700')
   const caplh = 42
@@ -492,7 +511,6 @@ async function renderBackAttempt(input: BizcardBackInput, dropSocial: boolean) {
     items.push({ kind: 'rule', h: 0 })
   }
   const bf = BODY(body)
-  const socialIco = socialIconName(input.socialPlatform)
   const rowh = body
   const line = (yy: number, ico: string, txt: string, x = X0, f = bf) => {
     out += icon(ico, c.name, x, yy + Math.floor((rowh - ic) / 2) - 1, ic)
@@ -557,7 +575,7 @@ async function renderBackAttempt(input: BizcardBackInput, dropSocial: boolean) {
   if (fields.email) addWrapped('email', input.email, 'mail', 'email')
   if (fields.web) addWrapped('website', input.website, 'globe', 'website')
   if (fields.phone) addWrapped('text', textLine, 'msg', 'text-to-link number')
-  if (fields.social) addWrapped('social', input.social, socialIco, 'social handle', true)
+  for (const account of socials) addWrapped('social', account.handle, socialIconName(account.platform), 'social handle', true)
   const CODEH = 78
   if (fields.code) {
     items.push({

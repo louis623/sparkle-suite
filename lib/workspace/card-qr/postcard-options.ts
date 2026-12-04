@@ -1,6 +1,8 @@
 import type { TeamPhotoFraming } from '@/lib/amethyst/team-photo-framing'
 
-export interface PostcardOptions {
+import type { FrontMessageOptions } from './front-message'
+
+export interface PostcardOptions extends FrontMessageOptions {
   thankYouFront: boolean
   showProfilePhoto: boolean
 }

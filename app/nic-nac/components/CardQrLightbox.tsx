@@ -4,13 +4,14 @@ import styles from './CardQrTool.module.css'
 
 export type PrintPreviewSide = 'front' | 'back'
 
-export function CardQrPreviewSide({ url, alt, label, width, height, disabled, onOpen }: {
+export function CardQrPreviewSide({ url, alt, label, width, height, disabled, onWarm, onOpen }: {
   url?: string
   alt: string
   label: string
   width: number
   height: number
   disabled?: boolean
+  onWarm: () => void
   onOpen: () => void
 }) {
   return (
@@ -22,6 +23,8 @@ export function CardQrPreviewSide({ url, alt, label, width, height, disabled, on
           aria-label={`Full size: ${alt}`}
           aria-haspopup="dialog"
           disabled={disabled}
+          onPointerEnter={onWarm}
+          onFocus={onWarm}
           onClick={onOpen}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -34,11 +37,12 @@ export function CardQrPreviewSide({ url, alt, label, width, height, disabled, on
   )
 }
 
-export function CardQrLightbox({ side, onSideChange, onClose, source, downloadPdf, pdfLabel, pdfDisabled, pdfError }: {
+export function CardQrLightbox({ side, onSideChange, onClose, source, warmSide, downloadPdf, pdfLabel, pdfDisabled, pdfError }: {
   side: PrintPreviewSide | null
   onSideChange: (side: PrintPreviewSide) => void
   onClose: () => void
-  source: { request: string; thankYou: boolean; digests: Record<PrintPreviewSide, string> } | Record<PrintPreviewSide, string>
+  source: { request: string; message: boolean; digests: Record<PrintPreviewSide, string> } | Record<PrintPreviewSide, string>
+  warmSide: PrintPreviewSide | null
   downloadPdf: () => void
   pdfLabel: string
   pdfDisabled: boolean
@@ -49,51 +53,68 @@ export function CardQrLightbox({ side, onSideChange, onClose, source, downloadPd
   const titleId = useId()
   const [actualSize, setActualSize] = useState(false)
   const [files, setFiles] = useState<Partial<Record<PrintPreviewSide, string>>>({})
-  const [attempt, setAttempt] = useState(0)
-  const [failure, setFailure] = useState<{ side: PrintPreviewSide; attempt: number; message: string } | null>(null)
+  const [failure, setFailure] = useState<Partial<Record<PrintPreviewSide, string>>>({})
+  const work = useRef(new Map<PrintPreviewSide, AbortController>())
   const objectUrls = useRef(new Set<string>())
   const isOpen = side !== null
   const isPostcard = 'request' in source
-  const request = isPostcard ? source.request : null
-  const expectedDigest = side && isPostcard ? source.digests[side] : null
-  const output = side === 'front' && isPostcard && source.thankYou ? 'thank-you' : side
-  const url = side ? (isPostcard ? files[side] : source[side]) : undefined
+  const url = side ? files[side] : undefined
   const width = isPostcard ? 1875 : 1125
   const height = isPostcard ? 1275 : 675
-  const error = failure?.side === side && failure.attempt === attempt ? failure.message : null
+  const error = side ? failure[side] : undefined
 
   useEffect(() => {
     const element = dialog.current
-    if (element && isOpen && !element.open) element.showModal()
+    if (element && isOpen && !element.open) {
+      element.showModal()
+      element.querySelector<HTMLButtonElement>('[aria-label="Close preview"]')?.focus()
+    }
   }, [isOpen])
 
   useEffect(() => {
+    const jobs = work.current
     const urls = objectUrls.current
     return () => {
+      for (const controller of jobs.values()) controller.abort()
+      jobs.clear()
       for (const objectUrl of urls) URL.revokeObjectURL(objectUrl)
       urls.clear()
     }
   }, [])
 
   useEffect(() => {
-    if (!side || !output || !request || url) return
-    const controller = new AbortController()
-    void fetchPostcardFile(request, output, { signal: controller.signal })
-      .then(({ blob, digest }) => {
-        if (controller.signal.aborted) return
+    const requested = side ? [side, side === 'front' ? 'back' : 'front'] as const : warmSide ? [warmSide] : []
+    for (const requestedSide of requested) {
+      if (files[requestedSide] || failure[requestedSide] || work.current.has(requestedSide)) continue
+      const controller = new AbortController()
+      work.current.set(requestedSide, controller)
+      const target = async () => {
+        if (!('request' in source)) return source[requestedSide]
+        const output = requestedSide === 'front' && source.message ? 'thank-you' : requestedSide
+        const { blob, digest } = await fetchPostcardFile(source.request, output, { signal: controller.signal })
+        controller.signal.throwIfAborted()
         if (blob.type !== 'image/png') throw new Error('The print file did not come back as a PNG.')
-        if (digest !== expectedDigest) throw new Error('The postcard proof changed. Reopen Cards & QR to refresh the preview.')
-        const objectUrl = URL.createObjectURL(blob)
-        objectUrls.current.add(objectUrl)
-        setFiles(previous => ({ ...previous, [side]: objectUrl }))
+        if (digest !== source.digests[requestedSide]) throw new Error('The postcard proof changed. Reopen Cards & QR to refresh the preview.')
+        const path = URL.createObjectURL(blob)
+        objectUrls.current.add(path)
+        return path
+      }
+      void target().then(async path => {
+        const image = new Image()
+        if (requestedSide !== side) image.fetchPriority = 'low'
+        image.src = path
+        await image.decode()
+        if (!controller.signal.aborted) setFiles(previous => ({ ...previous, [requestedSide]: path }))
+      }).catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          const message = error instanceof Error ? error.message : 'Could not load the full-size preview.'
+          setFailure(previous => ({ ...previous, [requestedSide]: message }))
+        }
+      }).finally(() => {
+        if (work.current.get(requestedSide) === controller) work.current.delete(requestedSide)
       })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return
-        const message = error instanceof Error ? error.message : 'Could not load the full-size preview.'
-        setFailure({ side, attempt, message })
-      })
-    return () => controller.abort()
-  }, [attempt, expectedDigest, output, request, side, url])
+    }
+  }, [failure, files, side, source, warmSide])
 
   function isOutside(event: React.PointerEvent<HTMLDialogElement>) {
     if (event.target !== event.currentTarget) return false
@@ -109,7 +130,6 @@ export function CardQrLightbox({ side, onSideChange, onClose, source, downloadPd
       closedby="any"
       onClose={() => {
         setActualSize(false)
-        setFailure(null)
         onClose()
       }}
       onPointerDown={event => {
@@ -133,7 +153,10 @@ export function CardQrLightbox({ side, onSideChange, onClose, source, downloadPd
           type="button"
           className={`${styles.button} ${styles.lightboxSize}`}
           aria-pressed={actualSize}
-          onClick={() => setActualSize(size => !size)}
+          onClick={event => {
+            event.currentTarget.focus()
+            setActualSize(size => !size)
+          }}
         >
           Actual size
         </button>
@@ -151,11 +174,13 @@ export function CardQrLightbox({ side, onSideChange, onClose, source, downloadPd
         >
           {url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={url} width={width} height={height} alt={`${isPostcard ? 'Postcard' : 'Business card'} ${side} full size`} />
+            <img key={url} src={url} width={width} height={height} alt={`${isPostcard ? 'Postcard' : 'Business card'} ${side} full size`} />
           ) : error ? (
             <div className={styles.lightboxMessage}>
               <p role="alert">{error}</p>
-              <button type="button" className={styles.button} onClick={() => setAttempt(count => count + 1)}>Retry full size</button>
+              <button type="button" className={styles.button} onClick={() => {
+                setFailure(previous => ({ ...previous, [side]: undefined }))
+              }}>Retry full size</button>
             </div>
           ) : <p className={styles.lightboxMessage} role="status">Loading full-size preview…</p>}
         </div>

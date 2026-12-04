@@ -1,6 +1,7 @@
+import { frontMessageText } from './front-message'
 import { createHash } from 'node:crypto'
 import { ServiceError } from '@/lib/services/errors'
-import { bizcardFrontCopy, bizcardName, bizcardSocial, bizcardWebsite } from './bizcard-copy'
+import { bizcardFrontCopy, bizcardName, printSocialAccounts, bizcardWebsite } from './bizcard-copy'
 import { BIZCARD_THEMES, resolveBizcard } from './bizcard-themes'
 import type { loadCardQrContext } from './context'
 import type { CardQrDesign } from './design'
@@ -40,8 +41,9 @@ export function postcardRenderInputs(context: Context, design: CardQrDesign, the
   }
   const fullName = site.status === 'ready' ? site.fullName : undefined
   const snapshot = snapshotPostcardOptions(options, context.settings)
-  const front = (thankYou = snapshot.thankYouFront) => renderPostcardFront({
-    theme, ...bizcardFrontCopy({ ...context.settings, fullName }), thankYou,
+  const front = (withMessage = true, legacyDownload = false) => renderPostcardFront({
+    theme, ...bizcardFrontCopy({ ...context.settings, fullName }), thankYou: false,
+    frontMessage: withMessage ? frontMessageText(snapshot) || (legacyDownload ? 'Thank You' : '') : '',
     preferTwo: theme.group !== 'custom',
   })
   const back = async (onWarning?: (warning: string) => void) => renderPostcardBack({
@@ -51,7 +53,8 @@ export function postcardRenderInputs(context: Context, design: CardQrDesign, the
     name: bizcardName(context.settings.displayName, fullName),
     email: context.settings.email,
     website: bizcardWebsite(context.customDomain),
-    social: bizcardSocial(context.settings.socialHandles, design.socialPlatform),
+    social: { handle: '', platform: '' },
+    socials: printSocialAccounts(context.settings.socialHandles, design),
     portrait: snapshot.profilePhotoUrl && snapshot.profilePhotoFraming
       ? await loadPostcardPortrait(snapshot.profilePhotoUrl, snapshot.profilePhotoFraming, theme.text_colors.back)
       : null,

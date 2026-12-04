@@ -114,13 +114,13 @@ describe('card copy', () => {
     expect(bizcardSocial({ facebook: 'https://www.facebook.com/profile.php?id=1' })).toEqual({ handle: '', platform: '' })
     expect(bizcardSocial({ youtube: '@fizz.tv' }, 'youtube')).toEqual({ handle: '@fizz.tv', platform: 'youtube' })
     expect(bizcardSocialHint(louis, 'facebook')).toBe(
-      "Add your Facebook link in Site settings to show it. Until then the card uses your TikTok handle, with that app's icon.",
+      "Add your Facebook VIP link in Site settings to show it. Until then the card uses your TikTok handle, with that app's icon.",
     )
     expect(bizcardSocialHint(louis, 'tiktok')).toBe(
       'Your TikTok handle shows on the back with the TikTok icon.',
     )
     expect(bizcardSocialHint({ facebook: 'https://facebook.com/profile.php' }, 'facebook')).toBe(
-      'Add your Facebook link in Site settings to show it on the card.',
+      'Add your Facebook VIP link in Site settings to show it on the card.',
     )
     expect(bizcardWebsite('www.DudesFizzfest.com')).toBe('dudesfizzfest.com')
     expect(bizcardWebsite(null)).toBe('')

@@ -506,3 +506,5 @@ Louis approved a small code fix on `cursor/fix-duplicate-sb-01-theme-code-86cd` 
 
 `codex/cards-qr-shop-chunk1` starts at `05556bca` on `codex/workspace-postcards-v5` and may deploy only to the Suite Smoke preview project. Remove this temporary registration and its three config entries before merge.
 
+
+2026-12-03 — `codex/cards-qr-shop-chunk2` has a temporary Smoke preview registration. Remove the registration before merge.

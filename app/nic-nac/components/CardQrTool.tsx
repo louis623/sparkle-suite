@@ -16,7 +16,7 @@ import {
   CARD_QR_ICON_LABELS,
   CARD_QR_SOCIAL_PLATFORMS,
   CARD_QR_SOCIAL_PLATFORM_LABELS,
-  parseCardQrSocialPlatform,
+  type CardQrSocialPlatform,
   DEFAULT_CARD_QR_DESIGN,
   cleanTextLinkNumber,
   parseCardQrDesign,
@@ -34,7 +34,8 @@ import {
   type CardQrFlyerFormat,
 } from '@/lib/workspace/card-qr/flyer-format'
 import { CARD_QR_ENTRY_TITLE } from '@/lib/workspace/card-qr/access'
-import { bizcardSocialHint } from '@/lib/workspace/card-qr/bizcard-copy'
+import { facebookVipPrintLabel } from '@/lib/workspace/card-qr/bizcard-copy'
+import { FRONT_MESSAGES, FRONT_MESSAGE_LIMIT, frontMessageText, type FrontMessage } from '@/lib/workspace/card-qr/front-message'
 import { cardQrIconArt } from '@/lib/workspace/card-qr/qr-icon'
 import {
   CARD_QR_DESIGN_THEME_SITE,
@@ -207,6 +208,8 @@ export function CardQrTool({
   const [cardError, setCardError] = useState<string | null>(null)
   const [cardPending, setCardPending] = useState<string | null>(null)
   const [cardWarnings, setCardWarnings] = useState<string[]>([])
+  const [warmPreview, setWarmPreview] = useState<{ key: string; side: PrintPreviewSide } | null>(null)
+  const designSaves = useRef(Promise.resolve())
   const [lightbox, setLightbox] = useState<{ proofKey: string; side: PrintPreviewSide } | null>(null)
   /** Design theme picker: per visit only (never saved, never changes the live site). */
   const [designTheme, setDesignTheme] = useState<string>(CARD_QR_DESIGN_THEME_SITE)
@@ -247,10 +250,10 @@ export function CardQrTool({
     const bare = origin && repId ? buildCardQrShortUrl(origin, repId) : null
     return bare ? withCardQrVisitSource(bare) : null
   }, [origin, repId])
-  const cardKey = JSON.stringify({ hasCustomDomain, fields: design.fields, qrIcon, textLinkNumber, socialPlatform: design.socialPlatform, appearancePreset, designTheme, displayName, businessName, email, socialHandles })
+  const cardKey = JSON.stringify({ hasCustomDomain, design, qrIcon, textLinkNumber, appearancePreset, designTheme, displayName, businessName, email, socialHandles })
 
   const postcardRequest = isPostcard && postcardProfile && destinationUrl
-    ? JSON.stringify({ design, theme: printTheme, options: { thankYouFront: postcardProfile.thankYouFront, showProfilePhoto: postcardProfile.showProfilePhoto } })
+    ? JSON.stringify({ design, theme: printTheme, options: postcardProfile })
     : null
   const postcardPreview = usePostcardProof(postcardRequest, postcardRevision)
   const proof = postcardPreview.proof
@@ -259,12 +262,39 @@ export function CardQrTool({
       key: JSON.stringify([postcardRequest, postcardRevision, proof.front.digest, proof.back.digest]),
       source: {
         request: postcardRequest,
-        thankYou: Boolean(postcardProfile?.thankYouFront),
+        message: Boolean(postcardProfile && frontMessageText(postcardProfile)),
         digests: { front: proof.front.digest, back: proof.back.digest },
       },
     } : null
     : !cardLoading && cardFront?.key === cardKey && cardBack?.key === cardKey
       ? { key: JSON.stringify([cardFront.url, cardBack.url]), source: { front: cardFront.url, back: cardBack.url } } : null
+  const messageOptions = isPostcard && postcardProfile ? postcardProfile : design
+  const messageChoice = messageOptions.frontMessage ?? (isPostcard && postcardProfile?.thankYouFront ? 'thank_you' : 'none')
+  const messageCustom = messageOptions.frontMessageCustom ?? ''
+  const messageText = frontMessageText(messageOptions)
+  const socialPlatforms = design.socialPlatforms ?? [design.socialPlatform]
+
+  function updateFrontMessage(frontMessage: FrontMessage, frontMessageCustom = messageCustom) {
+    const message = { frontMessage, frontMessageCustom }
+    if (isPostcard && postcardProfile) {
+      updatePostcardOptions({ ...postcardProfile, ...message, thankYouFront: frontMessage === 'thank_you' })
+    } else {
+      saveDesign({ ...design, ...message })
+    }
+  }
+
+  function toggleSocial(platform: CardQrSocialPlatform) {
+    const next = socialPlatforms.includes(platform)
+      ? socialPlatforms.filter(account => account !== platform)
+      : [...socialPlatforms, platform]
+    if (next.length > 3) return
+    saveDesign({ ...design, socialPlatforms: next, socialPlatform: next[0] ?? design.socialPlatform })
+  }
+
+  function warmLightbox(side: PrintPreviewSide) {
+    if (lightboxProof) setWarmPreview({ key: lightboxProof.key, side })
+  }
+
   function openLightbox(side: PrintPreviewSide) {
     if (lightboxProof) setLightbox({ proofKey: lightboxProof.key, side })
   }
@@ -517,12 +547,12 @@ export function CardQrTool({
     designTouched.current = true
     setDesign(next)
     setNotice(null)
-    void fetch('/api/workspace/card-qr', {
+    designSaves.current = designSaves.current.then(() => fetch('/api/workspace/card-qr', {
       method: 'PUT',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ design: next }),
-    })
+    }))
       .then(async (response) => {
         if (!response.ok) return
         const body = await response.json()
@@ -547,6 +577,25 @@ export function CardQrTool({
     const cleaned = cleanTextLinkNumber(textLinkDraft)
     setTextLinkDraft(cleaned)
     if (cleaned !== design.textLinkNumber) saveDesign({ ...design, textLinkNumber: cleaned })
+  }
+
+  async function downloadPlainCardFront() {
+    if (!messageText) return downloadCardPng('front')
+    setCardError(null)
+    try {
+      const response = await fetch('/api/workspace/card-qr/card', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ output: 'plain-front', design, theme: printTheme }),
+      })
+      if (!response.ok) throw new Error(await readError(response))
+      const blob = await response.blob()
+      if (blob.type !== 'image/png') throw new Error('The print file did not come back as a PNG.')
+      downloadBlob(blob, 'sparkle-business-card-front.png')
+    } catch (error) {
+      setCardError(error instanceof Error ? error.message : 'Could not download the card front.')
+    }
   }
 
   function downloadCardPng(side: 'front' | 'back') {
@@ -667,7 +716,7 @@ export function CardQrTool({
           theme: printTheme,
           ...(isPostcard && postcardProfile && postcardPreview.proof ? {
             productType: 'postcards',
-            postcardOptions: { thankYouFront: postcardProfile.thankYouFront, showProfilePhoto: postcardProfile.showProfilePhoto },
+            postcardOptions: postcardProfile,
             postcardProof: { front: postcardPreview.proof.front.digest, back: postcardPreview.proof.back.digest },
           } : {}),
           approval: { detailsConfirmed: Boolean(detailsConfirmedAt), qrScanned: Boolean(qrScannedAt), detailsConfirmedAt, qrScannedAt },
@@ -995,14 +1044,28 @@ export function CardQrTool({
               <label><input type="radio" name="card-qr-product" checked={isPostcard} onChange={() => setPrintProduct('postcards')} />Postcards</label>
             </fieldset>
           ) : null}
+          <fieldset className={styles.printControls} disabled={busy === 'checkout'}>
+            <legend className={styles.fieldLabel}>Front message</legend>
+            <div className={styles.toggles}>
+              {(Object.entries(FRONT_MESSAGES) as [FrontMessage, string][]).map(([value, label]) => (
+                <button key={value} type="button" className={styles.toggle}
+                  aria-pressed={messageChoice === value} onClick={() => updateFrontMessage(value)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {messageChoice === 'custom' ? (
+              <label className={styles.field}>
+                <span className={styles.fieldLabel}>Custom message</span>
+                <input className={styles.input} maxLength={FRONT_MESSAGE_LIMIT} value={messageCustom}
+                  onChange={event => updateFrontMessage('custom', event.target.value)} />
+                <span className={styles.hint}>{messageCustom.length}/{FRONT_MESSAGE_LIMIT}</span>
+              </label>
+            ) : null}
+          </fieldset>
           {isPostcard && postcardProfile ? (
             <fieldset className={styles.printControls} disabled={busy === 'checkout'}>
               <legend className={styles.fieldLabel}>Postcard options</legend>
-              <label>
-                <input type="checkbox" checked={postcardProfile.thankYouFront}
-                  onChange={event => updatePostcardOptions({ ...postcardProfile, thankYouFront: event.target.checked })} />
-                Thank You on the front
-              </label>
               {postcardProfile.hasProfilePhoto ? (
                 <label>
                   <input type="checkbox" checked={postcardProfile.showProfilePhoto}
@@ -1046,24 +1109,33 @@ export function CardQrTool({
                 <p className={styles.hint}>The discount code is a blank line so you can write a code in by hand.</p>
               ) : null}
               {design.fields.social ? (
-                <label className={`${styles.field} ${styles.socialField}`}>
-                  <span className={styles.fieldLabel}>Social platform</span>
-                  <select
-                    className={styles.input}
-                    value={design.socialPlatform}
-                    onChange={(event) => {
-                      const next = parseCardQrSocialPlatform(event.target.value)
-                      if (next && next !== design.socialPlatform) saveDesign({ ...design, socialPlatform: next })
-                    }}
-                  >
-                    {CARD_QR_SOCIAL_PLATFORMS.map((platform) => (
-                      <option key={platform} value={platform}>{CARD_QR_SOCIAL_PLATFORM_LABELS[platform]}</option>
-                    ))}
-                  </select>
-                  <span className={styles.hint}>
-                    {bizcardSocialHint(socialHandles, design.socialPlatform, product)}
-                  </span>
-                </label>
+                <fieldset className={styles.socialField}>
+                  <legend className={styles.fieldLabel}>Social accounts</legend>
+                  <p className={styles.hint}>Pick up to 3 in the order you want them printed.</p>
+                  <ul className={styles.socialAccounts}>
+                    {CARD_QR_SOCIAL_PLATFORMS.map(platform => {
+                      const selected = socialPlatforms.indexOf(platform)
+                      const hasLink = Boolean(socialHandles[platform]?.trim())
+                      const label = CARD_QR_SOCIAL_PLATFORM_LABELS[platform]
+                      return (
+                        <li key={platform}>
+                          <button type="button" className={styles.toggle} aria-label={label} aria-pressed={selected >= 0}
+                            disabled={(!hasLink && selected < 0) || (selected < 0 && socialPlatforms.length >= 3)}
+                            onClick={() => toggleSocial(platform)}>{label}{selected >= 0 ? <span aria-hidden="true"> · {selected + 1}</span> : null}</button>
+                          {!hasLink ? <span className={styles.hint}>Not set yet. Add it in <Link href="/nic-nac?section=site-settings">My Website</Link>.</span> : null}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  {socialPlatforms.includes('facebook') && socialHandles.facebook ? (
+                    <label className={styles.field}>
+                      <span className={styles.fieldLabel}>Facebook VIP group name</span>
+                      <input className={styles.input} maxLength={32}
+                        value={design.facebookVipLabel ?? facebookVipPrintLabel(socialHandles.facebook)}
+                        onChange={event => saveDesign({ ...design, facebookVipLabel: event.target.value })} />
+                    </label>
+                  ) : null}
+                </fieldset>
               ) : null}
             </div>
           </div>
@@ -1073,10 +1145,10 @@ export function CardQrTool({
               <div className={styles.cardStage} aria-label="Postcard preview" aria-busy={postcardPreview.loading}>
                 {(['front', 'back'] as const).map(side => {
                   const file = postcardPreview.proof?.[side]
-                  const label = side === 'back' ? 'Back' : postcardProfile?.thankYouFront ? 'Thank You front' : 'Front'
+                  const label = side === 'back' ? 'Back' : messageText ? messageText + ' front' : 'Front'
                   return (
                     <CardQrPreviewSide key={side} url={file?.url} alt={`Postcard ${label.toLowerCase()}`}
-                      label={label} width={960} height={653} onOpen={() => openLightbox(side)} />
+                      label={label} width={960} height={653} onWarm={() => warmLightbox(side)} onOpen={() => openLightbox(side)} />
                   )
                 })}
               </div>
@@ -1095,7 +1167,7 @@ export function CardQrTool({
                 {([
                   ['pdf', 'Download print PDF'],
                   ['front', 'Front PNG'],
-                  ...(postcardProfile?.thankYouFront ? [['thank-you', 'Thank You front PNG']] as const : []),
+                  ...(messageText ? [['thank-you', messageText + ' front PNG']] as const : []),
                   ['back', 'Back PNG'],
                 ] as const).map(([output, label]) => (
                   <button key={output} type="button" className={styles.button}
@@ -1115,9 +1187,9 @@ export function CardQrTool({
                 ) : cardFront && cardBack ? (
                   <>
                     <CardQrPreviewSide url={cardFront.url} alt="Business card front" label="Front"
-                      width={1125} height={675} disabled={!lightboxProof} onOpen={() => openLightbox('front')} />
+                      width={1125} height={675} disabled={!lightboxProof} onWarm={() => warmLightbox('front')} onOpen={() => openLightbox('front')} />
                     <CardQrPreviewSide url={cardBack.url} alt="Business card back" label="Back"
-                      width={1125} height={675} disabled={!lightboxProof} onOpen={() => openLightbox('back')} />
+                      width={1125} height={675} disabled={!lightboxProof} onWarm={() => warmLightbox('back')} onOpen={() => openLightbox('back')} />
                   </>
                 ) : (
                   <p className={styles.hint}>
@@ -1140,10 +1212,14 @@ export function CardQrTool({
                   type="button"
                   className={styles.button}
                   disabled={!cardFront || cardLoading || Boolean(cardPending)}
-                  onClick={() => downloadCardPng('front')}
+                  onClick={() => void downloadPlainCardFront()}
                 >
                   Front PNG
                 </button>
+                {messageText ? (
+                  <button type="button" className={styles.button} disabled={!cardFront || cardLoading}
+                    onClick={() => downloadCardPng('front')}>{messageText} front PNG</button>
+                ) : null}
                 <button
                   type="button"
                   className={styles.button}
@@ -1332,6 +1408,7 @@ export function CardQrTool({
               onSideChange={openLightbox}
               onClose={() => setLightbox(null)}
               source={lightboxProof.source}
+              warmSide={warmPreview?.key === lightboxProof.key ? warmPreview.side : null}
               downloadPdf={postcardRequest ? () => void downloadPostcard('pdf') : downloadCardPdf}
               pdfLabel={busy === 'postcard-pdf' ? 'Preparing…' : busy === 'card-pdf' ? 'Making print PDF…' : 'Download print PDF'}
               pdfDisabled={postcardRequest ? Boolean(busy) : busy === 'card-pdf'}

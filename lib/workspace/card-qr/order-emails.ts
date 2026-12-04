@@ -12,6 +12,7 @@ export interface CardQrOrderEmailFacts {
   amountCents: number
   address: CardQrShipAddress
   theme: string
+  frontMessage?: string
 }
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`
@@ -28,6 +29,7 @@ function printerPacketLines(f: CardQrOrderEmailFacts) {
     `Quantity: ${f.quantity} ${postcard ? 'postcards' : 'cards'}`,
     `Paid: ${money(f.amountCents)} (all-in: print, tax, UPS Ground)`,
     `Theme: ${f.theme}`,
+    ...(f.frontMessage ? ['Front message: ' + f.frontMessage] : []),
     ...(postcard ? [`Postcard spec: ${POSTCARD_PRINT_SPEC.trim} landscape trim, ${POSTCARD_PRINT_SPEC.bleed} bleed, ${POSTCARD_PRINT_SPEC.safe} safe, 300 dpi. ${POSTCARD_PRINT_SPEC.stock}.`] : []),
     '',
     'Ship to:',
