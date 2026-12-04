@@ -1,7 +1,3 @@
-## December 1, 2026 — Workspace postcards draft
-
-`codex/workspace-postcards-v5` starts at `5472142f2e4e` and may deploy only to Suite Smoke project `prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ`, environment `preview`. Remove this temporary registration and its three config entries before merge.
-
 ## November 27, 2026 — Christmas Jewelers Bench
 
 Louis approved the disposable community-build workbench on the existing production branch for this Community theme.
@@ -502,11 +498,3 @@ Louis explicitly approved registering `C:\Users\louis\.codex\visualizations\2026
 
 Louis approved a small code fix on `cursor/fix-duplicate-sb-01-theme-code-86cd` from `codex/nic-nac-trade-hardening`. Silver Bells uses `SV-01`; Sunset Beach keeps `SB-01`. Preview only on Sparkle Suite Smoke (`prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ`). No production-branch, default-branch, database, or Live change.
 
-## December 3, 2026 — Cards & QR shop, chunk 1
-
-`codex/cards-qr-shop-chunk1` starts at `05556bca` on `codex/workspace-postcards-v5` and may deploy only to the Suite Smoke preview project. Remove this temporary registration and its three config entries before merge.
-
-
-2026-12-03 — `codex/cards-qr-shop-chunk2` has a temporary Smoke preview registration. Remove the registration before merge.
-
-2026-12-03 — `codex/cards-qr-shop-chunk3` has a temporary Smoke preview registration. Remove the registration before merge.

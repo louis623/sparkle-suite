@@ -28,10 +28,6 @@
   ],
   "policy": "deny-unlisted",
   "activeBranches": [
-    "codex/cards-qr-shop-chunk3",
-    "codex/cards-qr-shop-chunk2",
-    "codex/workspace-postcards-v5",
-    "codex/cards-qr-shop-chunk1",
     "codex/suite-dance-floor-phase2-editable-floor",
     "codex/suite-dance-floor-phase1-page-frame",
     "codex/suite-swap-request-redesign-rebased",
@@ -104,10 +100,6 @@
     "codex/live-lineup-208-reporting"
   ],
   "previewBranches": {
-    "codex/cards-qr-shop-chunk3": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
-    "codex/cards-qr-shop-chunk2": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
-    "codex/workspace-postcards-v5": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
-    "codex/cards-qr-shop-chunk1": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
     "codex/suite-dance-floor-phase2-editable-floor": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
     "codex/suite-dance-floor-phase1-page-frame": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
     "codex/suite-swap-request-redesign-rebased": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
@@ -368,10 +360,6 @@
   "temporaryDeploymentUrls": "provenance-only",
   "lastReviewed": "2026-10-18",
   "branchBases": {
-    "codex/cards-qr-shop-chunk3": "codex/cards-qr-shop-chunk2",
-    "codex/cards-qr-shop-chunk2": "codex/cards-qr-shop-chunk1",
-    "codex/workspace-postcards-v5": "codex/nic-nac-trade-hardening",
-    "codex/cards-qr-shop-chunk1": "codex/workspace-postcards-v5",
     "codex/suite-dance-floor-phase2-editable-floor": "codex/suite-dance-floor-phase1-page-frame",
     "codex/suite-dance-floor-phase1-page-frame": "codex/suite-swap-request-redesign-rebased",
     "codex/suite-swap-request-redesign-rebased": "codex/nic-nac-trade-hardening",
