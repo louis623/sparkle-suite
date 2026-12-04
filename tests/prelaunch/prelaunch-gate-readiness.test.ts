@@ -79,10 +79,10 @@ describe('prelaunch gate readiness', () => {
       },
       {
         key: 'start_work_fee',
-        label: 'First month',
+        label: 'Subscription payment',
         status: 'disabled',
         displayStatus: 'Use a monthly payment link',
-        detail: 'Your build starts once your first month is paid.',
+        detail: 'Payment status updates after checkout.',
       },
       {
         key: 'launch_fee',
@@ -121,10 +121,10 @@ describe('prelaunch gate readiness', () => {
       },
       {
         key: 'start_work_fee',
-        label: 'First month',
+        label: 'Subscription payment',
         status: 'disabled',
         displayStatus: 'Use a monthly payment link',
-        detail: 'Your build starts once your first month is paid.',
+        detail: 'Payment status updates after checkout.',
       },
       {
         key: 'launch_fee',

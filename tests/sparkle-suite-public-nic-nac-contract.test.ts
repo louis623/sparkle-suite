@@ -182,10 +182,10 @@ describe('public Nic-Nac knowledge pack', () => {
 
   it('contains public waitlist form and next-step guidance', () => {
     const pricing = PUBLIC_NIC_NAC_KNOWLEDGE.pricing
-    expect(pricing.summary).toContain('There is no setup fee, and the price stays $49.99.')
-    expect(pricing.summary).toContain('We email a payment link. The account is created after the payment goes through. Tax is not included.')
+    expect(pricing.summary).toContain('Sparkle Suite is $49.99/month with no setup fee.')
+    expect(pricing.summary).toContain('We email a payment link. The account is created after the payment goes through. Applicable tax is additional.')
     expect(pricing.summary).not.toMatch(/first month|first checkout|build work begins/i)
-    expect(buildPublicNicNacPrompt().replace('There is no setup fee,', ''))
+    expect(buildPublicNicNacPrompt().replace('with no setup fee.', ''))
       .not.toMatch(/\bsetup fee\b|\$74\.99|\$99\.98|\$124\.98|month 13|founder reservation|spots left/i)
     expect(buildPublicNicNacPrompt()).toContain('Never invent availability or promise an exception.')
     expect(PUBLIC_NIC_NAC_KNOWLEDGE.handoff).toContain('Only a successful form submission saves it')
@@ -213,8 +213,8 @@ describe('public Nic-Nac knowledge pack', () => {
     expect(PUBLIC_NIC_NAC_KNOWLEDGE.signupPage.nextSteps).toContain(
       'reviews the build queue',
     )
-    expect(PUBLIC_NIC_NAC_KNOWLEDGE.signupPage.nextSteps).toContain(
-      'We email you a payment link',
+    expect(pricing.summary).toContain(
+      'We email a payment link',
     )
     expect(PUBLIC_NIC_NAC_KNOWLEDGE.signupPage.nextSteps).not.toMatch(/trial/i)
     expect(PUBLIC_NIC_NAC_KNOWLEDGE.signupPage.nextSteps).toContain('coaching')

@@ -1,3 +1,5 @@
+import { SPARKLE_SUITE_PLAN_SUMMARY } from '@/lib/sparkle-suite/subscription-offer'
+
 export interface SparkleSuitePrelaunchEmailContent {
   subject: string
   text: string
@@ -24,8 +26,8 @@ export function buildPrelaunchWaitlistWelcomeEmailContent(
       `Hi ${recipientName},`,
       'Thanks for joining the Sparkle Suite build queue. Your details are saved.',
       'We are building Sparkle Suite sites now to help reps create a better customer experience with less patchwork behind the scenes.',
-      'Next, we will be in touch about your site, your current setup, and the steps to get started. We will confirm pricing and payment details with you before any paid setup begins.',
-      'Sparkle Suite is $49.99 a month with no setup fee. Your build starts once your first month is paid.',
+      'Next, we will be in touch about your site, your current setup, and the steps to get started.',
+      SPARKLE_SUITE_PLAN_SUMMARY,
       consultUrl
         ? `If you are ready to book the first consult, use this link: ${consultUrl}`
         : 'We will email you with the next step. You can also reply here any time.',
@@ -49,7 +51,7 @@ export function buildPrelaunchConsultOutreachEmailContent(
       consultUrl
         ? `Please choose a consult time here: ${consultUrl}`
         : 'Reply with a couple of times that work for you and we will get the consult scheduled.',
-      'On the consult, we will confirm your site setup, agreement, first-month payment, and launch checklist before build work starts.',
+      'On the consult, we will confirm your site setup, agreement, and launch checklist.',
       'Sparkle Suite',
     ]),
   }

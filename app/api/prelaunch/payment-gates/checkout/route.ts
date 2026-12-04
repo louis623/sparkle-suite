@@ -164,7 +164,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           code: 'START_WORK_FEE_RETIRED',
-          error: 'Use a $49.99 monthly payment link for the first month.',
+          error: 'Use a Sparkle Suite monthly payment link.',
         },
         { status: 410 },
       )
