@@ -1,3 +1,4 @@
+import { sendPrintOrderApproval } from './print-order-emails'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendCardQrEmailViaResend, type CardQrEmailSender } from '@/lib/workspace/card-qr/order-emails'
@@ -31,11 +32,19 @@ export async function runCardQrApproverEmailCheck(
     .order('paid_at', { ascending: true })
     .limit(50)
   if (error) throw new Error(`CARD_QR_CHECK_QUERY_FAILED: ${error.message}`)
-  const orders = (data ?? []) as CardQrUnsentOrder[]
+  const parent = await db.from('rep_print_orders')
+    .select('id, order_number, paid_at, approver_email_status, approver_email_attempts, fulfillment_email_error')
+    .eq('status', 'paid').is('fulfillment_email_sent_at', null).lt('paid_at', cutoff)
+    .order('paid_at', { ascending: true }).limit(50)
+  if (parent.error && parent.error.code !== '42P01' && parent.error.code !== 'PGRST205') {
+    throw new Error('Could not load pending print approvals.')
+  }
+  const orders = [...(data ?? []), ...(parent.data ?? [])] as CardQrUnsentOrder[]
+  const printOrderIds = new Set((parent.data ?? []).map(order => order.id))
 
   const retried: Array<{ orderNumber: string; result: CardQrApproverEmailResult }> = []
   for (const o of orders) {
-    retried.push({ orderNumber: o.order_number, result: await sendCardQrApproverEmail(o.id, { db, send }) })
+    retried.push({ orderNumber: o.order_number, result: printOrderIds.has(o.id) ? await sendPrintOrderApproval(o.id, db, send) : await sendCardQrApproverEmail(o.id, { db, send }) })
   }
   const stillUnsent = retried.filter((r) => r.result !== 'sent')
 
@@ -50,9 +59,9 @@ export async function runCardQrApproverEmailCheck(
     try {
       await send({
         to: deps.approverTo ?? cardQrApproverEmail(),
-        subject: `ACTION: ${stillUnsent.length} paid business card order${stillUnsent.length === 1 ? '' : 's'} missing the approval email`,
+        subject: `ACTION: ${stillUnsent.length} paid print order${stillUnsent.length === 1 ? '' : 's'} missing the approval email`,
         text: [
-          'These paid business card orders still have no APPROVAL NEEDED email, so nothing has gone to the printer:',
+          'These paid print orders still have no APPROVAL NEEDED email, so nothing has gone to the printer:',
           '',
           ...lines,
           '',

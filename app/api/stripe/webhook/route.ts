@@ -4,7 +4,9 @@ import { getStripe } from '@/lib/stripe/client'
 import { getStripeConfig } from '@/lib/stripe/config'
 import { stripeCentsToWalletMils } from '@/lib/services/wallet-units'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { POSTCARD_STRIPE_PRODUCT } from '@/lib/workspace/card-qr/postcard-checkout'
 import { CARD_QR_STRIPE_PRODUCT } from '@/lib/workspace/card-qr/checkout'
+import { finishPrintOrder, PRINT_ORDER_PRODUCT } from '@/lib/workspace/card-qr/print-order'
 import { fulfillPaidCardQrSession } from '@/lib/workspace/card-qr/order-fulfillment'
 import { cardQrStripeRuntime } from '@/lib/workspace/card-qr/access'
 import { upsertPrelaunchLaunchGate } from '@/lib/prelaunch/launch-gates'
@@ -496,8 +498,13 @@ async function handlePrelaunchPaymentGateCheckout(
 async function handleCheckoutCompleted(event: Stripe.Event) {
   const session = event.data.object as Stripe.Checkout.Session
 
-  // Business cards (Smoke, test mode only). Refusals are logged, not thrown, so Stripe does not retry them.
-  if (session.metadata?.sparkle_product === CARD_QR_STRIPE_PRODUCT) {
+  if (session.metadata?.sparkle_product === PRINT_ORDER_PRODUCT) {
+    if (event.livemode === session.livemode) await finishPrintOrder(session, 'webhook')
+    return
+  }
+
+  // Print orders. Refusals are logged so Stripe does not retry invalid payments.
+  if (session.metadata?.sparkle_product === CARD_QR_STRIPE_PRODUCT || session.metadata?.sparkle_product === POSTCARD_STRIPE_PRODUCT) {
     if (event.livemode && !cardQrStripeRuntime().allowLive) {
       logStripeEvent('error', event, { phase: 'card_qr_order', refused: true, reason: 'livemode_event' })
       return
@@ -655,6 +662,10 @@ async function handleCheckoutCompleted(event: Stripe.Event) {
 
 async function handleCheckoutExpired(event: Stripe.Event) {
   const session = event.data.object as Stripe.Checkout.Session
+  if (session.metadata?.sparkle_product === PRINT_ORDER_PRODUCT) {
+    if (event.livemode === session.livemode) await finishPrintOrder(session, 'webhook', false)
+    return
+  }
   if (session.metadata?.sparkle_suite_payment_first === 'true') {
     await expirePaymentLinkFromSession({
       sessionId: session.id,

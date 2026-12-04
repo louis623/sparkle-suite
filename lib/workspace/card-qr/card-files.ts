@@ -1,14 +1,15 @@
+import { frontMessageText } from './front-message'
 import { readCardQrDesignTheme } from '@/lib/workspace/card-qr/design-theme'
 import type { CardQrDesign } from '@/lib/workspace/card-qr/design'
 import { FlyerQrDecodeError, assertFlyerQrDecodes } from '@/lib/workspace/card-qr/flyer-decode'
 import { resolveBizcard, type BizcardKey } from '@/lib/workspace/card-qr/bizcard-themes'
-import { bizcardFrontCopy, bizcardName, bizcardSocial, bizcardWebsite } from '@/lib/workspace/card-qr/bizcard-copy'
+import { bizcardFrontCopy, bizcardName, printSocialAccounts, bizcardWebsite } from '@/lib/workspace/card-qr/bizcard-copy'
 import { buildBizcardPrintPdf, renderBizcardBack, renderBizcardFront } from '@/lib/workspace/card-qr/bizcard-render'
 import { requireCardQrShortUrl } from '@/lib/workspace/card-qr/short-link'
 import type { loadCardQrContext } from '@/lib/workspace/card-qr/context'
 
 type Context = Awaited<ReturnType<typeof loadCardQrContext>>
-export type CardQrCardOutput = 'front' | 'back' | 'pdf'
+export type CardQrCardOutput = 'front' | 'plain-front' | 'back' | 'pdf'
 
 export type CardQrCardFiles =
   | { status: 'being_built' }
@@ -36,9 +37,11 @@ export async function renderCardQrCardFiles(context: Context, design: CardQrDesi
   const qrUrl = requireCardQrShortUrl(context.origin, context.repId)
   const front = output === 'back'
     ? null
-    : await renderBizcardFront({ key, ...bizcardFrontCopy({ ...context.settings, fullName: resolved.fullName }) })
-  const social = bizcardSocial(context.settings.socialHandles, design.socialPlatform)
-  const back = output === 'front'
+    : await renderBizcardFront({ key, ...bizcardFrontCopy({ ...context.settings, fullName: resolved.fullName }),
+      message: output === 'plain-front' ? '' : frontMessageText(design),
+    })
+  const socials = printSocialAccounts(context.settings.socialHandles, design)
+  const back = output === 'front' || output === 'plain-front'
     ? null
     : await renderBizcardBack({
         key,
@@ -49,8 +52,8 @@ export async function renderCardQrCardFiles(context: Context, design: CardQrDesi
         email: context.settings.email,
         website: bizcardWebsite(context.customDomain),
         textLinkNumber: design.textLinkNumber,
-        social: social.handle,
-        socialPlatform: social.platform,
+        social: '',
+        socials,
       })
   if (back) {
     const t = back.layout.tile

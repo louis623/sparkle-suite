@@ -308,6 +308,12 @@ const SECONDARY_WORKSPACE_SECTIONS = [
     comingSoon: true,
   },
   {
+    key: CARD_QR_WORKSPACE_SECTION,
+    label: CARD_QR_ENTRY_TITLE,
+    shortLabel: CARD_QR_ENTRY_TITLE,
+    icon: QrCode,
+  },
+  {
     key: 'customer-list',
     label: 'Customer List',
     shortLabel: 'Customers',
@@ -336,12 +342,6 @@ const SECONDARY_WORKSPACE_SECTIONS = [
     label: 'Message Center',
     shortLabel: 'Messages',
     icon: MessagesSquare,
-  },
-  {
-    key: CARD_QR_WORKSPACE_SECTION,
-    label: CARD_QR_ENTRY_TITLE,
-    shortLabel: CARD_QR_ENTRY_TITLE,
-    icon: QrCode,
   },
   {
     key: 'recipes',

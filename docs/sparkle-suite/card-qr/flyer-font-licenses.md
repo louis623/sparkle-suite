@@ -35,3 +35,9 @@ Themes that name those faces use OFL look-alikes, recorded in `FLYER_FONT_SUBSTI
 | Ranade | DM Sans |
 
 Customer sites that load the same Fontshare fonts in the browser are outside this build.
+
+## Rose Quartz postcard print
+
+The postcard renderer uses official Sharpie (heading) and Ranade (body) TTFs. It reads the same Fontshare stylesheet as the customer site at `api.fontshare.com` and fetches the closest available requested weights from `cdn.fontshare.com`. The renderer keeps parsed faces in process memory. If the CSS or first CDN request fails, it retries using the recorded official CDN URLs. If that fails, the renderer stops with a font error.
+
+The ITF Free Font License v2.0 permits commercial print and document embedding. The postcard renderer distributes neither the font software nor converted font files. The source tree holds the official fallback URLs only. This applies to Rose Quartz postcards. [ITF Free Font License](https://www.fontshare.com/licenses/itf-free-font-license)

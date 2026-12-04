@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { ServiceError } from '@/lib/services/errors'
 import { cardQrErrorResponse, loadCardQrContext } from '@/lib/workspace/card-qr/context'
@@ -9,10 +10,10 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-type Output = 'front' | 'back' | 'pdf'
+type Output = 'front' | 'plain-front' | 'back' | 'pdf'
 
 function readOutput(value: unknown): Output {
-  if (value === 'front' || value === 'back' || value === 'pdf') return value
+  if (value === 'front' || value === 'plain-front' || value === 'back' || value === 'pdf') return value
   throw new ServiceError({
     code: 'CARD_QR_CARD_OUTPUT_INVALID',
     message: 'Card output must be front, back, or pdf.',
@@ -69,6 +70,7 @@ export async function POST(request: Request) {
     return new NextResponse(new Uint8Array(png), {
       headers: {
         'Content-Type': 'image/png',
+        'X-Card-Qr-Proof': createHash('sha256').update(png).digest('hex'),
         'Content-Disposition': `attachment; filename="sparkle-business-card-${key}-${output}.png"`,
         // Rep-facing notes (URI-encoded JSON list) when details were wrapped or left off.
         ...(output === 'back' && files.warnings.length ? { 'X-Card-Qr-Card-Warnings': encodeURIComponent(JSON.stringify(files.warnings)) } : {}),
