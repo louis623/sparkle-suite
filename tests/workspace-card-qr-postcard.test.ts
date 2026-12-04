@@ -242,3 +242,13 @@ it('applies all five postcard migrations to fake rows and preserves card numberi
     await db.close()
   }
 }, 15_000)
+
+
+it('fits the approved holiday and VIP headlines on postcards', async () => {
+  for (const [id, frontMessage] of [['christmas_jewelry_workshop', 'Merry Christmas'], ['sparkle_suite_morganite', 'VIP']]) {
+    const theme = getPostcardTheme(id)
+    expect(theme).toBeTruthy()
+    const front = await renderPostcardFront({ theme: theme!, ...renderInput, frontMessage })
+    expect(await sharp(front).metadata()).toMatchObject({ width: 1875, height: 1275 })
+  }
+})

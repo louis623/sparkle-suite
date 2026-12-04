@@ -1,3 +1,4 @@
+import { socialPlatformLabel } from './bizcard-copy'
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference
 /// <reference path="./opentype-js.d.ts" />
 import { readFileSync } from 'node:fs'
@@ -157,7 +158,7 @@ function frontPlate(key: BizcardKey) {
   return readFileSync(path.join(PLATE_DIR, `${key}.jpg`))
 }
 
-function layoutSharedFront(c: BizcardTheme, show: string, first: string) {
+function layoutSharedFront(c: BizcardTheme, show: string, first: string, message = '') {
   const script = first ? `with ${first}` : ''
   let maxw: number
   let maxh: number
@@ -166,6 +167,7 @@ function layoutSharedFront(c: BizcardTheme, show: string, first: string) {
   else if (c.align === 'left') { maxw = Math.floor((SX1 - SX0) * (c.tw ?? 0.45)); maxh = SY1 - SY0 - 40; maxl = 3 }
   else if (c.align === 'top') { maxw = SX1 - SX0 - 40; maxh = Math.floor(H * 0.52); maxl = 2 }
   else { maxw = SX1 - SX0 - 140; maxh = c.cmaxh ?? 215; maxl = 2 }
+  const messageSpace = message ? 48 : 0
   type Fit = { ts: number; tf: Face; tl: string[]; sf: Face; lh: number; gap: number; th: number; block: number }
   let found: Fit | null = null
   let last: Fit | null = null
@@ -178,7 +180,7 @@ function layoutSharedFront(c: BizcardTheme, show: string, first: string) {
     const sh = script ? inkHeight(sf, script) : 0
     const gap = script ? Math.floor(ts * 0.16) : 0
     const th = lh * (tl.length - 1) + Math.floor(ts * 0.78)
-    const block = th + gap + sh
+    const block = messageSpace + th + gap + sh
     last = { ts, tf, tl, sf, lh, gap, th, block }
     if (block <= maxh && (!script || tw(sf, script) <= maxw)) { found = last; break }
   }
@@ -191,7 +193,7 @@ function layoutSharedFront(c: BizcardTheme, show: string, first: string) {
     const lh = Math.floor(ts * 1.1)
     const gap = script ? Math.floor(ts * 0.16) : 0
     const th = lh * (tl.length - 1) + Math.floor(ts * 0.78)
-    found = { ts, tf, tl, sf, lh, gap, th, block: th + gap + (script ? inkHeight(sf, script) : 0) }
+    found = { ts, tf, tl, sf, lh, gap, th, block: messageSpace + th + gap + (script ? inkHeight(sf, script) : 0) }
   }
   const { block } = found
   let y0: number
@@ -199,11 +201,11 @@ function layoutSharedFront(c: BizcardTheme, show: string, first: string) {
   else if (c.align === 'top') y0 = SY0 + 20
   else if (c.align === 'center') y0 = Math.floor((H - block) / 2) - 6
   else y0 = Math.floor((H - block) / 2)
-  return { ...found, script, y0 }
+  return { ...found, script, y0, messageSpace }
 }
 
-async function sharedFront(c: BizcardTheme, show: string, first: string) {
-  const L = layoutSharedFront(c, show, first)
+async function sharedFront(c: BizcardTheme, show: string, first: string, message = '') {
+  const L = layoutSharedFront(c, show, first, message)
   const layers: sharp.OverlayOptions[] = []
   const plate = frontPlate(c.key)
   if (c.panel) {
@@ -231,10 +233,20 @@ async function sharedFront(c: BizcardTheme, show: string, first: string) {
   const xFor = (w: number) => (c.align === 'left' ? SX0 + 14 + (c.panel ? 6 : 0) : Math.floor((W - w) / 2))
   let shadows = ''
   let text = ''
+  if (message) {
+    const f = face(c.key, 'body700', 34)
+    const width = tw(f, message)
+    const x = xFor(width)
+    const y = L.y0
+    const d = capPath(f, message, x, y)
+    if (c.shadow) shadows += '<path d="' + d + '" fill="#000" fill-opacity="0.667" filter="url(#ts)"/>'
+    text += '<path d="' + d + '" fill="' + c.title + '"/>'
+    boxes.push({ x, y, x2: x + width, y2: y + 34 })
+  }
   L.tl.forEach((line, i) => {
     const w = tw(L.tf, line)
     const x = xFor(w)
-    const capy = L.y0 + i * L.lh
+    const capy = L.y0 + L.messageSpace + i * L.lh
     const d = capPath(L.tf, line, x, capy)
     if (c.shadow) shadows += `<path d="${d}" fill="#000" fill-opacity="0.667" filter="url(#ts)"/>`
     text += `<path d="${d}" fill="${c.title}"/>`
@@ -243,7 +255,7 @@ async function sharedFront(c: BizcardTheme, show: string, first: string) {
   if (L.script) {
     const w = tw(L.sf, L.script)
     const x = xFor(w)
-    const y = L.y0 + L.th + L.gap
+    const y = L.y0 + L.messageSpace + L.th + L.gap
     const d = inkPath(L.sf, L.script, x, y)
     if (c.shadow) shadows += `<path d="${d}" fill="#000" fill-opacity="0.667" filter="url(#ts)"/>`
     text += `<path d="${d}" fill="${c.script}"/>`
@@ -327,6 +339,7 @@ export async function renderBizcardFront(input: BizcardFrontInput) {
   const c = BIZCARD_THEMES[input.key]
   const show = input.showTitle.trim() || input.firstName.trim() || 'My Bomb Party Shop'
   const first = input.firstName.trim()
+  if (!c.own && input.message !== 'VIP') return sharedFront(c, show, first, input.message)
   const front = await (c.own ? ownFront(c, show, first) : sharedFront(c, show, first))
   if (!input.message) return front
   const font = face(c.key, 'body700', 34)
@@ -404,7 +417,10 @@ export async function renderBizcardBack(input: BizcardBackInput) {
   const warnings: string[] = []
   let result = await renderBackAttempt(input, socials)
   for (let remaining = socials.length; result.overflow && remaining > 0; remaining -= 1) {
-    warnings.push('Your social handle was left off the card so everything else stays readable.')
+    const label = socialPlatformLabel(socials[remaining - 1].platform)
+    warnings.push(label && input.socials
+      ? 'Your ' + label + ' line was left off the card so everything else stays readable.'
+      : 'Your social handle was left off the card so everything else stays readable.')
     result = await renderBackAttempt(input, socials.slice(0, remaining - 1))
   }
   result.warnings.unshift(...warnings)

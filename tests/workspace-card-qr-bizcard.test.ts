@@ -24,7 +24,7 @@ import {
   resolveBizcard,
   type BizcardKey,
 } from '@/lib/workspace/card-qr/bizcard-themes'
-import { bizcardName, bizcardSocial, bizcardSocialHandle, bizcardSocialHint, bizcardWebsite } from '@/lib/workspace/card-qr/bizcard-copy'
+import { bizcardName, bizcardSocial, bizcardSocialHandle, bizcardSocialHint, bizcardWebsite, printSocialAccounts } from '@/lib/workspace/card-qr/bizcard-copy'
 import { CARD_QR_SHARED_FLYER_THEMES, flyerTextLinkLine } from '@/lib/workspace/card-qr/flyer-copy'
 
 const URL = 'https://sparkle-suite-smoke.vercel.app/q/1aWLyw'
@@ -340,5 +340,30 @@ describe('preflight (Minuteman specs)', () => {
     expect(mid.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(765)
     expect(mid.reduce((a, b) => a + b, 0)).toBeGreaterThan(400)
     expect([...c.data.subarray(8, 12)].reduce((a, b) => a + b, 0)).toBeLessThan(10)
+  })
+})
+
+
+describe('print choices', () => {
+  it('prints selected accounts in order and uses the Facebook VIP name', () => {
+    const design = parseCardQrDesign({
+      socialPlatforms: ['youtube', 'facebook', 'whatnot', 'tiktok'],
+      facebookVipLabel: 'VIP Shop',
+    })
+    expect(printSocialAccounts({
+      youtube: 'https://youtube.com/@fixtureshop',
+      facebook: 'https://www.facebook.com/groups/12345',
+      whatnot: 'https://whatnot.com/user/fixtureshop',
+    }, design)).toEqual([
+      { platform: 'youtube', handle: '@fixtureshop' },
+      { platform: 'facebook', handle: 'VIP Shop' },
+      { platform: 'whatnot', handle: '@fixtureshop' },
+    ])
+  })
+
+  it.each(KEYS)('fits a holiday message in the print safe area on %s', async key => {
+    const result = await renderBizcardFront({ key, showTitle: 'Example Jewelry Studio', firstName: 'Jamie', message: 'Merry Christmas' })
+    expect(result.boxes.length).toBeGreaterThanOrEqual(3)
+    expect(result.boxes.every(inside)).toBe(true)
   })
 })
