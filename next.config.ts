@@ -48,7 +48,9 @@ const nextConfig: NextConfig = {
       './lib/workspace/card-qr/fonts/card/**/*',
       './lib/workspace/card-qr/card-plates/**/*',
     ],
-    '/api/workspace/card-qr/{postcard,checkout}': [
+    '/api/workspace/card-qr/{postcard,checkout,cart}': [
+      './lib/workspace/card-qr/card-plates/**/*',
+      './lib/workspace/card-qr/fonts/card/**/*',
       './lib/workspace/card-qr/postcard-stills/*.webp',
       './public/brand/sparkle-suite-logo-transparent.png',
       './lib/workspace/card-qr/fonts/card/{DMSans*,PlayfairDisplay*,Interopsz*,Gelasio*,Arimo*,Bitter*,Archivo*,Pacifico-Regular}.ttf',

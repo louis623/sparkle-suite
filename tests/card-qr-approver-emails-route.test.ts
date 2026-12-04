@@ -5,6 +5,8 @@ const resend = vi.fn(async () => 'sent')
 const access = vi.fn(async () => { throw new Error('no session') })
 vi.mock('@/lib/workspace/card-qr/approver-email-check', () => ({ runCardQrApproverEmailCheck: () => check() }))
 vi.mock('@/lib/workspace/card-qr/printer-approval', () => ({ sendCardQrApproverEmail: (id: string) => resend(id) }))
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }))
+vi.mock('@/lib/workspace/card-qr/print-order-emails', () => ({ loadPrintOrder: () => null }))
 vi.mock('@/lib/supabase/operator-auth', () => ({ getControlCenterAccess: () => access() }))
 
 import { GET, POST, isNineAmNewYork } from '@/app/api/internal/card-qr/approver-emails/route'

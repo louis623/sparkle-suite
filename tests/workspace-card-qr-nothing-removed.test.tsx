@@ -56,6 +56,7 @@ export const CARD_QR_NOTHING_REMOVED = Object.freeze({
   44: 'Plain Front PNG and Thank You front PNG',
   45: 'Postcard previews, Retry preview, and print spec hint',
   46: 'Both postcard pack quantities and prices',
+  48: 'Add to order',
   47: 'Postcard proof gating while loading and editing the address',
 } as const)
 
@@ -108,6 +109,7 @@ it('keeps every listed Cards & QR control available through the existing workspa
   let flyerState: 'ready' | 'pending' | 'error' = 'ready'
   let cardState: typeof flyerState = 'ready'
   const fullDigest = 'proof'
+  let cart: Array<Record<string, unknown>> = []
   const fullRequests: string[] = []
   const cardRequests: string[] = []
   const proofOptions: Array<{ thankYouFront: boolean; showProfilePhoto: boolean }> = []
@@ -150,6 +152,16 @@ it('keeps every listed Cards & QR control available through the existing workspa
         'X-Postcard-Proof': body.preview ? 'proof' : fullDigest,
         ...(body.output === 'back' ? { 'X-Postcard-Warnings': encodeURIComponent(JSON.stringify([warning])) } : {}),
       })
+    }
+    if (path === ENDPOINT + '/cart') {
+      if (!init?.method) return Response.json({ items: cart })
+      const item = {
+        id: 'print-line', product: 'business_cards', quantity: 500, amountCents: 10000, theme: 'site',
+        themeLabel: 'Your site', design: DEFAULT_CARD_QR_DESIGN, postcardOptions: null, socials: [],
+        approvedAt: '2026-12-03T00:00:00Z', thumbnail: 'blob:saved-proof',
+      }
+      cart = [item]
+      return Response.json({ item })
     }
     if (path === ENDPOINT + '/checkout') return Response.json({ error: 'Test checkout error' }, { status: 409 })
     throw new Error(`Unexpected workspace request: ${path}`)
@@ -384,22 +396,27 @@ it('keeps every listed Cards & QR control available through the existing workspa
     check(35, () => expect(labeledInput(print, DETAILS).type).toBe('checkbox'))
     check(36, () => expect(labeledInput(print, CARD_SCAN).type).toBe('checkbox'))
     check(37, () => packs(print, ['500 cards $100', '1,000 cards $120']))
-    expect(findButton(print, 'Checkout $100').disabled).toBe(true)
-    contains(print, 'To order,')
+    const add = findButton(print, 'Add to order · $100')
+    expect(add.disabled).toBe(true)
+    contains(print, 'To add to your order,')
     await click(labeledInput(print, DETAILS))
     await click(labeledInput(print, CARD_SCAN))
-    contains(print, 'Ready to order.')
-    await click(findButton(print, 'Checkout $100'))
-    check(38, () => expect(print.querySelector('[role="alert"]')?.textContent).toBe('Test checkout error'))
+    contains(print, 'Ready to add.')
+    await click(add)
+    check(48, () => contains(host, 'Your order · 1 item'))
+    await click(findButton(host, 'Review order'))
+    const cartDialog = openDialog()
+    await click(findButton(cartDialog, 'Checkout $100'))
+    check(38, () => contains(cartDialog, 'Test checkout error'))
+    check(39, () => contains(cartDialog, 'After payment you get an order number by email. Prints ship in about 14 business days.'))
+    await click(findButton(cartDialog, 'Keep building'))
     check(4, () => {
-      expect(host.querySelector('header')?.parentElement?.textContent).toContain('Test checkout error')
       expect(print.previousElementSibling?.getAttribute('aria-labelledby')).toBe('card-qr-flyer')
-      const banners = [...required(host.firstElementChild, 'Cards & QR page').children].slice(1, 4)
+      const banners = [...required(host.firstElementChild, 'Cards & QR page').children].slice(1, 3)
       expect(banners.map(banner => banner.textContent)).toEqual([
-        'Order received for test proof.', 'Your choices are on the preview. They are not saved on the profile yet.', 'Test checkout error',
+        'Order received for test proof.', 'Proof saved to your order.',
       ])
     })
-    check(39, () => contains(print, 'After payment you get an order number by email. Cards ship in about 14 business days.'))
     check(40, () => expect([...print.querySelectorAll(':scope > div:last-of-type > p')].map(line => line.textContent?.trim())).toEqual([
       expect.stringMatching(/All-in price.*UPS Ground/),
       expect.stringContaining('14 business days'),
@@ -408,7 +425,7 @@ it('keeps every listed Cards & QR control available through the existing workspa
     ]))
 
     check(41, () => {
-      contains(print, 'Print product')
+      contains(print, 'What are you printing?')
       expect(labeledInput(print, 'Business cards').checked).toBe(true)
       expect(labeledInput(print, 'Postcards').type).toBe('radio')
     })

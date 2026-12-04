@@ -158,6 +158,34 @@ function frontPlate(key: BizcardKey) {
   return readFileSync(path.join(PLATE_DIR, `${key}.jpg`))
 }
 
+function fitVipHeadline(c: BizcardTheme, columnWidth: number) {
+  // Scale the postcard's 200 px headline and 180 × 4 px rule to the smaller trim.
+  const headline = face(c.key, 'head', 100)
+  const f = face(c.key, 'head', Math.min(headline.size, headline.size * columnWidth / tw(headline, 'VIP')))
+  const width = tw(f, 'VIP')
+  const height = inkHeight(f, 'VIP')
+  const ruleWidth = Math.min(105, Math.floor(columnWidth / 2))
+  const space = height + 6 + 2 + 10
+  return { f, width, height, ruleWidth, space }
+}
+
+function vipHeadline(c: BizcardTheme, vip: ReturnType<typeof fitVipHeadline>, y: number, xFor: (width: number) => number) {
+  const { f, width, height, ruleWidth } = vip
+  const x = xFor(width)
+  const ruleX = xFor(ruleWidth)
+  const ruleY = y + height + 6
+  const d = inkPath(f, 'VIP', x, y)
+  return {
+    d,
+    markup: `<path d="${d}" fill="${c.title}"/><rect x="${ruleX}" y="${ruleY}" width="${ruleWidth}" height="2" fill="${c.script}"/>`,
+    box: { x: Math.min(x, ruleX), y, x2: Math.max(x + width, ruleX + ruleWidth), y2: ruleY + 2 },
+  }
+}
+
+function titleRise(f: Face, line: string) {
+  return Math.max(0, -ink(f, line).y1 - capHeight(f))
+}
+
 function layoutSharedFront(c: BizcardTheme, show: string, first: string, message = '') {
   const script = first ? `with ${first}` : ''
   let maxw: number
@@ -167,8 +195,9 @@ function layoutSharedFront(c: BizcardTheme, show: string, first: string, message
   else if (c.align === 'left') { maxw = Math.floor((SX1 - SX0) * (c.tw ?? 0.45)); maxh = SY1 - SY0 - 40; maxl = 3 }
   else if (c.align === 'top') { maxw = SX1 - SX0 - 40; maxh = Math.floor(H * 0.52); maxl = 2 }
   else { maxw = SX1 - SX0 - 140; maxh = c.cmaxh ?? 215; maxl = 2 }
-  const messageSpace = message ? 48 : 0
-  type Fit = { ts: number; tf: Face; tl: string[]; sf: Face; lh: number; gap: number; th: number; block: number }
+  const vip = message === 'VIP' ? fitVipHeadline(c, maxw) : null
+  const spaceBeforeTitle = (f: Face, line: string) => vip ? vip.space + titleRise(f, line) : message ? 48 : 0
+  type Fit = { ts: number; tf: Face; tl: string[]; sf: Face; lh: number; gap: number; th: number; block: number; messageSpace: number }
   let found: Fit | null = null
   let last: Fit | null = null
   for (let ts = c.hmax ?? 112; ts > 44; ts -= 2) {
@@ -180,8 +209,9 @@ function layoutSharedFront(c: BizcardTheme, show: string, first: string, message
     const sh = script ? inkHeight(sf, script) : 0
     const gap = script ? Math.floor(ts * 0.16) : 0
     const th = lh * (tl.length - 1) + Math.floor(ts * 0.78)
+    const messageSpace = spaceBeforeTitle(tf, tl[0])
     const block = messageSpace + th + gap + sh
-    last = { ts, tf, tl, sf, lh, gap, th, block }
+    last = { ts, tf, tl, sf, lh, gap, th, block, messageSpace }
     if (block <= maxh && (!script || tw(sf, script) <= maxw)) { found = last; break }
   }
   if (!found) {
@@ -193,7 +223,8 @@ function layoutSharedFront(c: BizcardTheme, show: string, first: string, message
     const lh = Math.floor(ts * 1.1)
     const gap = script ? Math.floor(ts * 0.16) : 0
     const th = lh * (tl.length - 1) + Math.floor(ts * 0.78)
-    found = { ts, tf, tl, sf, lh, gap, th, block: messageSpace + th + gap + (script ? inkHeight(sf, script) : 0) }
+    const messageSpace = spaceBeforeTitle(tf, tl[0])
+    found = { ts, tf, tl, sf, lh, gap, th, messageSpace, block: messageSpace + th + gap + (script ? inkHeight(sf, script) : 0) }
   }
   const { block } = found
   let y0: number
@@ -201,7 +232,7 @@ function layoutSharedFront(c: BizcardTheme, show: string, first: string, message
   else if (c.align === 'top') y0 = SY0 + 20
   else if (c.align === 'center') y0 = Math.floor((H - block) / 2) - 6
   else y0 = Math.floor((H - block) / 2)
-  return { ...found, script, y0, messageSpace }
+  return { ...found, script, vip, y0: vip ? Math.max(SY0, y0) : y0 }
 }
 
 async function sharedFront(c: BizcardTheme, show: string, first: string, message = '') {
@@ -233,7 +264,12 @@ async function sharedFront(c: BizcardTheme, show: string, first: string, message
   const xFor = (w: number) => (c.align === 'left' ? SX0 + 14 + (c.panel ? 6 : 0) : Math.floor((W - w) / 2))
   let shadows = ''
   let text = ''
-  if (message) {
+  if (L.vip) {
+    const headline = vipHeadline(c, L.vip, L.y0, xFor)
+    if (c.shadow) shadows += `<path d="${headline.d}" fill="#000" fill-opacity="0.667" filter="url(#ts)"/>`
+    text += headline.markup
+    boxes.push(headline.box)
+  } else if (message) {
     const f = face(c.key, 'body700', 34)
     const width = tw(f, message)
     const x = xFor(width)
@@ -279,7 +315,7 @@ const OWN = {
   },
 }
 
-async function ownFront(c: BizcardTheme, show: string, first: string) {
+async function ownFront(c: BizcardTheme, show: string, first: string, vipSelected: boolean) {
   const o = OWN[c.own as 'lindsey' | 'brittany']
   const maxw = SX1 - SX0 - 80
   let ts = o.start
@@ -303,10 +339,19 @@ async function ownFront(c: BizcardTheme, show: string, first: string) {
   const wcap = inkHeight(wf, 'H')
   const gap = Math.floor(ts * 0.36)
   const block = lh * (tl.length - 1) + capH + (wtxt ? gap + wcap : 0)
+  const vip = vipSelected ? fitVipHeadline(c, maxw) : null
   let y = Math.floor((H - block) / 2)
   let defs = blurFilter('sh', 8) + blurFilter('gl', 14)
   let body = ''
   const boxes: BizcardBox[] = []
+  if (vip) {
+    const messageSpace = vip.space + titleRise(f, tl[0])
+    const top = Math.max(SY0, Math.floor((H - block - messageSpace) / 2))
+    const headline = vipHeadline(c, vip, top, width => Math.floor((W - width) / 2))
+    body += `<path d="${headline.d}" fill="#000" fill-opacity="0.667" filter="url(#sh)"/>${headline.markup}`
+    boxes.push(headline.box)
+    y = top + messageSpace
+  }
   tl.forEach((line, i) => {
     const w = tw(f, line)
     const x = Math.floor((W - w) / 2)
@@ -339,13 +384,14 @@ export async function renderBizcardFront(input: BizcardFrontInput) {
   const c = BIZCARD_THEMES[input.key]
   const show = input.showTitle.trim() || input.firstName.trim() || 'My Bomb Party Shop'
   const first = input.firstName.trim()
-  if (!c.own && input.message !== 'VIP') return sharedFront(c, show, first, input.message)
-  const front = await (c.own ? ownFront(c, show, first) : sharedFront(c, show, first))
-  if (!input.message) return front
+  if (!c.own) return sharedFront(c, show, first, input.message)
+  const vip = input.message === 'VIP'
+  const front = await ownFront(c, show, first, vip)
+  if (vip || !input.message) return front
   const font = face(c.key, 'body700', 34)
   const top = front.boxes.reduce((first, box) => box.y < first.y ? box : first, front.boxes[0])
   const width = tw(font, input.message)
-  const useBadge = input.message === 'VIP' || top.y - 55 < SY0
+  const useBadge = top.y - 55 < SY0
   const x = useBadge ? SX1 - width - 18 : Math.min(Math.max(SX0, top.x), SX1 - width)
   const y = useBadge ? SY0 + 14 : top.y - 49
   const background = useBadge ? `<rect x="${x - 12}" y="${y - 10}" width="${width + 24}" height="48" rx="12" fill="#34252f"/>` : ''

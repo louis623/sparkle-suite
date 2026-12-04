@@ -1,3 +1,4 @@
+import { startPrintOrderCheckout } from '@/lib/workspace/card-qr/print-order'
 import { readCardQrProofApproval, isCompleteCardQrShipAddress } from '@/lib/workspace/card-qr/ship-address'
 import { readCardQrShipAddress } from '@/lib/workspace/card-qr/ship-address-store'
 import { renderCardQrCardFiles } from '@/lib/workspace/card-qr/card-files'
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => {
       throw new SyntaxError('Invalid request payload.')
     })
+    if (body?.cart === true) return NextResponse.json({ url: await startPrintOrderCheckout(context) })
     const postcard = body?.productType === 'postcards'
     if (postcard) assertPostcardsEnabled()
     if (body?.productType !== undefined && !postcard && body.productType !== 'business_cards') throw new SyntaxError()

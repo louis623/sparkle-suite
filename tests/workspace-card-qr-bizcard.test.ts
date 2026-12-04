@@ -366,4 +366,25 @@ describe('print choices', () => {
     expect(result.boxes.length).toBeGreaterThanOrEqual(3)
     expect(result.boxes.every(inside)).toBe(true)
   })
+
+  it('fits the VIP headline and rule above the show title on every card theme', async () => {
+    for (const key of KEYS) {
+      const { png, boxes: [headline, ...details] } = await renderBizcardFront({
+        key, showTitle: 'Example Jewelry Studio', firstName: 'Jamie', message: 'VIP',
+      })
+      expect(headline.x, key).toBeGreaterThanOrEqual(BIZCARD_SAFE_BOX.x0)
+      expect(headline.x2, key).toBeLessThanOrEqual(BIZCARD_SAFE_BOX.x1)
+      expect(headline.y, key).toBeGreaterThanOrEqual(BIZCARD_SAFE_BOX.y0)
+      expect(headline.y2, key).toBeLessThanOrEqual(BIZCARD_SAFE_BOX.y1)
+      expect(headline.y2 - headline.y, key).toBeGreaterThan(48)
+      expect(details.length, key).toBeGreaterThanOrEqual(2)
+      expect(details.every(box => inside(box) && box.y > headline.y2), key).toBe(true)
+
+      const formerBadge = await sharp(png)
+        .extract({ left: BIZCARD_SAFE_BOX.x1 - 28, top: BIZCARD_SAFE_BOX.y0 + 39, width: 8, height: 8 })
+        .raw().toBuffer()
+      const darkBadge = Buffer.alloc(formerBadge.length, Buffer.from([0x34, 0x25, 0x2f]))
+      expect(formerBadge.equals(darkBadge), key).toBe(false)
+    }
+  }, 15_000)
 })
