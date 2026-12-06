@@ -98,7 +98,8 @@
     "codex/one-video-queue",
     "codex/video-queue-preserved-embeds",
     "codex/live-lineup-208-reporting",
-    "codex/adventure-finder-free-account"
+    "codex/adventure-finder-free-account",
+    "codex/account-password-finder"
   ],
   "previewBranches": {
     "codex/suite-dance-floor-phase2-editable-floor": { "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ", "environment": "preview" },
@@ -345,6 +346,10 @@
       "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ",
       "environment": "preview"
     },
+    "codex/account-password-finder": {
+      "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ",
+      "environment": "preview"
+    },
     "codex/adventure-finder-free-account": {
       "projectId": "prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ",
       "environment": "preview"
@@ -383,6 +388,7 @@
     "codex/one-video-queue": "codex/nic-nac-trade-hardening",
     "codex/video-queue-preserved-embeds": "codex/nic-nac-trade-hardening",
     "codex/live-lineup-208-reporting": "codex/nic-nac-trade-hardening",
-    "codex/adventure-finder-free-account": "codex/nic-nac-trade-hardening"
+    "codex/adventure-finder-free-account": "codex/nic-nac-trade-hardening",
+    "codex/account-password-finder": "codex/adventure-finder-free-account"
   }
 }

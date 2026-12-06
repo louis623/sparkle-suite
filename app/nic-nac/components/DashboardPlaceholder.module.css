@@ -3564,6 +3564,48 @@
   color: var(--nic-nac-text-secondary);
 }
 
+.accountPasswordInput {
+  position: relative;
+}
+
+.accountPasswordInput > input {
+  min-height: 48px;
+  padding-inline-end: 54px;
+}
+
+.accountPasswordInput > input::-ms-reveal {
+  display: none;
+}
+
+.accountPasswordToggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--nic-nac-text-primary);
+  cursor: pointer;
+}
+
+.accountPasswordToggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.accountPasswordToggle:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.accountPasswordTitle,
+.accountPasswordFinderNote {
+  margin: 0;
+}
+
 .accountStatusBadge {
   flex: 0 0 auto;
   max-width: 52%;
