@@ -1,19 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from '@/app/api/internal/finder/rep-roster/route'
 
-const { from, select, eq, gt, order, range } = vi.hoisted(() => ({
+const { from, select, eq, inFilter, order, range } = vi.hoisted(() => ({
   from: vi.fn(),
   select: vi.fn(),
   eq: vi.fn(),
-  gt: vi.fn(),
+  inFilter: vi.fn(),
   order: vi.fn(),
   range: vi.fn(),
 }))
 
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from }) }))
 
-const request = (token = 'fixture-token') => new Request(
-  'https://sparkle-suite-smoke.vercel.app/api/internal/finder/rep-roster',
+const smokeOrigin = 'https://sparkle-suite-smoke.vercel.app'
+const liveOrigin = 'https://www.yoursparklesuite.com'
+const request = (token = 'fixture-token', origin = smokeOrigin) => new Request(
+  `${origin}/api/internal/finder/rep-roster`,
   { headers: { authorization: `Bearer ${token}` } },
 )
 
@@ -24,6 +26,7 @@ const fixture = {
   business_name: 'Business Name',
   public_site_slug: 'test-rep',
   profile_photo_url: 'https://example.test/avatar.webp',
+  subscriptions: { status: 'active' },
 }
 
 describe('Finder reconciliation roster', () => {
@@ -34,8 +37,8 @@ describe('Finder reconciliation roster', () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://pukemqiwlyqmyytxkdmo.supabase.co')
     from.mockReturnValue({ select })
     select.mockReturnValue({ eq })
-    eq.mockReturnValue({ eq, gt })
-    gt.mockReturnValue({ order })
+    eq.mockReturnValue({ eq, in: inFilter })
+    inFilter.mockReturnValue({ order })
     order.mockReturnValue({ range })
   })
 
@@ -46,25 +49,24 @@ describe('Finder reconciliation roster', () => {
 
   it('requires the configured bearer and refuses other DB targets before querying', async () => {
     expect((await GET(request('wrong-token'))).status).toBe(401)
-    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://another-project.supabase.co')
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://bqhzfkgkjyuhlsozpylf.supabase.co')
     expect((await GET(request())).status).toBe(503)
     expect(from).not.toHaveBeenCalled()
   })
 
-  it('queries active paying customers and returns the Finder contract with name and photo', async () => {
+  it('filters for eligible customer entitlements and returns the Finder contract with name and photo', async () => {
     range.mockResolvedValue({ data: [fixture], error: null, count: 1 })
     const result = await GET(request())
 
     expect(result.status).toBe(200)
     expect(result.headers.get('cache-control')).toBe('no-store')
     expect(from).toHaveBeenCalledWith('reps')
-    expect(select).toHaveBeenCalledWith(expect.stringContaining('subscriptions!inner()'), { count: 'exact' })
+    expect(select).toHaveBeenCalledWith(expect.stringContaining('subscriptions!inner(status)'), { count: 'exact' })
     expect(eq.mock.calls).toEqual([
       ['status', 'active'],
       ['account_classification', 'customer'],
-      ['subscriptions.status', 'active'],
     ])
-    expect(gt).toHaveBeenCalledWith('subscriptions.monthly_amount', 0)
+    expect(inFilter).toHaveBeenCalledWith('subscriptions.status', ['active', 'trialing'])
     expect(await result.json()).toEqual({
       environment: 'smoke',
       generated_at: expect.any(String),
@@ -81,6 +83,54 @@ describe('Finder reconciliation roster', () => {
         avatarUrl: 'https://example.test/avatar.webp',
       }],
     })
+  })
+
+  it('includes trialing and zero-price entitlements and emits each rep once', async () => {
+    range.mockResolvedValue({
+      data: [
+        { ...fixture, subscriptions: [{ status: 'trialing', monthly_amount: 0 }] },
+        {
+          ...fixture,
+          id: 'rep-2',
+          email: 'second@example.test',
+          subscriptions: [{ status: 'trialing' }, { status: 'active', monthly_amount: 0 }],
+        },
+      ],
+      error: null,
+      count: 2,
+    })
+
+    const result = await GET(request())
+    expect(result.status).toBe(200)
+    expect(await result.json()).toMatchObject({
+      count: 2,
+      reps: [
+        { id: 'rep-1', subscription_status: 'trialing' },
+        { id: 'rep-2', subscription_status: 'active' },
+      ],
+    })
+  })
+
+  it('serves the Live roster only on the canonical production origin with the Live project and database', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production')
+    vi.stubEnv('VERCEL_PROJECT_ID', 'prj_zCKmYDx1Sbs9hA1Lokzdv9Qm0TM3')
+    const liveRequest = request('fixture-token', liveOrigin)
+    expect((await GET(liveRequest)).status).toBe(503)
+
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://bqhzfkgkjyuhlsozpylf.supabase.co')
+    expect((await GET(request())).status).toBe(503)
+    vi.stubEnv('VERCEL_ENV', 'preview')
+    expect((await GET(liveRequest)).status).toBe(503)
+    vi.stubEnv('VERCEL_ENV', 'production')
+    vi.stubEnv('VERCEL_PROJECT_ID', 'prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ')
+    expect((await GET(liveRequest)).status).toBe(503)
+    expect(from).not.toHaveBeenCalled()
+
+    vi.stubEnv('VERCEL_PROJECT_ID', 'prj_zCKmYDx1Sbs9hA1Lokzdv9Qm0TM3')
+    range.mockResolvedValue({ data: [fixture], error: null, count: 1 })
+    const result = await GET(liveRequest)
+    expect(result.status).toBe(200)
+    expect(await result.json()).toMatchObject({ environment: 'live', count: 1 })
   })
 
   it('continues after a short page until every counted row is present', async () => {

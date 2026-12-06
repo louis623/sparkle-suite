@@ -54,7 +54,7 @@ describe('Workspace account password card', () => {
     expect(host.querySelector('[type="submit"]')?.textContent).toBe('Set a password')
     expect(field('currentPassword')).toBeNull()
     expect(host.querySelector('section + p')?.textContent).toBe(
-      "This is also your Sparkle Finder password. Use it with the 'Sparkle Suite rep?' button on yoursparklefinder.com.",
+      'This is also your Sparkle Finder password. Sign in on yoursparklefinder.com with the same email and password.',
     )
 
     updateUser.mockResolvedValue({ error: null })
@@ -68,6 +68,7 @@ describe('Workspace account password card', () => {
     expect(host.querySelector('h2')?.textContent).toBe('Change password')
     expect(field('currentPassword')).not.toBeNull()
     expect(field('newPassword').value).toBe('')
+    expect(host.querySelector('[role="status"]')?.textContent).toBe('Password set')
   })
 
   it('labels the existing-password form Change password and verifies the current password before saving', async () => {
@@ -104,6 +105,7 @@ describe('Workspace account password card', () => {
       password: 'FixtureStrong!Password123',
       current_password: 'CorrectFixturePassword',
     })
+    expect(host.querySelector('[role="status"]')?.textContent).toBe('Your password has been updated.')
   })
 
   it('updates each eye button label and only exposes the field it controls', async () => {

@@ -139,7 +139,7 @@ export function AccountSecurityCard({
       form.reset()
       setVisible({})
       setHasPassword(true)
-      setMessage('Your password has been updated.')
+      setMessage(hasPassword ? 'Your password has been updated.' : 'Password set')
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -207,11 +207,9 @@ export function AccountSecurityCard({
               {error}
             </div>
           ) : null}
-          {message ? (
-            <div className={styles.helperMessage} role="status">
-              {message}
-            </div>
-          ) : null}
+          <div className={message ? styles.helperMessage : undefined} role="status">
+            {message}
+          </div>
 
           <div className={styles.actionRow}>
             <button
@@ -225,7 +223,7 @@ export function AccountSecurityCard({
         </form>
       </section>
       <p className={`${styles.accountMuted} ${styles.accountPasswordFinderNote}`}>
-        {"This is also your Sparkle Finder password. Use it with the 'Sparkle Suite rep?' button on yoursparklefinder.com."}
+        This is also your Sparkle Finder password. Sign in on yoursparklefinder.com with the same email and password.
       </p>
     </>
   )

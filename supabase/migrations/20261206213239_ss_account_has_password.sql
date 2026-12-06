@@ -13,16 +13,15 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION private.account_has_password() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION private.account_has_password() TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.account_has_password()
 RETURNS boolean
 LANGUAGE sql
 STABLE
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = ''
 BEGIN ATOMIC
-  SELECT private.account_has_password();
+  SELECT COALESCE(private.account_has_password(), false);
 END;
 
 REVOKE ALL ON FUNCTION public.account_has_password() FROM PUBLIC, anon, authenticated;
