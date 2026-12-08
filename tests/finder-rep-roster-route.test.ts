@@ -82,6 +82,29 @@ describe('Finder reconciliation roster', () => {
         subscription_status: 'active',
         avatarUrl: 'https://example.test/avatar.webp',
       }],
+      skipped: [],
+    })
+  })
+
+  it('returns one valid rep and skips a row without the required Finder slug', async () => {
+    range
+      .mockResolvedValueOnce({
+        data: [{ ...fixture, id: 'rep-0', email: 'skipped@example.test', public_site_slug: ' ' }],
+        error: null,
+        count: 2,
+      })
+      .mockResolvedValueOnce({ data: [fixture], error: null, count: 2 })
+
+    const result = await GET(request())
+
+    expect(result.status).toBe(200)
+    expect(range.mock.calls).toEqual([[0, 499], [1, 500]])
+    expect(await result.json()).toEqual({
+      environment: 'smoke',
+      generated_at: expect.any(String),
+      count: 1,
+      reps: [expect.objectContaining({ id: 'rep-1' })],
+      skipped: [{ id: 'rep-0', reason: 'missing_public_site_slug' }],
     })
   })
 
@@ -151,7 +174,26 @@ describe('Finder reconciliation roster', () => {
     })
   })
 
-  it('fails without a partial roster if two rows share a login email', async () => {
+  it('skips both rows sharing a login email and returns the unrelated rep', async () => {
+    range.mockResolvedValue({
+      data: [fixture, { ...fixture, id: 'rep-2' }, { ...fixture, id: 'rep-3', email: 'other@example.test' }],
+      error: null,
+      count: 3,
+    })
+    const result = await GET(request())
+
+    expect(result.status).toBe(200)
+    expect(await result.json()).toMatchObject({
+      count: 1,
+      reps: [{ id: 'rep-3' }],
+      skipped: [
+        { id: 'rep-1', reason: 'duplicate_identity' },
+        { id: 'rep-2', reason: 'duplicate_identity' },
+      ],
+    })
+  })
+
+  it('returns 503 when every row is skipped', async () => {
     range.mockResolvedValue({ data: [fixture, { ...fixture, id: 'rep-2' }], error: null, count: 2 })
     const result = await GET(request())
     expect(result.status).toBe(503)

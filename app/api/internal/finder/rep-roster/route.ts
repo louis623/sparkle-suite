@@ -12,6 +12,12 @@ const liveOrigin = 'https://www.yoursparklesuite.com'
 const eligibleSubscriptionStatuses = ['active', 'trialing'] as const
 const pageSize = 500
 const headers = { 'cache-control': 'no-store' }
+const finderIdPattern = /^[-_a-zA-Z0-9]+$/
+const finderEmailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+
+function trimRosterField(value: unknown) {
+  return typeof value === 'string' ? value.trim() : ''
+}
 
 function rosterEnvironment(request: Request) {
   const { VERCEL_ENV, VERCEL_PROJECT_ID } = process.env
@@ -42,14 +48,15 @@ export async function GET(request: Request) {
 
   try {
     const supabase = createAdminClient()
-    const reps = []
-    const ids = new Set<string>()
-    const emails = new Set<string>()
+    const candidates = []
+    const skipped: Array<{ id: string | null; reason: string }> = []
+    const idCounts = new Map<string, number>()
+    const emailCounts = new Map<string, number>()
 
+    let offset = 0
     let expectedCount: number | null = null
 
     do {
-      const offset = reps.length
       const { data, error, count } = await supabase
         .from('reps')
         .select(
@@ -66,12 +73,18 @@ export async function GET(request: Request) {
         throw new Error('Roster read failed.')
       }
       expectedCount = count
+      offset += data.length
 
       for (const rep of data) {
-        const email = rep.email.trim().toLowerCase()
-        const displayName = rep.display_name.trim()
-        const businessName = rep.business_name.trim()
-        const slug = rep.public_site_slug?.trim()
+        const id = typeof rep.id === 'string' && finderIdPattern.test(rep.id) ? rep.id : null
+        const email = trimRosterField(rep.email).toLowerCase()
+        const validEmail = finderEmailPattern.test(email)
+        if (id) idCounts.set(id, (idCounts.get(id) ?? 0) + 1)
+        if (validEmail) emailCounts.set(email, (emailCounts.get(email) ?? 0) + 1)
+
+        const displayName = trimRosterField(rep.display_name)
+        const businessName = trimRosterField(rep.business_name)
+        const slug = trimRosterField(rep.public_site_slug)
         // PostgREST embeds a unique relation as an object and a to-many relation as an array.
         const subscriptions: Array<{ status: string }> = Array.isArray(rep.subscriptions)
           ? rep.subscriptions
@@ -79,16 +92,19 @@ export async function GET(request: Request) {
         const subscriptionStatus = eligibleSubscriptionStatuses.find((status) =>
           subscriptions.some((subscription) => subscription?.status === status),
         )
-        // Finder treats this feed as a complete snapshot when checking linked accounts.
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !displayName || !businessName ||
-            !slug || !subscriptionStatus || ids.has(rep.id) || emails.has(email)) {
-          throw new Error('Invalid roster identity.')
+        if (!id || !validEmail || !displayName || !businessName || !slug || !subscriptionStatus) {
+          let reason = 'invalid_subscription_status'
+          if (!id) reason = 'invalid_id'
+          else if (!validEmail) reason = 'invalid_email'
+          else if (!displayName) reason = 'missing_display_name'
+          else if (!businessName) reason = 'missing_business_name'
+          else if (!slug) reason = 'missing_public_site_slug'
+          skipped.push({ id, reason })
+          continue
         }
 
-        ids.add(rep.id)
-        emails.add(email)
-        reps.push({
-          id: rep.id,
+        candidates.push({
+          id,
           email,
           display_name: displayName,
           business_name: businessName,
@@ -96,13 +112,24 @@ export async function GET(request: Request) {
           status: 'active',
           account_classification: 'customer',
           subscription_status: subscriptionStatus,
-          avatarUrl: rep.profile_photo_url?.trim() || null,
+          avatarUrl: trimRosterField(rep.profile_photo_url) || null,
         })
       }
-    } while (reps.length < expectedCount)
+    } while (offset < expectedCount)
+
+    const reps = []
+    for (const rep of candidates) {
+      // An ambiguous login must never be assigned to an arbitrary rep.
+      if (idCounts.get(rep.id) !== 1 || emailCounts.get(rep.email) !== 1) {
+        skipped.push({ id: rep.id, reason: 'duplicate_identity' })
+        continue
+      }
+      reps.push(rep)
+    }
+    if (reps.length === 0) throw new Error('No valid roster reps.')
 
     return Response.json(
-      { environment, generated_at: new Date().toISOString(), count: reps.length, reps },
+      { environment, generated_at: new Date().toISOString(), count: reps.length, reps, skipped },
       { headers },
     )
   } catch {
