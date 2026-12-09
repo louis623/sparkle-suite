@@ -498,3 +498,5 @@ Louis explicitly approved registering `C:\Users\louis\.codex\visualizations\2026
 
 Louis approved a small code fix on `cursor/fix-duplicate-sb-01-theme-code-86cd` from `codex/nic-nac-trade-hardening`. Silver Bells uses `SV-01`; Sunset Beach keeps `SB-01`. Preview only on Sparkle Suite Smoke (`prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ`). No production-branch, default-branch, database, or Live change.
 
+
+2026-12-03 — `codex/pricing-4999-no-setup` has a temporary Smoke preview registration. Remove the registration before merge.
