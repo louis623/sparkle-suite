@@ -543,13 +543,15 @@ export function applySourcePacket(state: LineupState, input: unknown, now: numbe
   const documentChanged = !!(observation && priorObservation && observation.documentId !== priorObservation.documentId)
   const retiredDocumentIds = [...(state.retiredDocumentIds ?? []), ...(documentChanged ? [priorObservation!.documentId] : [])]
   if (retiredDocumentIds.length > 32) return fail('capacity_exceeded')
+  // Upgraded invalid heartbeats retain their existing renewal contract without refreshing ready evidence.
+  const renewLease = packet.parserState === 'ready' || (packet.parserState === 'invalid' && upgraded)
   const next: LineupState = { ...state, revision: state.revision + 1, lastReceivedAt: receivedAt,
     parserState: packet.parserState, parserReason: packet.parserReason ?? null, sourceVersion: packet.sourceVersion,
     sourceObservation: observation, retiredDocumentIds,
     diagnostics: packet.diagnostics ? {...packet.diagnostics,receivedAt} : null,
     ...((state.diagnosticHistory !== undefined || packet.diagnostics?.failure) ? {diagnosticHistory:rememberDiagnostics(state.diagnosticHistory,packet.diagnostics,now)} : {}),
-    publisher: { ...lease, lastSequence: packet.sequence, leaseExpiresAt: new Date(packet.parserState === 'ready' || packet.parserState === 'invalid' && upgraded
-      ? now + LINEUP_LEASE_MS : Math.min(Date.parse(lease.leaseExpiresAt), now + LINEUP_OBSERVATION_MAX_AGE_MS)).toISOString() } }
+    publisher: { ...lease, lastSequence: packet.sequence, leaseExpiresAt: renewLease
+      ? new Date(now + LINEUP_LEASE_MS).toISOString() : lease.leaseExpiresAt } }
   // Old publishers cannot revive cached identities on rows absent from their next snapshot.
   if (!upgraded || documentChanged) {
     next.entries = state.entries.map(plainEntry)

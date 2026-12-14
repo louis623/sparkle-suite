@@ -40,14 +40,41 @@ describe('v5.2 source evidence, atomic candidate and privacy eligibility',()=>{
     const replaced=publish(s,T+6,{observation:{documentId:E,serial:0,serverTime:new Date(T+6).toISOString(),settled:true}})
     expect(applySourcePacket(replaced,payload(replaced,T+7),T+7)).toMatchObject({code:'stale_observation'})
   })
-  it('loading and partial preserve the shorter lease and ready age',()=>{
-    const s=ready(), first=publish(s,T+1000,{parserState:'partial',entries:[],observation:{documentId:D,serial:1,serverTime:new Date(T+1000).toISOString(),settled:false}})
-    const second=publish(first,T+2000,{parserState:'loading',entries:[],observation:{documentId:D,serial:2,serverTime:new Date(T+2000).toISOString(),settled:false}})
-    expect(second.publisher!.leaseExpiresAt).toBe(first.publisher!.leaseExpiresAt)
-    expect(Date.parse(first.publisher!.leaseExpiresAt)).toBe(T+16000)
-    expect(second.order).toEqual(s.order);expect(second.lastReadyAt).toBe(s.lastReadyAt)
-    expect(second.lastReadySourceAt).toBe(s.lastReadySourceAt)
+  it('holds the existing lease and last good lineup across loading and partial reads', () => {
+    const initial = ready()
+    const expiry = initial.publisher!.leaseExpiresAt
+    const partial = publish(initial, T + 1_000, {parserState:'partial', entries:[]})
+    const loading = publish(partial, T + 20_000, {parserState:'loading', entries:[]})
+
+    for (const snapshot of [partial, loading]) {
+      expect(snapshot.publisher!.leaseExpiresAt).toBe(expiry)
+      expect(snapshot.order).toEqual(initial.order)
+      expect(snapshot.entries).toEqual(initial.entries)
+      expect(snapshot.lastReadyAt).toBe(initial.lastReadyAt)
+      expect(snapshot.lastReadySourceAt).toBe(initial.lastReadySourceAt)
+      expect(buildWorkspaceLineupSnapshot(snapshot, T + 20_000, true))
+        .toMatchObject({connection:'delayed', canManage:false, freshForMs:0})
+    }
+
+    const recoveredAt = T + 30_000
+    const recovered = publish(loading, recoveredAt)
+    expect(recovered.publisher!.leaseExpiresAt).toBe(new Date(recoveredAt + 90_000).toISOString())
+    expect(buildWorkspaceLineupSnapshot(recovered, recoveredAt, true))
+      .toMatchObject({connection:'connected', canManage:true, freshForMs:45_000})
   })
+
+  it('rejects partial reads at and after the original lease expiry', () => {
+    const initial = ready()
+    const expiry = Date.parse(initial.publisher!.leaseExpiresAt)
+    const partial = publish(initial, expiry - 1, {parserState:'partial', entries:[]})
+    expect(Date.parse(partial.publisher!.leaseExpiresAt)).toBe(expiry)
+
+    for (const now of [expiry, expiry + 1]) {
+      const next = payload(partial, now, {parserState:'partial', entries:[]})
+      expect(applySourcePacket(partial, next, now)).toEqual({ok:false, code:'lease_expired'})
+    }
+  })
+
   it('keeps an active invalid publisher through repeated heartbeats until a fresh ready snapshot',()=>{
     const initial=ready()
     let s=initial
@@ -69,6 +96,7 @@ describe('v5.2 source evidence, atomic candidate and privacy eligibility',()=>{
     const s=ready()
     expect(buildWorkspaceLineupSnapshot(s,T+5)).toMatchObject({connection:'connected',canManage:false,authorized:false})
     expect(buildWorkspaceLineupSnapshot(s,T+5,true)).toMatchObject({canManage:true,canRecover:true})
+    expect(buildWorkspaceLineupSnapshot(s,T+45_003,true)).toMatchObject({canManage:true,freshForMs:1})
     const locked=buildWorkspaceLineupSnapshot(s,T+45_004,true)
     expect(locked).toMatchObject({canManage:false,canRecover:true,freshForMs:0})
     expect(locked.management?.candidates).toHaveLength(3)
