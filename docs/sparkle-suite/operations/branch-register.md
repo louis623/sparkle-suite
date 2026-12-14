@@ -498,3 +498,7 @@ Louis explicitly approved registering `C:\Users\louis\.codex\visualizations\2026
 
 Louis approved a small code fix on `cursor/fix-duplicate-sb-01-theme-code-86cd` from `codex/nic-nac-trade-hardening`. Silver Bells uses `SV-01`; Sunset Beach keeps `SB-01`. Preview only on Sparkle Suite Smoke (`prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ`). No production-branch, default-branch, database, or Live change.
 
+
+## December 14 — Live Lineup lease hold
+
+Louis approved `codex/lineup-lease-partial-hold` from `7c68bbdf` for a draft PR into `codex/nic-nac-trade-hardening`. Deployment is limited to the Sparkle Suite Smoke project (`prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ`) in Preview and the shared Smoke alias. Rocky handles Smoke page checks.
