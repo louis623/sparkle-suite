@@ -1,6 +1,5 @@
 import Link from 'next/link'
 
-import { FinderSneakPeekStub } from '@/app/_components/finder-sneak-peek-stub'
 import { MarketingFooter } from '@/app/_components/landing-experience'
 import { sparkleSuiteMarketingHubContent as hub } from '@/lib/sparkle-suite/marketing-hub-content'
 
@@ -25,9 +24,9 @@ function AccountLink({ href, children }: { href: string; children: string }) {
 
 function ProductCard({
   body,
-  comingSoon,
   destinationLabel,
   detail,
+  freeAccount,
   learnMoreHref,
   learnMoreLabel,
   narrative,
@@ -36,14 +35,12 @@ function ProductCard({
   signInLabel,
   signUpHref,
   signUpLabel,
-  sneakPeekHref,
-  sneakPeekLabel,
   tone,
 }: {
   body: string
-  comingSoon?: string
   destinationLabel: string
   detail: string
+  freeAccount?: { message: string; label: string; href: string }
   learnMoreHref: string
   learnMoreLabel: string
   narrative: string
@@ -52,8 +49,6 @@ function ProductCard({
   signInLabel: string
   signUpHref: string
   signUpLabel: string
-  sneakPeekHref?: string
-  sneakPeekLabel?: string
   tone: 'suite' | 'finder'
 }) {
   return (
@@ -65,15 +60,12 @@ function ProductCard({
         <p className={styles.cardBody}>{body}</p>
       </div>
       <p className={styles.narrative}>{narrative}</p>
-      {comingSoon ? (
+      {freeAccount ? (
         <p className={styles.comingSoon}>
-          {comingSoon}
-          {sneakPeekLabel ? (
-            <>
-              {' '}
-              <FinderSneakPeekStub href={sneakPeekHref ?? ''} label={sneakPeekLabel} />
-            </>
-          ) : null}
+          {freeAccount.message}{' '}
+          <a className={styles.sneakPeek} href={freeAccount.href} target="_blank" rel="noopener">
+            {freeAccount.label}
+          </a>
         </p>
       ) : null}
       <a className={styles.learnMore} href={learnMoreHref}>
@@ -129,9 +121,9 @@ export function MarketingHub() {
             />
             <ProductCard
               body={hub.finder.body}
-              comingSoon={hub.finder.comingSoon}
               destinationLabel={hub.finder.destinationLabel}
               detail={hub.finder.detail}
+              freeAccount={hub.finder.freeAccount}
               learnMoreHref={hub.finder.learnMoreHref}
               learnMoreLabel={hub.finder.learnMoreLabel}
               narrative={hub.finder.narrative}
@@ -140,8 +132,6 @@ export function MarketingHub() {
               signInLabel={hub.finder.signInLabel}
               signUpHref={hub.finder.signUpHref}
               signUpLabel={hub.finder.signUpLabel}
-              sneakPeekHref={hub.finder.sneakPeekHref}
-              sneakPeekLabel={hub.finder.sneakPeekLabel}
               tone="finder"
             />
           </div>
