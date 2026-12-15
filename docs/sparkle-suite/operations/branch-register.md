@@ -498,3 +498,11 @@ Louis explicitly approved registering `C:\Users\louis\.codex\visualizations\2026
 
 Louis approved a small code fix on `cursor/fix-duplicate-sb-01-theme-code-86cd` from `codex/nic-nac-trade-hardening`. Silver Bells uses `SV-01`; Sunset Beach keeps `SB-01`. Preview only on Sparkle Suite Smoke (`prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ`). No production-branch, default-branch, database, or Live change.
 
+
+## December 6, 2026 — Adventure Finder card
+
+`codex/adventure-finder-free-account` starts from verified default tip `7c68bbdf`. Louis authorized one PR and a preview on `sparkle-suite-smoke` (`prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ`), with the shared Smoke alias assigned for Rocky’s review. The Live project, merge, and production-branch changes require separate authorization.
+
+## December 6, 2026 — Account password card and Finder roster
+
+Louis authorized `codex/account-password-finder` from `codex/adventure-finder-free-account` at `6e022d9b` for a draft PR and a preview on `sparkle-suite-smoke` (`prj_VTY0rpz2O3VBJqJv69iBz8tzLexQ`). The shared Smoke alias is the review target.

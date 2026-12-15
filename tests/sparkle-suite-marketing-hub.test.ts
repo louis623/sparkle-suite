@@ -21,6 +21,9 @@ describe('Sparkle Suite and Finder adventure hub', () => {
 
     expect(home).toContain('<SparkleSuitePublicLanding')
     expect(home).not.toContain('MarketingHub')
+    expect(readFileSync(join(process.cwd(), 'lib/sparkle-suite/public-landing-content.ts'), 'utf8')).toContain(
+      'Customer email and SMS updates are coming soon.',
+    )
     expect(adventure).toContain('<MarketingHub />')
     expect(adventure).not.toContain("redirect('/prelaunch')")
     expect(metadata.alternates?.canonical).toBe('/adventure')
@@ -77,7 +80,7 @@ describe('Sparkle Suite and Finder adventure hub', () => {
     expect(finderCard.indexOf('for the Bomb Party collectors')).toBeLessThan(finderCard.indexOf(finderBody))
     expect(finderCard.indexOf(finderBody)).toBeLessThan(finderCard.indexOf('Sparkle Finder is for Bomb Party collectors.'))
     expect(finderCard.indexOf('Sparkle Finder is for Bomb Party collectors.')).toBeLessThan(
-      finderCard.indexOf('Coming soon.'),
+      finderCard.indexOf('Free to join.'),
     )
     expect(finderCard).toContain("It is the shopper's side of the show, close to the pieces that caught your eye.")
     expect(suiteCard).not.toContain(finderBody)
@@ -92,17 +95,16 @@ describe('Sparkle Suite and Finder adventure hub', () => {
     expect(suiteCard).not.toContain('Have an account?')
     expect(suiteCard).toContain('href="/login"')
     expect(suiteCard).toContain('href="/prelaunch#waitlist"')
-    expect(finderCard.indexOf('Coming soon.')).toBeLessThan(finderCard.indexOf('>Get a sneak peek</a>'))
-    expect(finderCard.indexOf('>Get a sneak peek</a>')).toBeLessThan(finderCard.indexOf('>Learn More</a>'))
+    const freeAccountLink = 'Create your free account.'
+    expect(finderCard).toMatch(/Free to join\.\s*<a\b[^>]*>Create your free account\.<\/a>/)
+    expect(finderCard.indexOf(freeAccountLink)).toBeLessThan(finderCard.indexOf('>Learn More</a>'))
     expect(finderCard.indexOf('>Learn More</a>')).toBeLessThan(finderCard.indexOf('>Sign In<'))
-    const sneakPeek = finderCard.slice(
-      finderCard.lastIndexOf('<a', finderCard.indexOf('>Get a sneak peek</a>')),
-      finderCard.indexOf('>Get a sneak peek</a>'),
-    )
-    expect(sneakPeek).toContain('href=""')
-    expect(sneakPeek).not.toContain('http')
-    expect(suiteCard).not.toContain('Get a sneak peek')
-    expect(sparkleSuiteMarketingHubContent.finder.sneakPeekHref).toBe('')
+    const accountAnchor = finderCard.match(/<a\b[^>]*>Create your free account\.<\/a>/)?.[0]
+    expect(accountAnchor).toContain('href="https://yoursparklefinder.com/"')
+    expect(accountAnchor).toContain('target="_blank"')
+    expect(accountAnchor).toContain('rel="noopener"')
+    expect(finderCard).not.toMatch(/coming soon|sneak peek|launching soon|pre-launch|join the waitlist|\bbeta\b/i)
+    expect(suiteCard).not.toContain(freeAccountLink)
     expect(finderCard).toContain('>Sign Up<')
     expect(finderCard).not.toContain("Don't have an account?")
     expect(finderCard).toContain('href="https://yoursparklefinder.com/auth/sign-in"')
